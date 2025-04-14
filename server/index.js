@@ -30,6 +30,7 @@ app.post('/categories', async (req, res) => {
   res.sendStatus(201);
 });
 app.delete('/categories/:id', async (req, res) => {
+  await pool.query('DELETE FROM tasks WHERE category_id = ?', [req.params.id]);
   await pool.query('DELETE FROM categories WHERE id = ?', [req.params.id]);
   res.sendStatus(204);
 });
@@ -98,7 +99,7 @@ app.delete('/notes/:id', async (req, res) => {
 // ---- Настройки ----
 app.get('/settings', async (req, res) => {
   const [rows] = await pool.query('SELECT * FROM settings LIMIT 1');
-  res.json(rows[0]);
+  res.json(rows[0] || { bg_color: '#ffffff' });
 });
 app.put('/settings', async (req, res) => {
   const { bg_color } = req.body;

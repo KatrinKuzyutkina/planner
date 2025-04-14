@@ -151,6 +151,16 @@ function App() {
     setSelectedDateTasks(tasksForDate);
   };
 
+  const handleDeleteTask = async (taskId) => {
+    await apiDeleteTask(taskId);
+    setTasks(await getTasks());
+  };
+
+  const handleEditTask = async (taskId, updatedTask) => {
+    await apiUpdateTask(taskId, updatedTask);
+    setTasks(await getTasks());
+  };
+
   return (
     <div className="App" style={{ backgroundColor: showBgPicker ? tempBgColor : appBackgroundColor }}>
       <div className="container">
@@ -232,15 +242,8 @@ function App() {
               tasks={filteredTasks}
               categories={Array.isArray(categories) ? categories : []}
               selectedCategory={selectedCategory}
-              onEditTask={(index, updatedTask) => {
-                const updatedTasks = [...tasks];
-                updatedTasks[index] = updatedTask;
-                setTasks(updatedTasks);
-              }}
-              onDeleteTask={(index) => {
-                const updatedTasks = tasks.filter((_, i) => i !== index);
-                setTasks(updatedTasks);
-              }}
+              onEditTask={handleEditTask}
+              onDeleteTask={handleDeleteTask}
             />
           )}
           {/* Календарь */}
