@@ -1,4 +1,4 @@
-У меня есть код App.js
+Файл App.js
 import React, { useState, useEffect } from 'react';
 import './App.css';
 import Sidebar from './Sidebar';
@@ -55,6 +55,7 @@ function App() {
   const [editIndex, setEditIndex] = useState(null); // Индекс редактируемой задачи
   const [editData, setEditData] = useState({});    // Временные данные для редактирования
 
+
   const openEditDialog = (index, task) => {
     setEditIndex(index);
     setEditData({
@@ -70,14 +71,19 @@ function App() {
   const fetchTasks = async () => {
     try {
       const response = await fetch('http://localhost:3001/tasks');
-      if (!response.ok) throw new Error('Ошибка при загрузке задач');
       const data = await response.json();
-      console.log('Загруженные задачи:', data); // Добавьте лог
-      setTasks(data);
+      const formattedData = data.map(task => ({
+        ...task,
+        dueDate: task.due_date,
+        startTime: task.start_time,
+        endTime: task.end_time,
+      }));
+      setTasks(formattedData);
     } catch (error) {
       console.error('Ошибка при загрузке задач:', error);
     }
   };
+  
   
   useEffect(() => {
     fetchTasks(); // Загрузка задач при запуске приложения
@@ -102,6 +108,17 @@ function App() {
       return;
     }
   
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+  
+    const selectedDate = new Date(newDueDate);
+    selectedDate.setHours(0, 0, 0, 0);
+  
+    if (selectedDate < today) {
+      alert('Нельзя добавить задачу на прошедшую дату.');
+      return;
+    }
+  
     const newTaskObj = {
       title: newTask,
       dueDate: newDueDate,
@@ -117,13 +134,21 @@ function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(newTaskObj),
       });
+  
       if (!response.ok) throw new Error('Ошибка при добавлении задачи');
       const data = await response.json();
       setTasks([...tasks, { ...newTaskObj, id: data.id }]);
+      
+      setNewTask('');
+      setNewDueDate('');
+      setNewStartTime('');
+      setNewEndTime('');
+      setNewCategory('');
     } catch (error) {
       console.error('Ошибка при добавлении задачи:', error);
     }
   };
+  
 
   const filteredTasks =
     selectedCategory === 'all'
@@ -228,19 +253,17 @@ function App() {
   const editTask = async (index, updatedTask) => {
     try {
       const response = await fetch(`http://localhost:3001/tasks/${updatedTask.id}`, {
-        method: 'PATCH',
+        method: 'PUT', // Изменено с PATCH на PUT
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(updatedTask),
       });
-  
-      const text = await response.text();
       
+      const text = await response.text();
       if (!response.ok) {
         console.error("Ошибка от сервера:", text);
         throw new Error(`Ошибка сервера: ${response.status}`);
       }
-  
-      // Пытаемся разобрать JSON, только если не HTML
+      
       let data;
       try {
         data = JSON.parse(text);
@@ -248,7 +271,7 @@ function App() {
         console.error("Ответ сервера не в формате JSON:", text);
         return;
       }
-  
+      
       const updatedTasks = [...tasks];
       updatedTasks[index] = data.updatedTask || updatedTask;
       setTasks(updatedTasks);
@@ -266,17 +289,23 @@ function App() {
   
     // Находим задачу по её ID
     const taskToEdit = tasks.find((task) => task.id === editData.id);
-  
     if (!taskToEdit) {
       console.error('Задача для редактирования не найдена');
       return;
     }
   
-    const updatedTask = { ...taskToEdit, ...editData };
+    // Создаем объект с обновленными данными, включая дату и время
+    const updatedTask = { 
+      ...taskToEdit, 
+      ...editData,
+      due_date: editData.dueDate,  // Убедитесь, что поле называется due_date
+      start_time: editData.startTime,
+      end_time: editData.endTime
+    };
   
     try {
       const response = await fetch(`http://localhost:3001/tasks/${updatedTask.id}`, {
-        method: 'PATCH',
+        method: 'PUT', // Используем PUT метод
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(updatedTask),
       });
@@ -292,6 +321,7 @@ function App() {
       );
       setTasks(updatedTasks);
       setEditIndex(null); // Закрываем диалог редактирования
+  
     } catch (error) {
       console.error('Ошибка при редактировании задачи:', error);
       alert('Не удалось сохранить изменения. Попробуйте еще раз.');
@@ -946,7 +976,7 @@ const getNoteCategoryColor = (categoryName, categories) => {
 
 export default App;
 
-И есть файл TaskList.js
+Файл TaskList.js
 import React, { useState } from 'react';
 
 const TaskList = ({
@@ -1040,25 +1070,29 @@ const TaskList = ({
               {editIndex === index ? (
                 <div>
                   <input
-                    type="text"
-                    value={editData.title || ''}
-                    onChange={(e) => setEditData({ ...editData, title: e.target.value })}
-                  />
-                  <input
-                    type="date"
-                    value={editData.dueDate || ''}
-                    onChange={(e) => setEditData({ ...editData, dueDate: e.target.value })}
-                  />
-                  <input
-                    type="time"
-                    value={editData.startTime || ''}
-                    onChange={(e) => setEditData({ ...editData, startTime: e.target.value })}
-                  />
-                  <input
-                    type="time"
-                    value={editData.endTime || ''}
-                    onChange={(e) => setEditData({ ...editData, endTime: e.target.value })}
-                  />
+                  type="text"
+                  value={editData.title || ''}
+                  onChange={(e) => setEditData({ ...editData, title: e.target.value })}
+                />
+                <input
+                  type="date"
+                  value={
+                    editData.dueDate
+                      ? new Date(editData.dueDate).toLocaleDateString('sv-SE')
+                      : ''
+                  }
+                  onChange={(e) => setEditData({ ...editData, dueDate: e.target.value })}
+                />
+                <input
+                  type="time"
+                  value={editData.startTime || ''}
+                  onChange={(e) => setEditData({ ...editData, startTime: e.target.value })}
+                />
+                <input
+                  type="time"
+                  value={editData.endTime || ''}
+                  onChange={(e) => setEditData({ ...editData, endTime: e.target.value })}
+                />
 
                   <div>
                     <button onClick={saveEdit}>Сохранить</button>
@@ -1081,12 +1115,23 @@ const TaskList = ({
                     </span>
                   </div>
                   <div>
-                    {startTimeFormatted && endTimeFormatted && (
-                      <span style={{ marginRight: '10px', color: '#555' }}>
-                        {startTimeFormatted} - {endTimeFormatted}
+                  <p style={{ marginBottom: '5px', color: '#555' }}>
+                    {task.dueDate && (
+                      <span style={{ marginRight: '10px' }}>
+                        Дата: {new Date(task.dueDate).toLocaleDateString('ru-RU')}
                       </span>
                     )}
-                    <span style={{ marginRight: '10px', color: '#555' }}>{task.dueDate}</span>
+                    {task.startTime && (
+                      <span style={{ marginRight: '10px' }}>
+                        С: {task.startTime.slice(0, 5)}
+                      </span>
+                    )}
+                    {task.endTime && (
+                      <span>
+                        До: {task.endTime.slice(0, 5)}
+                      </span>
+                    )}
+                  </p>
                     <button onClick={() => openEditDialog(index, task)}>Редактировать</button>
                     <button onClick={() => onDeleteTask(index)}>Удалить</button>
                   </div>

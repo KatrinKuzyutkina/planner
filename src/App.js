@@ -70,14 +70,19 @@ function App() {
   const fetchTasks = async () => {
     try {
       const response = await fetch('http://localhost:3001/tasks');
-      if (!response.ok) throw new Error('Ошибка при загрузке задач');
       const data = await response.json();
-      console.log('Загруженные задачи:', data); // Добавьте лог
-      setTasks(data);
+      const formattedData = data.map(task => ({
+        ...task,
+        dueDate: task.due_date,
+        startTime: task.start_time,
+        endTime: task.end_time,
+      }));
+      setTasks(formattedData);
     } catch (error) {
       console.error('Ошибка при загрузке задач:', error);
     }
   };
+  
   
   useEffect(() => {
     fetchTasks(); // Загрузка задач при запуске приложения
@@ -99,7 +104,17 @@ function App() {
   const addTask = async () => {
     if (newTask.trim() === '' || newDueDate === '') {
       alert('Пожалуйста, укажите название задачи и её срок.');
-      return;
+      return false; // Возвращаем false, чтобы форма не закрывалась
+    }
+  
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const selectedDate = new Date(newDueDate);
+    selectedDate.setHours(0, 0, 0, 0);
+  
+    if (selectedDate < today) {
+      alert('Нельзя добавить задачу на прошедшую дату.');
+      return false; // Возвращаем false, чтобы форма не закрывалась
     }
   
     const newTaskObj = {
@@ -117,11 +132,23 @@ function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(newTaskObj),
       });
-      if (!response.ok) throw new Error('Ошибка при добавлении задачи');
+  
+      if (!response.ok) {
+        throw new Error('Ошибка при добавлении задачи');
+      }
+  
       const data = await response.json();
       setTasks([...tasks, { ...newTaskObj, id: data.id }]);
+      setNewTask('');
+      setNewDueDate('');
+      setNewStartTime('');
+      setNewEndTime('');
+      setNewCategory('');
+  
+      return true; // Возвращаем true, чтобы форма закрывалась
     } catch (error) {
       console.error('Ошибка при добавлении задачи:', error);
+      return false; // Возвращаем false, чтобы форма не закрывалась
     }
   };
 
@@ -264,17 +291,23 @@ function App() {
   
     // Находим задачу по её ID
     const taskToEdit = tasks.find((task) => task.id === editData.id);
-  
     if (!taskToEdit) {
       console.error('Задача для редактирования не найдена');
       return;
     }
   
-    const updatedTask = { ...taskToEdit, ...editData };
+    // Создаем объект с обновленными данными, включая дату и время
+    const updatedTask = { 
+      ...taskToEdit, 
+      ...editData,
+      due_date: editData.dueDate,  // Убедитесь, что поле называется due_date
+      start_time: editData.startTime,
+      end_time: editData.endTime
+    };
   
     try {
       const response = await fetch(`http://localhost:3001/tasks/${updatedTask.id}`, {
-        method: 'PATCH',
+        method: 'PUT', // Используем PUT метод
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(updatedTask),
       });
@@ -290,6 +323,7 @@ function App() {
       );
       setTasks(updatedTasks);
       setEditIndex(null); // Закрываем диалог редактирования
+  
     } catch (error) {
       console.error('Ошибка при редактировании задачи:', error);
       alert('Не удалось сохранить изменения. Попробуйте еще раз.');
@@ -553,26 +587,34 @@ const TaskForm = ({
     setDateError('');
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (newTask.trim() === '' || newDueDate === '') {
-      alert('Пожалуйста, укажите название задачи и её срок.');
+      setDateError('Пожалуйста, укажите название задачи и её срок.');
       return;
     }
+
     const today = new Date();
     const selectedDateStart = new Date(`${newDueDate}T${newStartTime}`);
     const selectedDateEnd = new Date(`${newDueDate}T${newEndTime}`);
     const todayStartOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+
     if (selectedDateStart < todayStartOfDay) {
       setDateError('Нельзя добавить задачу на прошедшую дату.');
       return;
     }
+
     if (selectedDateStart > selectedDateEnd) {
       setDateError('Время начала должно быть раньше времени окончания.');
       return;
     }
-    onAddTask();
-    setIsFormVisible(false);
-    setDateError('');
+
+    // Вызываем функцию добавления задачи и ждём результат
+    const success = await onAddTask();
+
+    if (success) {
+      setIsFormVisible(false); // Закрываем форму только при успешном добавлении
+      setDateError('');
+    }
   };
 
   const handleCancel = () => {
@@ -603,6 +645,7 @@ const TaskForm = ({
         >
           <span className="plus-icon">+</span>
         </button>
+
         {isFormVisible && (
           <div style={{ marginLeft: '10px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
             <input

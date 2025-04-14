@@ -26,11 +26,22 @@ db.connect((err) => {
 app.get('/tasks', (req, res) => {
   const query = 'SELECT * FROM tasks';
   db.query(query, (err, results) => {
-    if (err) {
-      console.error('Ошибка при получении задач:', err);
-      return res.status(500).send('Ошибка сервера');
-    }
-    res.json(results);
+    if (err) return res.status(500).send('Ошибка сервера');
+
+    console.log("Сырые данные из БД:", results);
+
+    const formattedResults = results.map((task) => ({
+      id: task.id,
+      title: task.title,
+      dueDate: task.due_date,
+      startTime: task.start_time,
+      endTime: task.end_time,
+      category: task.category,
+      completed: !!task.completed,
+    }));
+
+    console.log("Отправляем клиенту:", formattedResults);
+    res.json(formattedResults);
   });
 });
 
@@ -85,18 +96,6 @@ app.put('/tasks/:id', (req, res) => {
         completed
       }
     });
-  });
-});
-
-app.delete('/tasks/:id', (req, res) => {
-  const { id } = req.params;
-  const query = 'DELETE FROM tasks WHERE id = ?';
-  db.query(query, [id], (err, result) => {
-    if (err) {
-      console.error('Ошибка при удалении задачи:', err);
-      return res.status(500).send('Ошибка сервера');
-    }
-    res.json({ message: 'Задача успешно удалена' });
   });
 });
 
