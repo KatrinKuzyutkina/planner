@@ -9,7 +9,7 @@ app.use(express.json());
 const pool = mysql.createPool({
   host: 'localhost',
   user: 'root',          // ваш пользователь MySQL
-  password: 'password',  // ваш пароль MySQL
+  password: 'zie8Ri3u',  // ваш пароль MySQL
   database: 'task_planner'
 });
 

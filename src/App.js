@@ -161,11 +161,11 @@ function App() {
           onCategoryClick={(category) => setSelectedCategory(category)}
           onAddCategory={async (category) => {
             await apiAddCategory(category);
-            setCategories(await getCategories());
+            setCategories(await getCategories()); // <--- обязательно обновлять список!
           }}
           onAddNoteCategory={async (category) => {
             await apiAddNoteCategory(category);
-            setNoteCategories(await getNoteCategories());
+            setNoteCategories(await getNoteCategories()); // <--- обязательно обновлять список!
           }}
           onDeleteCategory={async (categoryId) => {
             await apiDeleteCategory(categoryId);
