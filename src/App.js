@@ -145,7 +145,12 @@ function App() {
       ? tasks.filter((task) => task.due_date === todayFormatted)
       : selectedCategory === 'tomorrow'
       ? tasks.filter((task) => task.due_date === tomorrowFormatted)
-      : tasks.filter((task) => task.category_id === categories.find(c => c.name === selectedCategory).id);
+      : selectedCategory === 'notes'
+      ? []
+      : tasks.filter((task) => {
+          const cat = categories.find(c => c.name === selectedCategory);
+          return cat && task.category_id === cat.id;
+        });
 
   const getTasksByDate = () => {
     const tasksByDate = {};
@@ -171,12 +176,14 @@ function App() {
   };
 
   const handleEditTask = async (taskId, updatedTask) => {
-    await apiUpdateTask(taskId, updatedTask);
+    let categoryObj = categories.find(c => c.name === updatedTask.category);
+    let category_id = categoryObj ? categoryObj.id : updatedTask.category_id;
+    await apiUpdateTask(taskId, { ...updatedTask, category_id });
     setTasks(await getTasks());
   };
 
-  const safeNoteCategories = Array.isArray(noteCategories) ? noteCategories.filter(cat => cat && cat.id !== undefined) : [];
-  const safeNotes = Array.isArray(notes) ? notes.filter(note => note && note.id !== undefined) : [];
+  const safeNoteCategories = Array.isArray(noteCategories) ? noteCategories.filter(cat => cat && typeof cat.id !== 'undefined') : [];
+  const safeNotes = Array.isArray(notes) ? notes.filter(note => note && typeof note.id !== 'undefined') : [];
 
   return (
     <div className="App" style={{ backgroundColor: showBgPicker ? tempBgColor : appBackgroundColor }}>
@@ -188,16 +195,16 @@ function App() {
           onCategoryClick={(category) => setSelectedCategory(category)}
           onAddCategory={async (category) => {
             await apiAddCategory(category);
-            setCategories(await getCategories()); // <--- обязательно обновлять список!
+            setCategories(await getCategories());
           }}
           onAddNoteCategory={async (category) => {
             await apiAddNoteCategory(category);
-            setNoteCategories(await getNoteCategories()); // <--- обязательно обновлять список!
+            setNoteCategories(await getNoteCategories());
           }}
           onDeleteCategory={async (categoryId) => {
             await apiDeleteCategory(categoryId);
             setCategories(await getCategories());
-            setTasks(await getTasks()); // обновить задачи после удаления категории
+            setTasks(await getTasks());
           }}
           onDeleteNoteCategory={async (categoryId) => {
             await apiDeleteNoteCategory(categoryId);
@@ -334,7 +341,6 @@ const TaskForm = ({
       alert('Пожалуйста, укажите название задачи и её срок.');
       return;
     }
-    // Проверка на прошедшую дату
     const today = new Date();
     const selectedDateStart = new Date(`${newDueDate}T${newStartTime}`);
     const selectedDateEnd = new Date(`${newDueDate}T${newEndTime}`);
