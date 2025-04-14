@@ -107,6 +107,10 @@ function App() {
     if (noteText.trim() === '') return;
     let cat = noteCategories.find(c => c.name === (noteCategories.some(cat => cat.name === selectedCategory) ? selectedCategory : newNoteCategory));
     let category_id = cat ? cat.id : null;
+    if (!category_id) {
+      alert('Выберите категорию заметок!');
+      return;
+    }
     await apiAddNote({ text: noteText, category_id });
     setNotes(await getNotes());
   };
@@ -181,8 +185,29 @@ function App() {
   const handleEditTask = async (taskId, updatedTask) => {
     let categoryObj = categories.find(c => c.name === updatedTask.category);
     let category_id = categoryObj ? categoryObj.id : updatedTask.category_id;
-    await apiUpdateTask(taskId, { ...updatedTask, category_id });
+    // Не преобразовываем дату через new Date, используем как есть
+    await apiUpdateTask(taskId, { ...updatedTask, category_id, due_date: updatedTask.due_date });
     setTasks(await getTasks());
+  };
+
+  const handleDeleteCategory = async (categoryId, type = 'task') => {
+    await apiDeleteCategory(categoryId);
+    setCategories(await getCategories());
+    setTasks(await getTasks());
+    if (type === 'task' && selectedCategory && categories.find(cat => cat.id === categoryId && cat.name === selectedCategory)) {
+      setSelectedCategory('all');
+    }
+    if (type === 'note' && selectedCategory && noteCategories.find(cat => cat.id === categoryId && cat.name === selectedCategory)) {
+      setSelectedCategory('notes');
+    }
+  };
+
+  const handleDeleteNoteCategory = async (categoryId) => {
+    await apiDeleteNoteCategory(categoryId);
+    setNoteCategories(await getNoteCategories());
+    if (selectedCategory && noteCategories.find(cat => cat.id === categoryId && cat.name === selectedCategory)) {
+      setSelectedCategory('notes');
+    }
   };
 
   const safeNoteCategories = Array.isArray(noteCategories) ? noteCategories.filter(cat => cat && typeof cat.id !== 'undefined') : [];
@@ -209,15 +234,8 @@ function App() {
             await apiAddNoteCategory(category);
             setNoteCategories(await getNoteCategories());
           }}
-          onDeleteCategory={async (categoryId) => {
-            await apiDeleteCategory(categoryId);
-            setCategories(await getCategories());
-            setTasks(await getTasks());
-          }}
-          onDeleteNoteCategory={async (categoryId) => {
-            await apiDeleteNoteCategory(categoryId);
-            setNoteCategories(await getNoteCategories());
-          }}
+          onDeleteCategory={handleDeleteCategory}
+          onDeleteNoteCategory={handleDeleteNoteCategory}
           onBgColorChange={handleBgColorChange}
         />
         {/* Кнопка для изменения цвета фона */}
