@@ -76,6 +76,11 @@ function App() {
       alert('Пожалуйста, укажите название задачи и её срок.');
       return;
     }
+    const todayStr = formatDateISO(new Date());
+    if (newDueDate < todayStr) {
+      alert('Нельзя добавить задачу на прошедшую дату!');
+      return;
+    }
     let categoryToAssign =
       selectedCategory === 'all' || selectedCategory === 'today' || selectedCategory === 'tomorrow'
         ? newCategory
@@ -221,6 +226,7 @@ function App() {
   const safeNotes = Array.isArray(notes) ? notes.filter(note => note && typeof note.id !== 'undefined') : [];
 
   const isNoteCategory = safeNoteCategories.some(cat => cat.name === selectedCategory);
+  const isNotesSection = selectedCategory === 'notes' || isNoteCategory;
   const filteredNotes = isNoteCategory
     ? safeNotes.filter(note => note.category_id === safeNoteCategories.find(cat => cat.name === selectedCategory).id)
     : safeNotes;
@@ -268,7 +274,7 @@ function App() {
         {/* Основной контент */}
         <div className="content">
           {/* Форма для добавления задачи или заметки */}
-          {isNoteCategory || selectedCategory === 'notes' ? (
+          {isNotesSection ? (
             <NotesForm
               onAddNote={addNote}
               noteCategories={safeNoteCategories}
@@ -279,24 +285,21 @@ function App() {
           ) : (
             <TaskForm
               newTask={newTask}
+              setNewTask={setNewTask}
               newDueDate={newDueDate}
+              setNewDueDate={setNewDueDate}
               newStartTime={newStartTime}
+              setNewStartTime={setNewStartTime}
               newEndTime={newEndTime}
+              setNewEndTime={setNewEndTime}
               newCategory={newCategory}
-              categories={Array.isArray(categories) ? categories : []}
+              setNewCategory={setNewCategory}
+              categories={categories}
               onAddTask={addTask}
-              onChangeTask={(e) => setNewTask(e.target.value)}
-              onChangeDueDate={(e) => setNewDueDate(e.target.value)}
-              onChangeStartTime={(e) => setNewStartTime(e.target.value)}
-              onChangeEndTime={(e) => setNewEndTime(e.target.value)}
-              onChangeCategory={(e) => setNewCategory(e.target.value)}
-              selectedCategory={selectedCategory}
-              dateError={dateError}
-              setDateError={setDateError}
             />
           )}
           {/* Список задач или заметок */}
-          {isNoteCategory || selectedCategory === 'notes' ? (
+          {isNotesSection ? (
             <NotesList
               notes={filteredNotes}
               onEditNote={editNote}
@@ -312,23 +315,25 @@ function App() {
             />
           )}
           {/* Календарь */}
-          <div className="calendar-container">
-            <h4>Календарь задач</h4>
-            <Calendar
-              onChange={handleDateChange}
-              value={calendarDate}
-              tileContent={({ date, view }) => {
-                if (view === 'month') {
-                  const formattedDate = formatDateISO(date);
-                  const tasksForDate = getTasksByDate()[formattedDate] || [];
-                  return tasksForDate.length > 0 ? (
-                    <div className="calendar-tile">{tasksForDate.length}</div>
-                  ) : null;
-                }
-                return null;
-              }}
-            />
-          </div>
+          {!isNotesSection && (
+            <div className="calendar-container">
+              <h4>Календарь задач</h4>
+              <Calendar
+                onChange={handleDateChange}
+                value={calendarDate}
+                tileContent={({ date, view }) => {
+                  if (view === 'month') {
+                    const formattedDate = formatDateISO(date);
+                    const tasksForDate = getTasksByDate()[formattedDate] || [];
+                    return tasksForDate.length > 0 ? (
+                      <div className="calendar-tile">{tasksForDate.length}</div>
+                    ) : null;
+                  }
+                  return null;
+                }}
+              />
+            </div>
+          )}
           {/* Отображение задач за выбранную дату */}
           {selectedDateTasks.length > 0 && (
             <div className="selected-date-tasks">
@@ -353,20 +358,17 @@ function App() {
 
 const TaskForm = ({
   newTask,
+  setNewTask,
   newDueDate,
+  setNewDueDate,
   newStartTime,
+  setNewStartTime,
   newEndTime,
+  setNewEndTime,
   newCategory,
+  setNewCategory,
   categories,
   onAddTask,
-  onChangeTask,
-  onChangeDueDate,
-  onChangeStartTime,
-  onChangeEndTime,
-  onChangeCategory,
-  selectedCategory,
-  dateError,
-  setDateError,
 }) => {
   const [isFormVisible, setIsFormVisible] = useState(false);
 
@@ -400,11 +402,11 @@ const TaskForm = ({
 
   const handleCancel = () => {
     setIsFormVisible(false);
-    onChangeTask({ target: { value: '' } });
-    onChangeDueDate({ target: { value: '' } });
-    onChangeStartTime({ target: { value: '' } });
-    onChangeEndTime({ target: { value: '' } });
-    onChangeCategory({ target: { value: '' } });
+    setNewTask('');
+    setNewDueDate('');
+    setNewStartTime('');
+    setNewEndTime('');
+    setNewCategory('');
     setDateError('');
   };
 
@@ -434,7 +436,7 @@ const TaskForm = ({
             <input
               type="text"
               value={newTask}
-              onChange={onChangeTask}
+              onChange={e => setNewTask(e.target.value)}
               placeholder="Введите название задачи"
               style={{ width: '400px', padding: '8px' }}
             />
@@ -444,7 +446,7 @@ const TaskForm = ({
               <input
                 type="date"
                 value={newDueDate}
-                onChange={onChangeDueDate}
+                onChange={e => setNewDueDate(e.target.value)}
                 placeholder="Дата задачи"
                 style={{ width: '200px', padding: '8px' }}
               />
@@ -452,7 +454,7 @@ const TaskForm = ({
               <input
                 type="time"
                 value={newStartTime}
-                onChange={onChangeStartTime}
+                onChange={e => setNewStartTime(e.target.value)}
                 placeholder="Время начала"
                 style={{ width: '100px', padding: '8px' }}
               />
@@ -460,17 +462,16 @@ const TaskForm = ({
               <input
                 type="time"
                 value={newEndTime}
-                onChange={onChangeEndTime}
+                onChange={e => setNewEndTime(e.target.value)}
                 placeholder="Время окончания"
                 style={{ width: '100px', padding: '8px' }}
               />
             </div>
-            {dateError && <p style={{ color: 'red', fontSize: '12px' }}>{dateError}</p>}
             {/* Поле для категории (скрыто только для конкретных категорий) */}
             {(selectedCategory === 'all' || selectedCategory === 'today' || selectedCategory === 'tomorrow') && (
               <select
                 value={newCategory}
-                onChange={onChangeCategory}
+                onChange={e => setNewCategory(e.target.value)}
                 style={{ width: '400px', padding: '8px' }}
               >
                 <option value="">Выберите категорию (необязательно)</option>
