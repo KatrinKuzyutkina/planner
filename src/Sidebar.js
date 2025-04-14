@@ -26,9 +26,9 @@ const Sidebar = ({ categories, onCategoryClick, onAddCategory, onDeleteCategory 
     onCategoryClick('tomorrow'); 
   };
 
-  const handleAddCategory = () => {
+  const handleAddCategory = async () => {
     if (newCategoryName && !categories.some((cat) => cat.name === newCategoryName)) {
-      onAddCategory({ name: newCategoryName, color: newCategoryColor });
+      await onAddCategory({ name: newCategoryName, color: newCategoryColor });
     }
     setShowColorPicker(false);
     setNewCategoryName('');
@@ -77,9 +77,9 @@ const Sidebar = ({ categories, onCategoryClick, onAddCategory, onDeleteCategory 
         <li onClick={handleTodayClick}>Сегодня ({todayFormatted})</li>
         <li onClick={handleTomorrowClick}>Завтра ({tomorrowFormatted})</li>
         {categories.map((category) => (
-          <li key={category.name} onClick={() => onCategoryClick(category.name)}>
+          <li key={category.id} onClick={() => onCategoryClick(category.name)}>
             <span style={{ color: category.color }}>●</span> {category.name}
-            <button onClick={(e) => { e.stopPropagation(); onDeleteCategory(category.name); }}>×</button>
+            <button onClick={(e) => { e.stopPropagation(); onDeleteCategory(category.id); }}>×</button>
           </li>
         ))}
         <li onClick={() => onCategoryClick('notes')}>Заметки</li>

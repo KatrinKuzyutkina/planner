@@ -12,20 +12,21 @@ const TaskList = ({
       <h3>{selectedCategory === 'all' ? 'Все задачи' : `Категория: ${selectedCategory}`}</h3>
       <ul className="task-list">
         {tasks.map((task, index) => {
-          const categoryColor = categories.find((cat) => cat.name === task.category)?.color || '#000';
+          const categoryColor = categories.find((cat) => cat.id === task.category_id)?.color || '#000';
 
           // Форматируем время начала и окончания в удобочитаемый формат
           const formatTime = (time) => {
+            if (!time) return '';
             const [hours, minutes] = time.split(':');
             return `${hours}:${minutes}`;
           };
 
-          const startTimeFormatted = task.startTime ? formatTime(task.startTime) : '';
-          const endTimeFormatted = task.endTime ? formatTime(task.endTime) : '';
+          const startTimeFormatted = task.start_time ? formatTime(task.start_time) : '';
+          const endTimeFormatted = task.end_time ? formatTime(task.end_time) : '';
 
           return (
             <li
-              key={index}
+              key={task.id}
               className={`task-item ${task.completed ? 'completed' : ''}`}
               style={{ borderColor: categoryColor }}
             >
@@ -35,7 +36,7 @@ const TaskList = ({
                   checked={task.completed}
                   onChange={() => {
                     const updatedTask = { ...task, completed: !task.completed };
-                    onEditTask(index, updatedTask);
+                    onEditTask(task.id, updatedTask);
                   }}
                 />
                 <span style={{ color: 'black' }}>
@@ -50,22 +51,19 @@ const TaskList = ({
                   </span>
                 )}
                 {/* Отображение даты срока */}
-                <span style={{ marginRight: '10px', color: '#555' }}>{task.dueDate}</span>
+                <span style={{ marginRight: '10px', color: '#555' }}>{task.due_date}</span>
                 {/* Кнопки "Редактировать" и "Удалить" */}
                 <button
                   onClick={() => {
-                    const updatedTask = {
-                      ...task,
-                      title: prompt('Введите новое название:', task.title),
-                    };
-                    if (updatedTask.title) {
-                      onEditTask(index, updatedTask);
+                    const newTitle = prompt('Введите новое название:', task.title);
+                    if (newTitle) {
+                      onEditTask(task.id, { ...task, title: newTitle });
                     }
                   }}
                 >
                   Редактировать
                 </button>
-                <button onClick={() => onDeleteTask(index)}>Удалить</button>
+                <button onClick={() => onDeleteTask(task.id)}>Удалить</button>
               </div>
             </li>
           );

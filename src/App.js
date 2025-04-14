@@ -4,6 +4,13 @@ import Sidebar from './Sidebar';
 import TaskList from './TaskList';
 import Calendar from 'react-calendar';
 import { SketchPicker } from 'react-color';
+import {
+  getTasks, addTask as apiAddTask, updateTask as apiUpdateTask, deleteTask as apiDeleteTask,
+  getCategories, addCategory as apiAddCategory, deleteCategory as apiDeleteCategory,
+  getNoteCategories, addNoteCategory as apiAddNoteCategory, deleteNoteCategory as apiDeleteNoteCategory,
+  getNotes, addNote as apiAddNote, updateNote as apiUpdateNote, deleteNote as apiDeleteNote,
+  getSettings, updateSettings as apiUpdateSettings
+} from './api';
 
 function App() {
   const [tasks, setTasks] = useState([]);
@@ -13,18 +20,28 @@ function App() {
   const [newStartTime, setNewStartTime] = useState('');
   const [newEndTime, setNewEndTime] = useState('');
   const [newCategory, setNewCategory] = useState('');
-  const [categories, setCategories] = useState([
-    { name: 'Работа', color: '#ff69b4' },
-    { name: 'Дом', color: '#90ee90' },
-  ]);
+  const [categories, setCategories] = useState([]);
+  const [noteCategories, setNoteCategories] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [appBackgroundColor, setAppBackgroundColor] = useState('#ffffff');
   const [showBgPicker, setShowBgPicker] = useState(false);
   const [tempBgColor, setTempBgColor] = useState(appBackgroundColor);
   const [calendarDate, setCalendarDate] = useState(new Date());
   const [selectedDateTasks, setSelectedDateTasks] = useState([]);
+  const [dateError, setDateError] = useState('');
 
-  // Функция для форматирования даты
+  useEffect(() => {
+    async function fetchData() {
+      setTasks(await getTasks());
+      setCategories(await getCategories());
+      setNoteCategories(await getNoteCategories());
+      setNotes(await getNotes());
+      const settings = await getSettings();
+      if (settings && settings.bg_color) setAppBackgroundColor(settings.bg_color);
+    }
+    fetchData();
+  }, []);
+
   const formatDateISO = (date) => {
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -38,28 +55,7 @@ function App() {
   const todayFormatted = formatDateISO(today);
   const tomorrowFormatted = formatDateISO(tomorrow);
 
-  useEffect(() => {
-    const storedTasks = JSON.parse(localStorage.getItem('tasks')) || [];
-    setTasks(storedTasks);
-  }, []);
-
-  useEffect(() => {
-    localStorage.setItem('tasks', JSON.stringify(tasks));
-  }, [tasks]);
-
-  // Проверка, существует ли выбранная категория
-  useEffect(() => {
-    if (
-      selectedCategory !== 'all' &&
-      selectedCategory !== 'today' &&
-      selectedCategory !== 'tomorrow' &&
-      !categories.some((cat) => cat.name === selectedCategory)
-    ) {
-      setSelectedCategory('all'); // Переключаемся на "Все задачи"
-    }
-  }, [categories, selectedCategory]);
-
-  const addTask = () => {
+  const addTask = async () => {
     if (newTask.trim() === '' || newDueDate === '') {
       alert('Пожалуйста, укажите название задачи и её срок.');
       return;
@@ -69,15 +65,17 @@ function App() {
         ? newCategory
         : selectedCategory;
 
+    const categoryObj = categories.find(c => c.name === categoryToAssign);
     const newTaskObj = {
       title: newTask,
-      dueDate: newDueDate,
-      startTime: newStartTime,
-      endTime: newEndTime,
-      category: categoryToAssign,
+      due_date: newDueDate,
+      start_time: newStartTime,
+      end_time: newEndTime,
+      category_id: categoryObj ? categoryObj.id : null,
       completed: false,
     };
-    setTasks([...tasks, newTaskObj]);
+    await apiAddTask(newTaskObj);
+    setTasks(await getTasks());
     setNewTask('');
     setNewDueDate('');
     setNewStartTime('');
@@ -85,57 +83,24 @@ function App() {
     setNewCategory('');
   };
 
-  const filteredTasks =
-    selectedCategory === 'all'
-      ? tasks
-      : selectedCategory === 'today'
-      ? tasks.filter((task) => task.dueDate === todayFormatted)
-      : selectedCategory === 'tomorrow'
-      ? tasks.filter((task) => task.dueDate === tomorrowFormatted)
-      : tasks.filter((task) => task.category === selectedCategory);
-
-  // Группировка задач по датам
-  const getTasksByDate = () => {
-    const tasksByDate = {};
-    tasks.forEach((task) => {
-      if (!tasksByDate[task.dueDate]) {
-        tasksByDate[task.dueDate] = [];
-      }
-      tasksByDate[task.dueDate].push(task);
-    });
-    return tasksByDate;
-  };
-
-  // Обработка выбора даты в календаре
-  const handleDateChange = (date) => {
-    setCalendarDate(date);
-    const formattedDate = formatDateISO(date);
-    const tasksForDate = getTasksByDate()[formattedDate] || [];
-    setSelectedDateTasks(tasksForDate);
-  };
-
-  const addNote = (noteText) => {
+  const addNote = async (noteText) => {
     if (noteText.trim() === '') return;
-    const newNote = {
-      text: noteText,
-      id: Date.now(),
-    };
-    setNotes([...notes, newNote]);
+    await apiAddNote({ text: noteText, category_id: null });
+    setNotes(await getNotes());
   };
 
-  const editNote = (id, newText) => {
-    const updatedNotes = notes.map((note) =>
-      note.id === id ? { ...note, text: newText } : note
-    );
-    setNotes(updatedNotes);
+  const editNote = async (id, newText) => {
+    await apiUpdateNote(id, { text: newText, category_id: null });
+    setNotes(await getNotes());
   };
 
-  const deleteNote = (id) => {
-    const updatedNotes = notes.filter((note) => note.id !== id);
-    setNotes(updatedNotes);
+  const deleteNote = async (id) => {
+    await apiDeleteNote(id);
+    setNotes(await getNotes());
   };
 
-  const saveBgColor = () => {
+  const saveBgColor = async () => {
+    await apiUpdateSettings({ bg_color: tempBgColor });
     setAppBackgroundColor(tempBgColor);
     setShowBgPicker(false);
   };
@@ -145,6 +110,33 @@ function App() {
     setShowBgPicker(false);
   };
 
+  const filteredTasks =
+    selectedCategory === 'all'
+      ? tasks
+      : selectedCategory === 'today'
+      ? tasks.filter((task) => task.due_date === todayFormatted)
+      : selectedCategory === 'tomorrow'
+      ? tasks.filter((task) => task.due_date === tomorrowFormatted)
+      : tasks.filter((task) => task.category_id === categories.find(c => c.name === selectedCategory).id);
+
+  const getTasksByDate = () => {
+    const tasksByDate = {};
+    tasks.forEach((task) => {
+      if (!tasksByDate[task.due_date]) {
+        tasksByDate[task.due_date] = [];
+      }
+      tasksByDate[task.due_date].push(task);
+    });
+    return tasksByDate;
+  };
+
+  const handleDateChange = (date) => {
+    setCalendarDate(date);
+    const formattedDate = formatDateISO(date);
+    const tasksForDate = getTasksByDate()[formattedDate] || [];
+    setSelectedDateTasks(tasksForDate);
+  };
+
   return (
     <div className="App" style={{ backgroundColor: showBgPicker ? tempBgColor : appBackgroundColor }}>
       <div className="container">
@@ -152,11 +144,11 @@ function App() {
         <Sidebar
           categories={categories}
           onCategoryClick={(category) => setSelectedCategory(category)}
-          onAddCategory={(category) => setCategories([...categories, category])}
+          onAddCategory={(category) => apiAddCategory(category).then(() => setCategories(getCategories()))}
           onDeleteCategory={(categoryName) => {
             const updatedCategories = categories.filter((cat) => cat.name !== categoryName);
             setCategories(updatedCategories);
-            const updatedTasks = tasks.filter((task) => task.category !== categoryName);
+            const updatedTasks = tasks.filter((task) => task.category_id !== categories.find(c => c.name === categoryName).id);
             setTasks(updatedTasks);
           }}
         />
@@ -200,6 +192,8 @@ function App() {
               onChangeEndTime={(e) => setNewEndTime(e.target.value)}
               onChangeCategory={(e) => setNewCategory(e.target.value)}
               selectedCategory={selectedCategory}
+              dateError={dateError}
+              setDateError={setDateError}
             />
           )}
           {/* Список задач или заметок */}
@@ -252,7 +246,7 @@ function App() {
                   <li key={index}>
                     <span>{task.title}</span>
                     <span style={{ marginLeft: '10px', color: '#555' }}>
-                      {task.startTime} - {task.endTime}
+                      {task.start_time} - {task.end_time}
                     </span>
                   </li>
                 ))}
@@ -279,16 +273,17 @@ const TaskForm = ({
   onChangeEndTime,
   onChangeCategory,
   selectedCategory,
+  dateError,
+  setDateError,
 }) => {
   const [isFormVisible, setIsFormVisible] = useState(false);
-  const [dateError, setDateError] = useState('');
 
   const handleAddButtonClick = () => {
     setIsFormVisible(true);
     setDateError('');
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (newTask.trim() === '' || newDueDate === '') {
       alert('Пожалуйста, укажите название задачи и её срок.');
       return;
@@ -307,7 +302,7 @@ const TaskForm = ({
       return;
     }
 
-    onAddTask();
+    await onAddTask();
     setIsFormVisible(false);
     setDateError('');
   };
