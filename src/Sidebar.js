@@ -31,7 +31,7 @@ const Sidebar = ({ categories, noteCategories, onCategoryClick, onAddCategory, o
 
   const handleAddCategory = async () => {
     if (newCategoryName && !categories.some((cat) => cat.name === newCategoryName)) {
-      await onAddCategory({ name: newCategoryName, color: newCategoryColor });
+      await onAddCategory({ name: newCategoryName, color: newCategoryColor, type: 'task' });
     }
     setShowTaskCatPicker(false);
     setNewCategoryName('');
@@ -40,7 +40,7 @@ const Sidebar = ({ categories, noteCategories, onCategoryClick, onAddCategory, o
 
   const handleAddNoteCategory = async () => {
     if (newNoteCategoryName && !noteCategories.some((cat) => cat.name === newNoteCategoryName)) {
-      await onAddNoteCategory({ name: newNoteCategoryName, color: newNoteCategoryColor });
+      await onAddNoteCategory({ name: newNoteCategoryName, color: newNoteCategoryColor, type: 'note' });
     }
     setShowNoteCatPicker(false);
     setNewNoteCategoryName('');

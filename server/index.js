@@ -19,8 +19,14 @@ app.get('/categories', async (req, res) => {
   res.json(rows);
 });
 app.post('/categories', async (req, res) => {
-  const { name, color } = req.body;
-  await pool.query('INSERT INTO categories (name, color) VALUES (?, ?)', [name, color]);
+  const { name, color, type } = req.body;
+  if (!name || !color || !type) {
+    return res.status(400).json({ error: 'name, color и type обязательны' });
+  }
+  await pool.query(
+    'INSERT INTO categories (name, color, type) VALUES (?, ?, ?)',
+    [name, color, type]
+  );
   res.sendStatus(201);
 });
 app.delete('/categories/:id', async (req, res) => {
