@@ -42,20 +42,49 @@ app.post('/tasks', (req, res) => {
       console.error('Ошибка при добавлении задачи:', err);
       return res.status(500).send('Ошибка сервера');
     }
-    res.status(201).json({ id: result.insertId, title, dueDate, startTime, endTime, category });
+    res.status(201).json({ 
+      id: result.insertId, 
+      title, 
+      dueDate, 
+      startTime, 
+      endTime, 
+      category 
+    });
   });
 });
 
 app.put('/tasks/:id', (req, res) => {
   const { id } = req.params;
   const { title, dueDate, startTime, endTime, category, completed } = req.body;
+
+  console.log(`Обновление задачи с ID ${id}:`, req.body);
+
   const query = 'UPDATE tasks SET title = ?, due_date = ?, start_time = ?, end_time = ?, category = ?, completed = ? WHERE id = ?';
+
   db.query(query, [title, dueDate, startTime, endTime, category, completed, id], (err, result) => {
     if (err) {
       console.error('Ошибка при обновлении задачи:', err);
-      return res.status(500).send('Ошибка сервера');
+      return res.status(500).json({ message: 'Ошибка сервера' });
     }
-    res.json({ message: 'Задача успешно обновлена' });
+
+    if (result.affectedRows === 0) {
+      console.log(`Задача с ID ${id} не найдена`);
+      return res.status(404).json({ message: 'Задача не найдена' });
+    }
+
+    console.log(`Задача с ID ${id} успешно обновлена`);
+    res.json({ 
+      message: 'Задача успешно обновлена',
+      updatedTask: {
+        id: parseInt(id),
+        title,
+        dueDate,
+        startTime,
+        endTime,
+        category,
+        completed
+      }
+    });
   });
 });
 
@@ -71,7 +100,41 @@ app.delete('/tasks/:id', (req, res) => {
   });
 });
 
-app.use(cors());
+app.patch('/tasks/:id', (req, res) => {
+  const { id } = req.params;
+  const { title, dueDate, startTime, endTime, category, completed } = req.body;
+
+  console.log(`Обновление задачи с ID ${id}:`, req.body);
+
+  const query = 'UPDATE tasks SET title = ?, due_date = ?, start_time = ?, end_time = ?, category = ?, completed = ? WHERE id = ?';
+
+  db.query(query, [title, dueDate, startTime, endTime, category, completed, id], (err, result) => {
+    if (err) {
+      console.error('Ошибка при обновлении задачи:', err);
+      return res.status(500).json({ message: 'Ошибка сервера' });
+    }
+
+    if (result.affectedRows === 0) {
+      console.log(`Задача с ID ${id} не найдена`);
+      return res.status(404).json({ message: 'Задача не найдена' });
+    }
+
+    console.log(`Задача с ID ${id} успешно обновлена`);
+    res.json({ 
+      message: 'Задача успешно обновлена',
+      updatedTask: {
+        id: parseInt(id),
+        title,
+        dueDate,
+        startTime,
+        endTime,
+        category,
+        completed
+      }
+    });
+  });
+});
+
 // Запуск сервера на порту 3001
 const PORT = 3001;
 app.listen(PORT, () => {

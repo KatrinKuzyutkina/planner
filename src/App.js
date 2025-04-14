@@ -51,17 +51,34 @@ function App() {
     setIsSidebarOpen(!isSidebarOpen);
   };
 
+  const [editIndex, setEditIndex] = useState(null); // Индекс редактируемой задачи
+  const [editData, setEditData] = useState({});    // Временные данные для редактирования
+
+
+  const openEditDialog = (index, task) => {
+    setEditIndex(index);
+    setEditData({
+      id: task.id, // Добавьте ID задачи
+      title: task.title,
+      dueDate: task.dueDate,
+      startTime: task.startTime,
+      endTime: task.endTime,
+    });
+  };
+  
+  
   const fetchTasks = async () => {
     try {
-      const response = await fetch('http://localhost:3001/tasks'); // Убедитесь, что URL верен
+      const response = await fetch('http://localhost:3001/tasks');
       if (!response.ok) throw new Error('Ошибка при загрузке задач');
       const data = await response.json();
+      console.log('Загруженные задачи:', data); // Добавьте лог
       setTasks(data);
     } catch (error) {
       console.error('Ошибка при загрузке задач:', error);
     }
   };
-
+  
   useEffect(() => {
     fetchTasks(); // Загрузка задач при запуске приложения
   }, []);
@@ -146,19 +163,38 @@ function App() {
     });
   };
 
+  
+  const deleteTask = async (index) => {
+    const taskToDelete = tasks[index]; // Получаем задачу, которую нужно удалить
+    try {
+      // Отправляем запрос на сервер для удаления задачи из базы данных
+      const response = await fetch(`http://localhost:3001/tasks/${taskToDelete.id}`, {
+        method: 'DELETE',
+      });
+      if (!response.ok) throw new Error('Ошибка при удалении задачи');
+  
+      // Удаляем задачу из локального состояния
+      const updatedTasks = tasks.filter((_, i) => i !== index);
+      setTasks(updatedTasks);
+    } catch (error) {
+      console.error('Ошибка при удалении задачи:', error);
+    }
+  };
   const saveEditCalendarTask = () => {
     if (!editCalendarTaskData.title || !editCalendarTaskData.dueDate) {
       alert('Пожалуйста, укажите название задачи и её срок.');
       return;
     }
+  
     const updatedTask = { ...selectedDateTasks[editCalendarTaskIndex], ...editCalendarTaskData };
     const updatedTasks = tasks.map((task, index) =>
       selectedDateTasks.includes(task) && selectedDateTasks.indexOf(task) === editCalendarTaskIndex
         ? updatedTask
         : task
     );
+  
     setTasks(updatedTasks);
-    setEditCalendarTaskIndex(null);
+    setEditCalendarTaskIndex(null); // Закрываем диалог редактирования
   };
 
   const handleDateChange = (date) => {
@@ -189,7 +225,76 @@ function App() {
     );
     setNotes(updatedNotes);
   };
-
+  const editTask = async (index, updatedTask) => {
+    try {
+      const response = await fetch(`http://localhost:3001/tasks/${updatedTask.id}`, {
+        method: 'PUT', // Изменено с PATCH на PUT
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updatedTask),
+      });
+      
+      const text = await response.text();
+      if (!response.ok) {
+        console.error("Ошибка от сервера:", text);
+        throw new Error(`Ошибка сервера: ${response.status}`);
+      }
+      
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch (e) {
+        console.error("Ответ сервера не в формате JSON:", text);
+        return;
+      }
+      
+      const updatedTasks = [...tasks];
+      updatedTasks[index] = data.updatedTask || updatedTask;
+      setTasks(updatedTasks);
+    } catch (error) {
+      console.error('Ошибка при редактировании задачи:', error);
+      alert('Не удалось сохранить изменения.');
+    }
+  };
+  
+  const saveEdit = async () => {
+    if (!editData.title || !editData.dueDate) {
+      alert('Пожалуйста, укажите название задачи и её срок.');
+      return;
+    }
+  
+    // Находим задачу по её ID
+    const taskToEdit = tasks.find((task) => task.id === editData.id);
+  
+    if (!taskToEdit) {
+      console.error('Задача для редактирования не найдена');
+      return;
+    }
+  
+    const updatedTask = { ...taskToEdit, ...editData };
+  
+    try {
+      const response = await fetch(`http://localhost:3001/tasks/${updatedTask.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updatedTask),
+      });
+  
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(`Ошибка сервера: ${errorData.message}`);
+      }
+  
+      // Обновляем локальное состояние после успешного обновления на сервере
+      const updatedTasks = tasks.map((task) =>
+        task.id === updatedTask.id ? updatedTask : task
+      );
+      setTasks(updatedTasks);
+      setEditIndex(null); // Закрываем диалог редактирования
+    } catch (error) {
+      console.error('Ошибка при редактировании задачи:', error);
+      alert('Не удалось сохранить изменения. Попробуйте еще раз.');
+    }
+  };
   const deleteNote = (id) => {
     const updatedNotes = notes.filter((note) => note.id !== id);
     setNotes(updatedNotes);
@@ -309,15 +414,9 @@ function App() {
               tasks={filteredTasks}
               categories={categories}
               selectedCategory={selectedCategory}
-              onEditTask={(index, updatedTask) => {
-                const updatedTasks = [...tasks];
-                updatedTasks[index] = updatedTask;
-                setTasks(updatedTasks);
-              }}
-              onDeleteTask={(index) => {
-                const updatedTasks = tasks.filter((_, i) => i !== index);
-                setTasks(updatedTasks);
-              }}
+              onEditTask={editTask}
+              onDeleteTask={deleteTask}
+              onSaveEdit={saveEdit}
             />
           )}
           {/* Контейнер для календаря и гистограммы - показываем только для задач */}
