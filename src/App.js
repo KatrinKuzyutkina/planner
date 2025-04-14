@@ -32,12 +32,18 @@ function App() {
 
   useEffect(() => {
     async function fetchData() {
-      setTasks(await getTasks());
-      setCategories(await getCategories());
-      setNoteCategories(await getNoteCategories());
-      setNotes(await getNotes());
-      const settings = await getSettings();
-      if (settings && settings.bg_color) setAppBackgroundColor(settings.bg_color);
+      try {
+        const cats = await getCategories();
+        setCategories(Array.isArray(cats) ? cats : []);
+        const noteCats = await getNoteCategories();
+        setNoteCategories(Array.isArray(noteCats) ? noteCats : []);
+        setTasks(await getTasks());
+        setNotes(await getNotes());
+        const settings = await getSettings();
+        if (settings && settings.bg_color) setAppBackgroundColor(settings.bg_color);
+      } catch (err) {
+        console.error('Ошибка загрузки данных:', err);
+      }
     }
     fetchData();
   }, []);
@@ -60,12 +66,11 @@ function App() {
       alert('Пожалуйста, укажите название задачи и её срок.');
       return;
     }
-    const categoryToAssign =
+    let categoryToAssign =
       selectedCategory === 'all' || selectedCategory === 'today' || selectedCategory === 'tomorrow'
         ? newCategory
         : selectedCategory;
-
-    const categoryObj = categories.find(c => c.name === categoryToAssign);
+    let categoryObj = categories.find(c => c.name === categoryToAssign);
     const newTaskObj = {
       title: newTask,
       due_date: newDueDate,
@@ -74,13 +79,18 @@ function App() {
       category_id: categoryObj ? categoryObj.id : null,
       completed: false,
     };
-    await apiAddTask(newTaskObj);
-    setTasks(await getTasks());
-    setNewTask('');
-    setNewDueDate('');
-    setNewStartTime('');
-    setNewEndTime('');
-    setNewCategory('');
+    try {
+      await apiAddTask(newTaskObj);
+      setTasks(await getTasks());
+      setNewTask('');
+      setNewDueDate('');
+      setNewStartTime('');
+      setNewEndTime('');
+      setNewCategory('');
+    } catch (err) {
+      alert('Ошибка добавления задачи! Проверьте заполненность всех полей и наличие категорий.');
+      console.error(err);
+    }
   };
 
   const addNote = async (noteText) => {
@@ -100,9 +110,13 @@ function App() {
   };
 
   const saveBgColor = async () => {
-    await apiUpdateSettings({ bg_color: tempBgColor });
-    setAppBackgroundColor(tempBgColor);
-    setShowBgPicker(false);
+    try {
+      await apiUpdateSettings({ bg_color: tempBgColor });
+      setAppBackgroundColor(tempBgColor);
+      setShowBgPicker(false);
+    } catch (err) {
+      alert('Ошибка сохранения цвета фона!');
+    }
   };
 
   const cancelBgChange = () => {
@@ -142,14 +156,24 @@ function App() {
       <div className="container">
         {/* Боковое меню */}
         <Sidebar
-          categories={categories}
+          categories={Array.isArray(categories) ? categories : []}
+          noteCategories={Array.isArray(noteCategories) ? noteCategories : []}
           onCategoryClick={(category) => setSelectedCategory(category)}
-          onAddCategory={(category) => apiAddCategory(category).then(() => setCategories(getCategories()))}
-          onDeleteCategory={(categoryName) => {
-            const updatedCategories = categories.filter((cat) => cat.name !== categoryName);
-            setCategories(updatedCategories);
-            const updatedTasks = tasks.filter((task) => task.category_id !== categories.find(c => c.name === categoryName).id);
-            setTasks(updatedTasks);
+          onAddCategory={async (category) => {
+            await apiAddCategory(category);
+            setCategories(await getCategories());
+          }}
+          onAddNoteCategory={async (category) => {
+            await apiAddNoteCategory(category);
+            setNoteCategories(await getNoteCategories());
+          }}
+          onDeleteCategory={async (categoryId) => {
+            await apiDeleteCategory(categoryId);
+            setCategories(await getCategories());
+          }}
+          onDeleteNoteCategory={async (categoryId) => {
+            await apiDeleteNoteCategory(categoryId);
+            setNoteCategories(await getNoteCategories());
           }}
         />
         {/* Кнопка для изменения цвета фона */}
@@ -184,7 +208,7 @@ function App() {
               newStartTime={newStartTime}
               newEndTime={newEndTime}
               newCategory={newCategory}
-              categories={categories}
+              categories={Array.isArray(categories) ? categories : []}
               onAddTask={addTask}
               onChangeTask={(e) => setNewTask(e.target.value)}
               onChangeDueDate={(e) => setNewDueDate(e.target.value)}
@@ -206,7 +230,7 @@ function App() {
           ) : (
             <TaskList
               tasks={filteredTasks}
-              categories={categories}
+              categories={Array.isArray(categories) ? categories : []}
               selectedCategory={selectedCategory}
               onEditTask={(index, updatedTask) => {
                 const updatedTasks = [...tasks];
