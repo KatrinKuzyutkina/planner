@@ -103,7 +103,12 @@ app.get('/settings', async (req, res) => {
 });
 app.put('/settings', async (req, res) => {
   const { bg_color } = req.body;
-  await pool.query('UPDATE settings SET bg_color=? WHERE id=1', [bg_color]);
+  const [rows] = await pool.query('SELECT * FROM settings LIMIT 1');
+  if (rows.length === 0) {
+    await pool.query('INSERT INTO settings (bg_color) VALUES (?)', [bg_color]);
+  } else {
+    await pool.query('UPDATE settings SET bg_color=? WHERE id=1', [bg_color]);
+  }
   res.sendStatus(200);
 });
 

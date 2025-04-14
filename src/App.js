@@ -48,6 +48,15 @@ function App() {
     fetchData();
   }, []);
 
+  useEffect(() => {
+    (async () => {
+      const settings = await getSettings();
+      if (settings && settings.bg_color) {
+        setAppBackgroundColor(settings.bg_color);
+      }
+    })();
+  }, []);
+
   const formatDateISO = (date) => {
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -73,7 +82,7 @@ function App() {
     let categoryObj = categories.find(c => c.name === categoryToAssign);
     const newTaskObj = {
       title: newTask,
-      due_date: newDueDate,
+      due_date: newDueDate, // строка YYYY-MM-DD
       start_time: newStartTime,
       end_time: newEndTime,
       category_id: categoryObj ? categoryObj.id : null,
@@ -107,6 +116,11 @@ function App() {
   const deleteNote = async (id) => {
     await apiDeleteNote(id);
     setNotes(await getNotes());
+  };
+
+  const handleBgColorChange = async (color) => {
+    setAppBackgroundColor(color);
+    await apiUpdateSettings({ bg_color: color });
   };
 
   const saveBgColor = async () => {
@@ -161,13 +175,16 @@ function App() {
     setTasks(await getTasks());
   };
 
+  const safeNoteCategories = Array.isArray(noteCategories) ? noteCategories.filter(cat => cat && cat.id !== undefined) : [];
+  const safeNotes = Array.isArray(notes) ? notes.filter(note => note && note.id !== undefined) : [];
+
   return (
     <div className="App" style={{ backgroundColor: showBgPicker ? tempBgColor : appBackgroundColor }}>
       <div className="container">
         {/* Боковое меню */}
         <Sidebar
           categories={Array.isArray(categories) ? categories : []}
-          noteCategories={Array.isArray(noteCategories) ? noteCategories : []}
+          noteCategories={safeNoteCategories}
           onCategoryClick={(category) => setSelectedCategory(category)}
           onAddCategory={async (category) => {
             await apiAddCategory(category);
@@ -180,11 +197,13 @@ function App() {
           onDeleteCategory={async (categoryId) => {
             await apiDeleteCategory(categoryId);
             setCategories(await getCategories());
+            setTasks(await getTasks()); // обновить задачи после удаления категории
           }}
           onDeleteNoteCategory={async (categoryId) => {
             await apiDeleteNoteCategory(categoryId);
             setNoteCategories(await getNoteCategories());
           }}
+          onBgColorChange={handleBgColorChange}
         />
         {/* Кнопка для изменения цвета фона */}
         <button
@@ -233,7 +252,7 @@ function App() {
           {/* Список задач или заметок */}
           {selectedCategory === 'notes' ? (
             <NotesList
-              notes={notes}
+              notes={safeNotes}
               onEditNote={editNote}
               onDeleteNote={deleteNote}
             />

@@ -45,11 +45,12 @@ export async function addTask(task) {
   });
 }
 export async function updateTask(id, task) {
-  await fetch(`${API_URL}/tasks/${id}`, {
+  const res = await fetch(`${API_URL}/tasks/${id}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(task)
+    body: JSON.stringify({ ...task })
   });
+  return res.json();
 }
 export async function deleteTask(id) {
   await fetch(`${API_URL}/tasks/${id}`, { method: 'DELETE' });
@@ -84,9 +85,10 @@ export async function getSettings() {
   return res.json();
 }
 export async function updateSettings(settings) {
-  await fetch(`${API_URL}/settings`, {
+  const res = await fetch(`${API_URL}/settings`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(settings)
+    body: JSON.stringify({ ...settings })
   });
+  return res.json();
 }
