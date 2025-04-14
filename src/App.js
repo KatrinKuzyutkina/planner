@@ -171,7 +171,7 @@ function App() {
   };
 
   const handleDateChange = (date) => {
-    setCalendarDate(date);
+    setCalendarDate(date + 1);
     const formattedDate = formatDateISO(date);
     const tasksForDate = getTasksByDate()[formattedDate] || [];
     setSelectedDateTasks(tasksForDate);
