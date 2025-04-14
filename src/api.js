@@ -85,10 +85,9 @@ export async function getSettings() {
   return res.json();
 }
 export async function updateSettings(settings) {
-  const res = await fetch(`${API_URL}/settings`, {
+  await fetch(`${API_URL}/settings`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...settings })
+    body: JSON.stringify(settings)
   });
-  return res.json();
 }

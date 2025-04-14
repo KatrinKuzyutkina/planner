@@ -29,6 +29,7 @@ function App() {
   const [calendarDate, setCalendarDate] = useState(new Date());
   const [selectedDateTasks, setSelectedDateTasks] = useState([]);
   const [dateError, setDateError] = useState('');
+  const [newNoteCategory, setNewNoteCategory] = useState('');
 
   useEffect(() => {
     async function fetchData() {
@@ -104,7 +105,9 @@ function App() {
 
   const addNote = async (noteText) => {
     if (noteText.trim() === '') return;
-    await apiAddNote({ text: noteText, category_id: null });
+    let cat = noteCategories.find(c => c.name === (noteCategories.some(cat => cat.name === selectedCategory) ? selectedCategory : newNoteCategory));
+    let category_id = cat ? cat.id : null;
+    await apiAddNote({ text: noteText, category_id });
     setNotes(await getNotes());
   };
 
@@ -185,6 +188,11 @@ function App() {
   const safeNoteCategories = Array.isArray(noteCategories) ? noteCategories.filter(cat => cat && typeof cat.id !== 'undefined') : [];
   const safeNotes = Array.isArray(notes) ? notes.filter(note => note && typeof note.id !== 'undefined') : [];
 
+  const isNoteCategory = safeNoteCategories.some(cat => cat.name === selectedCategory);
+  const filteredNotes = isNoteCategory
+    ? safeNotes.filter(note => note.category_id === safeNoteCategories.find(cat => cat.name === selectedCategory).id)
+    : safeNotes;
+
   return (
     <div className="App" style={{ backgroundColor: showBgPicker ? tempBgColor : appBackgroundColor }}>
       <div className="container">
@@ -235,8 +243,14 @@ function App() {
         {/* Основной контент */}
         <div className="content">
           {/* Форма для добавления задачи или заметки */}
-          {selectedCategory === 'notes' ? (
-            <NotesForm onAddNote={addNote} />
+          {isNoteCategory || selectedCategory === 'notes' ? (
+            <NotesForm
+              onAddNote={addNote}
+              noteCategories={safeNoteCategories}
+              selectedCategory={selectedCategory}
+              onChangeCategory={e => setNewNoteCategory(e.target.value)}
+              newNoteCategory={newNoteCategory}
+            />
           ) : (
             <TaskForm
               newTask={newTask}
@@ -257,9 +271,9 @@ function App() {
             />
           )}
           {/* Список задач или заметок */}
-          {selectedCategory === 'notes' ? (
+          {isNoteCategory || selectedCategory === 'notes' ? (
             <NotesList
-              notes={safeNotes}
+              notes={filteredNotes}
               onEditNote={editNote}
               onDeleteNote={deleteNote}
             />
@@ -483,47 +497,34 @@ const TaskForm = ({
   );
 };
 
-const NotesForm = ({ onAddNote }) => {
-  const [noteText, setNoteText] = useState('');
+const NotesForm = ({ onAddNote, noteCategories, selectedCategory, onChangeCategory, newNoteCategory }) => (
+  <div className="notes-form">
+    <form onSubmit={e => { e.preventDefault(); onAddNote(e.target.elements.noteText.value); e.target.reset(); }}>
+      <textarea name="noteText" placeholder="Текст заметки" />
+      {/* Показываем выбор категории только если выбрана не конкретная категория заметок */}
+      {!noteCategories.some(cat => cat.name === selectedCategory) && (
+        <select value={newNoteCategory} onChange={onChangeCategory}>
+          <option value="">Выберите категорию заметок</option>
+          {noteCategories.map(cat => <option key={cat.id} value={cat.name}>{cat.name}</option>)}
+        </select>
+      )}
+      <button type="submit">Добавить заметку</button>
+    </form>
+  </div>
+);
 
-  const addNote = () => {
-    if (noteText.trim() === '') return;
-    onAddNote(noteText);
-    setNoteText('');
-  };
-
-  return (
-    <div className="notes-form">
-      <form>
-        <div className="form-header">
-          <button type="button" onClick={addNote} className="add-button">
-            <span className="plus-icon">+</span> Добавить заметку
-          </button>
-        </div>
+const NotesList = ({ notes, onEditNote, onDeleteNote }) => (
+  <div className="notes-list">
+    {notes.map(note => (
+      <div key={note.id} className="note-item">
         <textarea
-          value={noteText}
-          onChange={(e) => setNoteText(e.target.value)}
-          placeholder="Введите текст заметки"
+          defaultValue={note.text}
+          onBlur={e => onEditNote(note.id, e.target.value)}
         />
-      </form>
-    </div>
-  );
-};
-
-const NotesList = ({ notes, onEditNote, onDeleteNote }) => {
-  return (
-    <div className="notes-list">
-      {notes.map((note) => (
-        <div key={note.id} className="note-item">
-          <textarea
-            defaultValue={note.text}
-            onBlur={(e) => onEditNote(note.id, e.target.value)}
-          />
-          <button onClick={() => onDeleteNote(note.id)}>Удалить</button>
-        </div>
-      ))}
-    </div>
-  );
-};
+        <button onClick={() => onDeleteNote(note.id)}>Удалить</button>
+      </div>
+    ))}
+  </div>
+);
 
 export default App;
