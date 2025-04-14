@@ -61,7 +61,7 @@ function App() {
   const formatDateISO = (date) => {
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
     return `${year}-${month}-${day}`;
   };
 
@@ -105,7 +105,7 @@ function App() {
 
   const addNote = async (noteText) => {
     if (noteText.trim() === '') return;
-    let cat = noteCategories.find(c => c.name === (noteCategories.some(cat => cat.name === selectedCategory) ? selectedCategory : newNoteCategory));
+    let cat = safeNoteCategories.find(c => c.name === (isNoteCategory ? selectedCategory : newNoteCategory));
     let category_id = cat ? cat.id : null;
     if (!category_id) {
       alert('Выберите категорию заметок!');
@@ -171,7 +171,7 @@ function App() {
   };
 
   const handleDateChange = (date) => {
-    setCalendarDate(date + 1);
+    setCalendarDate(date);
     const formattedDate = formatDateISO(date);
     const tasksForDate = getTasksByDate()[formattedDate] || [];
     setSelectedDateTasks(tasksForDate);
@@ -185,8 +185,15 @@ function App() {
   const handleEditTask = async (taskId, updatedTask) => {
     let categoryObj = categories.find(c => c.name === updatedTask.category);
     let category_id = categoryObj ? categoryObj.id : updatedTask.category_id;
-    // Не преобразовываем дату через new Date, используем как есть
-    await apiUpdateTask(taskId, { ...updatedTask, category_id, due_date: updatedTask.due_date });
+    await apiUpdateTask(taskId, {
+      id: taskId,
+      title: updatedTask.title,
+      due_date: updatedTask.due_date,
+      start_time: updatedTask.start_time,
+      end_time: updatedTask.end_time,
+      category_id,
+      completed: updatedTask.completed
+    });
     setTasks(await getTasks());
   };
 
