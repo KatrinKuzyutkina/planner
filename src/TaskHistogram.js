@@ -30,12 +30,7 @@ const TaskHistogram = ({ tasks, categories }) => {
         </div>
       ))}
       {/* Задачи */}
-      {tasks.map((task, index) => {
-        // Проверяем, есть ли у задачи время начала и окончания
-        if (!task.startTime || !task.endTime) {
-          return null; // Если времени нет, не рендерим эту задачу
-        }
-
+      {tasks.filter(task => task.dueDate && task.startTime && task.endTime).map((task, index) => {
         const category = categories.find((cat) => cat.name === task.category);
         const [startHour, startMinute] = task.startTime.split(':').map(Number);
         const [endHour, endMinute] = task.endTime.split(':').map(Number);

@@ -50,33 +50,28 @@ const TaskList = ({
       return;
     }
   
-    // Проверяем, что дата не является прошедшей
     const today = new Date();
     const selectedDateStart = new Date(`${editData.dueDate}T${editData.startTime || '00:00'}`);
     const todayStartOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   
     if (selectedDateStart < todayStartOfDay) {
       alert('Нельзя указать задачу на прошедшую дату.');
-      return; // Прерываем выполнение, если дата недействительна
+      return;
     }
   
-    // Проверяем, что время начала не позже времени окончания
     const selectedDateEnd = new Date(`${editData.dueDate}T${editData.endTime || '23:59'}`);
     if (selectedDateStart > selectedDateEnd) {
       alert('Время начала должно быть раньше времени окончания.');
-      return; // Прерываем выполнение, если время недействительно
+      return;
     }
   
     const updatedTask = {
-      ...tasks[editIndex],
       ...editData,
-      id: tasks[editIndex].id,
+      id: editData.id,
     };
   
     try {
-      // Вызываем функцию для редактирования задачи (передаем индекс и обновленные данные)
-      await onEditTask(editIndex, updatedTask);
-      // Закрываем диалог редактирования
+      await onEditTask(updatedTask.id, updatedTask);
       setEditIndex(null);
     } catch (error) {
       console.error('Ошибка при редактировании задачи:', error);
@@ -142,7 +137,7 @@ const TaskList = ({
                       checked={task.completed}
                       onChange={() => {
                         const updatedTask = { ...task, completed: !task.completed };
-                        onEditTask(index, updatedTask);
+                        onEditTask(task.id, updatedTask);
                       }}
                     />
                     <span style={{ color: 'black' }}>

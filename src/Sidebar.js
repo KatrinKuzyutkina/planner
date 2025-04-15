@@ -94,12 +94,12 @@ const Sidebar = ({
         )}
         <ul>
           {categories.map((category) => (
-            <li key={category.name} onClick={() => onCategoryClick(category.name)}>
+            <li key={category.id} onClick={() => onCategoryClick(category.name)}>
               <span style={{ color: category.color }}>●</span> {category.name}
               <button
                 onClick={(e) => {
                   e.stopPropagation();
-                  onDeleteCategory(category.name);
+                  onDeleteCategory(category.id);
                 }}
               >
                 ×
@@ -144,12 +144,12 @@ const Sidebar = ({
       )}
       <ul>
         {noteCategories.map((category) => (
-          <li key={category.name} onClick={() => onNoteCategoryClick(category.name)}>
+          <li key={category.id} onClick={() => onNoteCategoryClick(category.name)}>
             <span style={{ color: category.color }}>●</span> {category.name}
             <button
               onClick={(e) => {
                 e.stopPropagation();
-                onDeleteNoteCategory(category.name);
+                onDeleteNoteCategory(category.id);
               }}
             >
               ×
