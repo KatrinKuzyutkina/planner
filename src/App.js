@@ -72,25 +72,25 @@ function App() {
       const response = await fetch('http://localhost:3001/tasks');
       const data = await response.json();
       const formattedData = data.map(task => ({
-        ...task,
-        dueDate: task.due_date,
-        startTime: task.start_time,
-        endTime: task.end_time,
+        id: task.id,
+        title: task.title,
+        dueDate: task.dueDate || task.due_date, // <--- главное здесь
+        startTime: task.startTime || task.start_time,
+        endTime: task.endTime || task.end_time,
+        category: task.category,
+        completed: task.completed,
       }));
       setTasks(formattedData);
     } catch (error) {
       console.error('Ошибка при загрузке задач:', error);
     }
-  };
+  };  
   
   
   useEffect(() => {
     fetchTasks(); // Загрузка задач при запуске приложения
   }, []);
 
-  useEffect(() => {
-    localStorage.setItem('tasks', JSON.stringify(tasks));
-  }, [tasks, selectedCategory]);
 
   useEffect(() => {
     const formattedDate = formatDateISO(calendarDate);
@@ -98,13 +98,11 @@ function App() {
     setSelectedDateTasks(tasksForDate);
   }, [selectedCategory, calendarDate, tasks]);
 
-  useEffect(() => {
-    localStorage.setItem('tasks', JSON.stringify(tasks));
-  }, [tasks]);
+  
   const addTask = async () => {
     if (newTask.trim() === '' || newDueDate === '') {
       alert('Пожалуйста, укажите название задачи и её срок.');
-      return false; // Возвращаем false, чтобы форма не закрывалась
+      return false;
     }
   
     const today = new Date();
@@ -114,7 +112,7 @@ function App() {
   
     if (selectedDate < today) {
       alert('Нельзя добавить задачу на прошедшую дату.');
-      return false; // Возвращаем false, чтобы форма не закрывалась
+      return false;
     }
   
     const newTaskObj = {
@@ -126,11 +124,21 @@ function App() {
       completed: false,
     };
   
+    const serverTask = {
+      title: newTaskObj.title,
+      dueDate: newTaskObj.dueDate,
+      startTime: newTaskObj.startTime,
+      endTime: newTaskObj.endTime,
+      category: newTaskObj.category,
+      completed: newTaskObj.completed,
+    };
+    
+  
     try {
       const response = await fetch('http://localhost:3001/tasks', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(newTaskObj),
+        body: JSON.stringify(serverTask), // 👈 отправляем корректные имена полей
       });
   
       if (!response.ok) {
@@ -138,19 +146,24 @@ function App() {
       }
   
       const data = await response.json();
+  
+      // ✅ добавляем в UI объект с фронтенд-ключами
       setTasks([...tasks, { ...newTaskObj, id: data.id }]);
+  
+      // Очистка полей формы
       setNewTask('');
       setNewDueDate('');
       setNewStartTime('');
       setNewEndTime('');
       setNewCategory('');
   
-      return true; // Возвращаем true, чтобы форма закрывалась
+      return true;
     } catch (error) {
       console.error('Ошибка при добавлении задачи:', error);
-      return false; // Возвращаем false, чтобы форма не закрывалась
+      return false;
     }
   };
+  
 
   const filteredTasks =
     selectedCategory === 'all'
@@ -192,37 +205,21 @@ function App() {
 
   
   const deleteTask = async (index) => {
-    const taskToDelete = tasks[index]; // Получаем задачу, которую нужно удалить
+    const taskToDelete = tasks[index]; // ✅ сначала объявляем
     try {
-      // Отправляем запрос на сервер для удаления задачи из базы данных
+      console.log(taskToDelete); // теперь всё в порядке
       const response = await fetch(`http://localhost:3001/tasks/${taskToDelete.id}`, {
         method: 'DELETE',
       });
       if (!response.ok) throw new Error('Ошибка при удалении задачи');
   
-      // Удаляем задачу из локального состояния
       const updatedTasks = tasks.filter((_, i) => i !== index);
       setTasks(updatedTasks);
     } catch (error) {
       console.error('Ошибка при удалении задачи:', error);
     }
   };
-  const saveEditCalendarTask = () => {
-    if (!editCalendarTaskData.title || !editCalendarTaskData.dueDate) {
-      alert('Пожалуйста, укажите название задачи и её срок.');
-      return;
-    }
   
-    const updatedTask = { ...selectedDateTasks[editCalendarTaskIndex], ...editCalendarTaskData };
-    const updatedTasks = tasks.map((task, index) =>
-      selectedDateTasks.includes(task) && selectedDateTasks.indexOf(task) === editCalendarTaskIndex
-        ? updatedTask
-        : task
-    );
-  
-    setTasks(updatedTasks);
-    setEditCalendarTaskIndex(null); // Закрываем диалог редактирования
-  };
 
   const handleDateChange = (date) => {
     setCalendarDate(date);

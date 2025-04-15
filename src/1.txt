@@ -1,4 +1,4 @@
-Файл App.js
+Код app.js
 import React, { useState, useEffect } from 'react';
 import './App.css';
 import Sidebar from './Sidebar';
@@ -73,25 +73,25 @@ function App() {
       const response = await fetch('http://localhost:3001/tasks');
       const data = await response.json();
       const formattedData = data.map(task => ({
-        ...task,
-        dueDate: task.due_date,
-        startTime: task.start_time,
-        endTime: task.end_time,
+        id: task.id,
+        title: task.title,
+        dueDate: task.dueDate || task.due_date, // <--- главное здесь
+        startTime: task.startTime || task.start_time,
+        endTime: task.endTime || task.end_time,
+        category: task.category,
+        completed: task.completed,
       }));
       setTasks(formattedData);
     } catch (error) {
       console.error('Ошибка при загрузке задач:', error);
     }
-  };
+  };  
   
   
   useEffect(() => {
     fetchTasks(); // Загрузка задач при запуске приложения
   }, []);
 
-  useEffect(() => {
-    localStorage.setItem('tasks', JSON.stringify(tasks));
-  }, [tasks, selectedCategory]);
 
   useEffect(() => {
     const formattedDate = formatDateISO(calendarDate);
@@ -99,24 +99,21 @@ function App() {
     setSelectedDateTasks(tasksForDate);
   }, [selectedCategory, calendarDate, tasks]);
 
-  useEffect(() => {
-    localStorage.setItem('tasks', JSON.stringify(tasks));
-  }, [tasks]);
+  
   const addTask = async () => {
     if (newTask.trim() === '' || newDueDate === '') {
       alert('Пожалуйста, укажите название задачи и её срок.');
-      return;
+      return false;
     }
   
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-  
     const selectedDate = new Date(newDueDate);
     selectedDate.setHours(0, 0, 0, 0);
   
     if (selectedDate < today) {
       alert('Нельзя добавить задачу на прошедшую дату.');
-      return;
+      return false;
     }
   
     const newTaskObj = {
@@ -128,24 +125,42 @@ function App() {
       completed: false,
     };
   
+    const serverTask = {
+      title: newTaskObj.title,
+      due_date: newTaskObj.dueDate,
+      start_time: newTaskObj.startTime,
+      end_time: newTaskObj.endTime,
+      category: newTaskObj.category,
+      completed: newTaskObj.completed,
+    };
+  
     try {
       const response = await fetch('http://localhost:3001/tasks', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(newTaskObj),
+        body: JSON.stringify(serverTask), // 👈 отправляем корректные имена полей
       });
   
-      if (!response.ok) throw new Error('Ошибка при добавлении задачи');
+      if (!response.ok) {
+        throw new Error('Ошибка при добавлении задачи');
+      }
+  
       const data = await response.json();
+  
+      // ✅ добавляем в UI объект с фронтенд-ключами
       setTasks([...tasks, { ...newTaskObj, id: data.id }]);
-      
+  
+      // Очистка полей формы
       setNewTask('');
       setNewDueDate('');
       setNewStartTime('');
       setNewEndTime('');
       setNewCategory('');
+  
+      return true;
     } catch (error) {
       console.error('Ошибка при добавлении задачи:', error);
+      return false;
     }
   };
   
@@ -204,22 +219,6 @@ function App() {
     } catch (error) {
       console.error('Ошибка при удалении задачи:', error);
     }
-  };
-  const saveEditCalendarTask = () => {
-    if (!editCalendarTaskData.title || !editCalendarTaskData.dueDate) {
-      alert('Пожалуйста, укажите название задачи и её срок.');
-      return;
-    }
-  
-    const updatedTask = { ...selectedDateTasks[editCalendarTaskIndex], ...editCalendarTaskData };
-    const updatedTasks = tasks.map((task, index) =>
-      selectedDateTasks.includes(task) && selectedDateTasks.indexOf(task) === editCalendarTaskIndex
-        ? updatedTask
-        : task
-    );
-  
-    setTasks(updatedTasks);
-    setEditCalendarTaskIndex(null); // Закрываем диалог редактирования
   };
 
   const handleDateChange = (date) => {
@@ -585,26 +584,34 @@ const TaskForm = ({
     setDateError('');
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (newTask.trim() === '' || newDueDate === '') {
-      alert('Пожалуйста, укажите название задачи и её срок.');
+      setDateError('Пожалуйста, укажите название задачи и её срок.');
       return;
     }
+
     const today = new Date();
     const selectedDateStart = new Date(`${newDueDate}T${newStartTime}`);
     const selectedDateEnd = new Date(`${newDueDate}T${newEndTime}`);
     const todayStartOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+
     if (selectedDateStart < todayStartOfDay) {
       setDateError('Нельзя добавить задачу на прошедшую дату.');
       return;
     }
+
     if (selectedDateStart > selectedDateEnd) {
       setDateError('Время начала должно быть раньше времени окончания.');
       return;
     }
-    onAddTask();
-    setIsFormVisible(false);
-    setDateError('');
+
+    // Вызываем функцию добавления задачи и ждём результат
+    const success = await onAddTask();
+
+    if (success) {
+      setIsFormVisible(false); // Закрываем форму только при успешном добавлении
+      setDateError('');
+    }
   };
 
   const handleCancel = () => {
@@ -635,6 +642,7 @@ const TaskForm = ({
         >
           <span className="plus-icon">+</span>
         </button>
+
         {isFormVisible && (
           <div style={{ marginLeft: '10px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
             <input
@@ -976,7 +984,8 @@ const getNoteCategoryColor = (categoryName, categories) => {
 
 export default App;
 
-Файл TaskList.js
+
+Код TaskList.js
 import React, { useState } from 'react';
 
 const TaskList = ({
@@ -1028,26 +1037,40 @@ const TaskList = ({
       alert('Пожалуйста, укажите название задачи и её срок.');
       return;
     }
-    
+  
+    // Проверяем, что дата не является прошедшей
+    const today = new Date();
+    const selectedDateStart = new Date(`${editData.dueDate}T${editData.startTime || '00:00'}`);
+    const todayStartOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  
+    if (selectedDateStart < todayStartOfDay) {
+      alert('Нельзя указать задачу на прошедшую дату.');
+      return; // Прерываем выполнение, если дата недействительна
+    }
+  
+    // Проверяем, что время начала не позже времени окончания
+    const selectedDateEnd = new Date(`${editData.dueDate}T${editData.endTime || '23:59'}`);
+    if (selectedDateStart > selectedDateEnd) {
+      alert('Время начала должно быть раньше времени окончания.');
+      return; // Прерываем выполнение, если время недействительно
+    }
+  
     const updatedTask = {
       ...tasks[editIndex],
       ...editData,
-      id: tasks[editIndex].id // <- можно не писать, уже есть в editData, если ты добавил в openEditDialog    
+      id: tasks[editIndex].id,
     };
-    
+  
     try {
       // Вызываем функцию для редактирования задачи (передаем индекс и обновленные данные)
       await onEditTask(editIndex, updatedTask);
-      
       // Закрываем диалог редактирования
       setEditIndex(null);
-      
     } catch (error) {
       console.error('Ошибка при редактировании задачи:', error);
       alert('Не удалось сохранить изменения. Попробуйте еще раз.');
     }
   };
-
   return (
     <div>
       <h3>{selectedCategory === 'all' ? 'Все задачи' : `Категория: ${selectedCategory}`}</h3>
@@ -1146,3 +1169,167 @@ const TaskList = ({
 };
 
 export default TaskList;
+
+Подкючена база данных в папке server/index.js
+const express = require('express');
+const mysql = require('mysql2');
+const cors = require('cors');
+
+const app = express();
+app.use(cors());
+app.use(express.json());
+
+// Настройка подключения к базе данных MySQL
+const db = mysql.createConnection({
+  host: 'localhost',
+  user: 'root',
+  password: 'zie8Ri3u', // убедитесь, что пароль верный
+  database: 'task_planner',
+});
+
+// Проверка подключения к базе данных
+db.connect((err) => {
+  if (err) {
+    console.error('Ошибка подключения к MySQL:', err.message);
+    process.exit(1); // завершаем приложение при ошибке подключения
+  }
+  console.log('Подключено к MySQL');
+});
+
+app.get('/tasks', (req, res) => {
+  const query = 'SELECT * FROM tasks';
+  db.query(query, (err, results) => {
+    if (err) return res.status(500).send('Ошибка сервера');
+
+    console.log("Сырые данные из БД:", results);
+
+    const formattedResults = results.map((task) => ({
+      id: task.id,
+      title: task.title,
+      dueDate: task.due_date,
+      startTime: task.start_time,
+      endTime: task.end_time,
+      category: task.category,
+      completed: !!task.completed,
+    }));
+
+    console.log("Отправляем клиенту:", formattedResults);
+    res.json(formattedResults);
+  });
+});
+
+app.post('/tasks', (req, res) => {
+  const { title, dueDate, startTime, endTime, category } = req.body;
+
+  const query = `
+    INSERT INTO tasks 
+    (title, due_date, start_time, end_time, category) 
+    VALUES (?, ?, ?, ?, ?)
+  `;
+
+  db.query(query, [title, dueDate, startTime, endTime, category], (err, result) => {
+    if (err) {
+      console.error('Ошибка при добавлении задачи:', err);
+      return res.status(500).send('Ошибка сервера');
+    }
+
+    // Возвращаем данные клиенту в привычном формате
+    res.status(201).json({
+      id: result.insertId,
+      title,
+      dueDate,
+      startTime,
+      endTime,
+      category,
+      completed: false
+    });
+  });
+});
+
+app.delete('/tasks/:id', (req, res) => {
+  const { id } = req.params;
+  const query = 'DELETE FROM tasks WHERE id = ?';
+  db.query(query, [id], (err, result) => {
+    if (err) {
+      console.error('Ошибка при удалении задачи:', err);
+      return res.status(500).send('Ошибка сервера');
+    }
+    res.json({ message: 'Задача успешно удалена' });
+  });
+});
+
+app.put('/tasks/:id', (req, res) => {
+  const { id } = req.params;
+  const { title, dueDate, startTime, endTime, category, completed } = req.body;
+
+  console.log(`Обновление задачи с ID ${id}:`, req.body);
+
+  const query = 'UPDATE tasks SET title = ?, due_date = ?, start_time = ?, end_time = ?, category = ?, completed = ? WHERE id = ?';
+
+  db.query(query, [title, dueDate, startTime, endTime, category, completed, id], (err, result) => {
+    if (err) {
+      console.error('Ошибка при обновлении задачи:', err);
+      return res.status(500).json({ message: 'Ошибка сервера' });
+    }
+
+    if (result.affectedRows === 0) {
+      console.log(`Задача с ID ${id} не найдена`);
+      return res.status(404).json({ message: 'Задача не найдена' });
+    }
+
+    console.log(`Задача с ID ${id} успешно обновлена`);
+    res.json({ 
+      message: 'Задача успешно обновлена',
+      updatedTask: {
+        id: parseInt(id),
+        title,
+        dueDate,
+        startTime,
+        endTime,
+        category,
+        completed
+      }
+    });
+  });
+});
+
+app.patch('/tasks/:id', (req, res) => {
+  const { id } = req.params;
+  const { title, dueDate, startTime, endTime, category, completed } = req.body;
+
+  console.log(`Обновление задачи с ID ${id}:`, req.body);
+
+  const query = 'UPDATE tasks SET title = ?, due_date = ?, start_time = ?, end_time = ?, category = ?, completed = ? WHERE id = ?';
+
+  db.query(query, [title, dueDate, startTime, endTime, category, completed, id], (err, result) => {
+    if (err) {
+      console.error('Ошибка при обновлении задачи:', err);
+      return res.status(500).json({ message: 'Ошибка сервера' });
+    }
+
+    if (result.affectedRows === 0) {
+      console.log(`Задача с ID ${id} не найдена`);
+      return res.status(404).json({ message: 'Задача не найдена' });
+    }
+
+    console.log(`Задача с ID ${id} успешно обновлена`);
+    res.json({ 
+      message: 'Задача успешно обновлена',
+      updatedTask: {
+        id: parseInt(id),
+        title,
+        dueDate,
+        startTime,
+        endTime,
+        category,
+        completed
+      }
+    });
+  });
+});
+
+// Запуск сервера на порту 3001
+const PORT = 3001;
+app.listen(PORT, () => {
+  console.log(`Сервер запущен на порту ${PORT}`);
+});

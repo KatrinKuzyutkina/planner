@@ -47,20 +47,42 @@ app.get('/tasks', (req, res) => {
 
 app.post('/tasks', (req, res) => {
   const { title, dueDate, startTime, endTime, category } = req.body;
-  const query = 'INSERT INTO tasks (title, due_date, start_time, end_time, category) VALUES (?, ?, ?, ?, ?)';
+
+  const query = `
+    INSERT INTO tasks 
+    (title, due_date, start_time, end_time, category) 
+    VALUES (?, ?, ?, ?, ?)
+  `;
+
   db.query(query, [title, dueDate, startTime, endTime, category], (err, result) => {
     if (err) {
       console.error('Ошибка при добавлении задачи:', err);
       return res.status(500).send('Ошибка сервера');
     }
-    res.status(201).json({ 
-      id: result.insertId, 
-      title, 
-      dueDate, 
-      startTime, 
-      endTime, 
-      category 
+
+    // Возвращаем данные клиенту в привычном формате
+    res.status(201).json({
+      id: result.insertId,
+      title,
+      dueDate,
+      startTime,
+      endTime,
+      category,
+      completed: false
     });
+  });
+});
+
+app.delete('/tasks/:id', (req, res) => {
+  console.log("DELETE /tasks/:id", id);
+  const { id } = req.params;
+  const query = 'DELETE FROM tasks WHERE id = ?';
+  db.query(query, [id], (err, result) => {
+    if (err) {
+      console.error('Ошибка при удалении задачи:', err);
+      return res.status(500).send('Ошибка сервера');
+    }
+    res.json({ message: 'Задача успешно удалена' });
   });
 });
 
