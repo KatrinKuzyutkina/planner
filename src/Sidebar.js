@@ -112,7 +112,7 @@ const Sidebar = ({
       <div>
       <h3>Заметки</h3>
       <ul>
-        <li onClick={() => onNoteCategoryClick('all')}>Все заметки</li>
+        <li onClick={() => onNoteCategoryClick('all')} style={{cursor:'pointer',fontWeight:'bold'}}>Все заметки</li>
       </ul>
       <button
         className="add-note-category-button"
@@ -144,7 +144,7 @@ const Sidebar = ({
       )}
       <ul>
         {noteCategories.map((category) => (
-          <li key={category.id} onClick={() => onNoteCategoryClick(category.name)}>
+          <li key={category.id} onClick={() => onNoteCategoryClick(category.name)} style={{cursor:'pointer'}}>
             <span style={{ color: category.color }}>●</span> {category.name}
             <button
               onClick={(e) => {

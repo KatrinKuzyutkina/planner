@@ -40,8 +40,6 @@ function App() {
   const [editCalendarTaskIndex, setEditCalendarTaskIndex] = useState(null);
   const [editCalendarTaskData, setEditCalendarTaskData] = useState({});
 
-  const [activeTab, setActiveTab] = useState('tasks'); // 'tasks', 'notes', 'categories', 'noteCategories'
-
   const formatDateISO = (date) => {
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -259,15 +257,9 @@ function App() {
 
   const tasksForHistogram = tasks.filter(task => task.dueDate && task.startTime && task.endTime);
 
-  const openTasksTab = () => setActiveTab('tasks');
-  const openNotesTab = () => setActiveTab('notes');
-  const openCategoriesTab = () => setActiveTab('categories');
-  const openNoteCategoriesTab = () => setActiveTab('noteCategories');
-
   return (
     <div className="App" style={{ backgroundColor: showBgPicker ? tempBgColor : appBackgroundColor }}>
       <div className="container">
-        {/* Боковое меню */}
         <Sidebar
           categories={categories}
           onCategoryClick={setSelectedCategory}
@@ -278,196 +270,60 @@ function App() {
           onAddNoteCategory={addNoteCategory}
           onDeleteNoteCategory={deleteNoteCategory}
         />
-        {/* Кнопка для изменения цвета фона */}
-        <button className="bg-color-picker" onClick={() => setShowBgPicker(!showBgPicker)}>
-          Изменить фон
-        </button>
-        {showBgPicker && (
-          <div className="color-picker-right">
-            <SketchPicker color={tempBgColor} onChangeComplete={(color) => setTempBgColor(color.hex)} />
-            <div className="picker-buttons">
-              <button className="save-button" onClick={saveBgColor}>Сохранить</button>
-              <button className="cancel-button" onClick={() => {
-                setTempBgColor(appBackgroundColor); // Восстанавливаем предыдущий цвет
-                setShowBgPicker(false); // Скрываем палитру цветов
-              }}>Отмена</button>
-            </div>
-          </div>
-        )}
-        {/* Основной контент */}
         <div className="content">
-          {/* Вкладки */}
-          <div className="tabs">
-            <button onClick={openTasksTab} className={activeTab === 'tasks' ? 'active' : ''}>Задачи</button>
-            <button onClick={openNotesTab} className={activeTab === 'notes' ? 'active' : ''}>Заметки</button>
-            <button onClick={openCategoriesTab} className={activeTab === 'categories' ? 'active' : ''}>Категории задач</button>
-            <button onClick={openNoteCategoriesTab} className={activeTab === 'noteCategories' ? 'active' : ''}>Категории заметок</button>
-          </div>
-          {/* Форма для добавления задачи или заметки */}
-          {activeTab === 'tasks' ? (
-            <TaskForm
-              newTask={newTask}
-              newDueDate={newDueDate}
-              newStartTime={newStartTime}
-              newEndTime={newEndTime}
-              newCategory={newCategory}
-              categories={categories}
-              onAddTask={addTask}
-              onChangeTask={(e) => setNewTask(e.target.value)}
-              onChangeDueDate={(e) => setNewDueDate(e.target.value)}
-              onChangeStartTime={(e) => setNewStartTime(e.target.value)}
-              onChangeEndTime={(e) => setNewEndTime(e.target.value)}
-              onChangeCategory={(e) => setNewCategory(e.target.value)}
-              selectedCategory={selectedCategory}
-            />
-          ) : activeTab === 'notes' ? (
+          {selectedNoteCategory !== null && (
             <NotesForm
               onAddNote={addNote}
               noteCategories={noteCategories}
               selectedNoteCategory={selectedNoteCategory}
-              onNoteCategoryChange={(category) => setSelectedNoteCategory(category)}
+              onNoteCategoryChange={setSelectedNoteCategory}
             />
-          ) : activeTab === 'categories' ? (
-            <Sidebar
-              categories={categories}
-              onCategoryClick={setSelectedCategory}
-              onAddCategory={addCategory}
-              onDeleteCategory={deleteCategory}
-            />
-          ) : activeTab === 'noteCategories' ? (
-            <Sidebar
+          )}
+          {selectedNoteCategory !== null && (
+            <NotesList
+              notes={selectedNoteCategory === 'all'
+                ? notes
+                : notes.filter(note => note.category === selectedNoteCategory)}
+              onEditNote={editNote}
+              onDeleteNote={deleteNote}
               noteCategories={noteCategories}
-              onNoteCategoryClick={setSelectedNoteCategory}
-              onAddNoteCategory={addNoteCategory}
-              onDeleteNoteCategory={deleteNoteCategory}
+              selectedNoteCategory={selectedNoteCategory}
             />
-          ) : null}
-          {/* Список задач или заметок */}
-          {activeTab === 'tasks' ? (
+          )}
+          {selectedNoteCategory === null && (
             <TaskList
               tasks={filteredTasks}
               categories={categories}
               selectedCategory={selectedCategory}
-              onEditTask={(index, updatedTask) => {
-                try {
-                  apiUpdateTask(updatedTask.id, updatedTask);
-                  fetchAllData();
-                } catch (error) {
-                  alert('Ошибка при редактировании задачи.');
-                }
-              }}
+              onEditTask={editTask}
               onDeleteTask={deleteTask}
             />
-          ) : activeTab === 'notes' ? (
-            <NotesList
-              notes={notes.filter((note) => !note.category) || []}
-              onEditNote={editNote}
-              onDeleteNote={deleteNote}
-              noteCategories={noteCategories}
-              selectedNoteCategory={selectedNoteCategory} // Передаем выбранную категорию
-            />
-          ) : null}
-          {/* Контейнер для календаря и гистограммы - показываем только для задач */}
-          {activeTab === 'tasks' && (
+          )}
+          {selectedNoteCategory === null && (
             <div style={{ display: 'flex', gap: '20px', marginTop: '20px' }}>
-              {/* Левая колонка: Календарь */}
               <div className="calendar-container">
-                <h4>Календарь задач</h4>
                 <Calendar
-                  onChange={handleDateChange}
                   value={calendarDate}
-                  locale="ru-RU"
-                  formatShortWeekday={(locale, date) => {
-                    const days = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
-                    return days[(date.getDay() + 6) % 7];
-                  }}
-                  tileContent={({ date, view }) => {
-                    if (view === 'month') {
-                      const formattedDate = formatDateISO(date);
-                      const tasksForDate = getTasksByDate()[formattedDate] || [];
-                      return tasksForDate.length > 0 ? (
-                        <div className="calendar-task-count">+{tasksForDate.length}</div>
-                      ) : null;
-                    }
-                    return null;
-                  }}
-                  tileClassName={({ date, view }) => {
-                    if (view === 'month') {
-                      const isCurrentMonth = date.getMonth() === calendarDate.getMonth();
-                      return isCurrentMonth ? '' : 'other-month';
-                    }
-                    return '';
+                  onChange={handleDateChange}
+                  tileContent={({ date }) => {
+                    const dateStr = formatDateISO(date);
+                    const dayTasks = tasks.filter(task => task.dueDate === dateStr);
+                    return dayTasks.length > 0 ? <span className="calendar-dot" /> : null;
                   }}
                 />
               </div>
-              {/* Правая колонка: Гистограмма задач */}
-              <div style={{ flex: 1 }}>
-                <h4>Гистограмма задач</h4>
-                <div className="histogram-container">
-                  <TaskHistogram
-                    tasks={tasksForHistogram}
-                    categories={categories}
-                  />
-                </div>
+              <div className="histogram-container">
+                <TaskHistogram tasks={tasks} categories={categories} />
               </div>
             </div>
           )}
-          {/* Список задач на выбранную дату - показываем только для задач */}
-          {activeTab === 'tasks' && selectedDateTasks.length > 0 && (
+          {selectedNoteCategory === null && selectedDateTasks.length > 0 && (
             <div className="selected-date-tasks" style={{ marginTop: '20px' }}>
               <h4>Задачи на {formatDateISO(calendarDate)}</h4>
               <ul className="task-list">
-                {selectedDateTasks.map((task, index) => {
-                  const categoryColor = categories.find((cat) => cat.name === task.category)?.color || '#000';
-                  const startTimeFormatted = task.startTime ? formatTime(task.startTime) : '';
-                  const endTimeFormatted = task.endTime ? formatTime(task.endTime) : '';
-                  return (
-                    <li
-                      key={index}
-                      className={`task-item ${task.completed ? 'completed' : ''}`}
-                      style={{
-                        borderColor: categoryColor,
-                        backgroundColor: lightenColor(categoryColor, 120),
-                      }}
-                    >
-                      <div>
-                        <input
-                          type="checkbox"
-                          checked={task.completed}
-                          onChange={() => {
-                            const updatedTask = { ...task, completed: !task.completed };
-                            apiUpdateTask(updatedTask.id, updatedTask);
-                            fetchAllData();
-                          }}
-                        />
-                        <span style={{ color: 'black' }}>
-                          {task.completed ? <del>{task.title}</del> : task.title}
-                        </span>
-                      </div>
-                      <div>
-                        {startTimeFormatted && endTimeFormatted && (
-                          <span style={{ marginRight: '10px', color: '#555' }}>
-                            {startTimeFormatted} - {endTimeFormatted}
-                          </span>
-                        )}
-                        <span style={{ marginRight: '10px', color: '#555' }}>{task.dueDate}</span>
-                        <button onClick={() => openEditCalendarDialog(index, task)}>Редактировать</button>
-                        <button
-                          onClick={() => {
-                            deleteTask(task.id);
-                          }}
-                        >
-                          Удалить
-                        </button>
-                      </div>
-                      {editCalendarTaskIndex === index && (
-                        <div className="edit-dialog">
-                          {/* Код диалога редактирования */}
-                        </div>
-                      )}
-                    </li>
-                  );
-                })}
+                {selectedDateTasks.map((task, idx) => (
+                  <li key={idx}>{task.title}</li>
+                ))}
               </ul>
             </div>
           )}
