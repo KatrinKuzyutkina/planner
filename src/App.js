@@ -73,12 +73,16 @@ function App() {
 
   const addTask = async () => {
     if (newTask.trim() === '' || newDueDate === '') {
-      alert('Пожалуйста, укажите название задачи и её срок.');
+      setDateError('Пожалуйста, укажите название задачи и её срок.');
       return;
     }
     const todayStr = formatDateISO(new Date());
     if (newDueDate < todayStr) {
-      alert('Нельзя добавить задачу на прошедшую дату!');
+      setDateError('Нельзя добавить задачу на прошедшую дату!');
+      return;
+    }
+    if (newStartTime && newEndTime && newStartTime > newEndTime) {
+      setDateError('Время начала не может быть позже окончания!');
       return;
     }
     let categoryToAssign =
@@ -88,7 +92,7 @@ function App() {
     let categoryObj = categories.find(c => c.name === categoryToAssign);
     const newTaskObj = {
       title: newTask,
-      due_date: newDueDate, // строка YYYY-MM-DD
+      due_date: newDueDate,
       start_time: newStartTime,
       end_time: newEndTime,
       category_id: categoryObj ? categoryObj.id : null,
@@ -102,22 +106,26 @@ function App() {
       setNewStartTime('');
       setNewEndTime('');
       setNewCategory('');
+      setDateError('');
     } catch (err) {
-      alert('Ошибка добавления задачи! Проверьте заполненность всех полей и наличие категорий.');
-      console.error(err);
+      setDateError('Ошибка добавления задачи');
     }
   };
 
   const addNote = async (noteText) => {
-    if (noteText.trim() === '') return;
-    let cat = safeNoteCategories.find(c => c.name === (isNoteCategory ? selectedCategory : newNoteCategory));
-    let category_id = cat ? cat.id : null;
-    if (!category_id) {
-      alert('Выберите категорию заметок!');
-      return;
+    if (!noteText) return;
+    let categoryObj = noteCategories.find(c => c.name === newNoteCategory);
+    const noteObj = {
+      text: noteText,
+      category_id: categoryObj ? categoryObj.id : null,
+    };
+    try {
+      await apiAddNote(noteObj);
+      setNotes(await getNotes());
+      setNewNoteCategory('');
+    } catch (err) {
+      alert('Ошибка при добавлении заметки');
     }
-    await apiAddNote({ text: noteText, category_id });
-    setNotes(await getNotes());
   };
 
   const editNote = async (id, newText) => {
@@ -188,18 +196,12 @@ function App() {
   };
 
   const handleEditTask = async (taskId, updatedTask) => {
-    let categoryObj = categories.find(c => c.name === updatedTask.category);
-    let category_id = categoryObj ? categoryObj.id : updatedTask.category_id;
-    await apiUpdateTask(taskId, {
-      id: taskId,
-      title: updatedTask.title,
-      due_date: updatedTask.due_date,
-      start_time: updatedTask.start_time,
-      end_time: updatedTask.end_time,
-      category_id,
-      completed: updatedTask.completed
-    });
-    setTasks(await getTasks());
+    try {
+      await apiUpdateTask(taskId, updatedTask);
+      setTasks(await getTasks());
+    } catch (err) {
+      alert('Ошибка при обновлении задачи');
+    }
   };
 
   const handleDeleteCategory = async (categoryId, type = 'task') => {
@@ -277,7 +279,7 @@ function App() {
           {isNotesSection ? (
             <NotesForm
               onAddNote={addNote}
-              noteCategories={safeNoteCategories}
+              noteCategories={noteCategories}
               selectedCategory={selectedCategory}
               onChangeCategory={e => setNewNoteCategory(e.target.value)}
               newNoteCategory={newNoteCategory}
@@ -296,6 +298,9 @@ function App() {
               setNewCategory={setNewCategory}
               categories={categories}
               onAddTask={addTask}
+              selectedCategory={selectedCategory}
+              setDateError={setDateError}
+              dateError={dateError}
             />
           )}
           {/* Список задач или заметок */}
@@ -369,17 +374,20 @@ const TaskForm = ({
   setNewCategory,
   categories,
   onAddTask,
+  selectedCategory,
+  setDateError,
+  dateError,
 }) => {
   const [isFormVisible, setIsFormVisible] = useState(false);
 
   const handleAddButtonClick = () => {
-    setIsFormVisible(true);
     setDateError('');
+    setIsFormVisible(true);
   };
 
   const handleSave = async () => {
     if (newTask.trim() === '' || newDueDate === '') {
-      alert('Пожалуйста, укажите название задачи и её срок.');
+      setDateError('Пожалуйста, укажите название задачи и её срок.');
       return;
     }
     const today = new Date();
@@ -519,6 +527,9 @@ const TaskForm = ({
           </div>
         )}
       </div>
+      {dateError && (
+        <div style={{ color: 'red', marginBottom: 8 }}>{dateError}</div>
+      )}
     </div>
   );
 };
