@@ -40,6 +40,8 @@ function App() {
   const [editCalendarTaskIndex, setEditCalendarTaskIndex] = useState(null);
   const [editCalendarTaskData, setEditCalendarTaskData] = useState({});
 
+  const [activeTab, setActiveTab] = useState('tasks'); // 'tasks', 'notes', 'categories', 'noteCategories'
+
   const formatDateISO = (date) => {
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -257,6 +259,11 @@ function App() {
 
   const tasksForHistogram = tasks.filter(task => task.dueDate && task.startTime && task.endTime);
 
+  const openTasksTab = () => setActiveTab('tasks');
+  const openNotesTab = () => setActiveTab('notes');
+  const openCategoriesTab = () => setActiveTab('categories');
+  const openNoteCategoriesTab = () => setActiveTab('noteCategories');
+
   return (
     <div className="App" style={{ backgroundColor: showBgPicker ? tempBgColor : appBackgroundColor }}>
       <div className="container">
@@ -289,15 +296,15 @@ function App() {
         )}
         {/* Основной контент */}
         <div className="content">
+          {/* Вкладки */}
+          <div className="tabs">
+            <button onClick={openTasksTab} className={activeTab === 'tasks' ? 'active' : ''}>Задачи</button>
+            <button onClick={openNotesTab} className={activeTab === 'notes' ? 'active' : ''}>Заметки</button>
+            <button onClick={openCategoriesTab} className={activeTab === 'categories' ? 'active' : ''}>Категории задач</button>
+            <button onClick={openNoteCategoriesTab} className={activeTab === 'noteCategories' ? 'active' : ''}>Категории заметок</button>
+          </div>
           {/* Форма для добавления задачи или заметки */}
-          {selectedCategory === 'notes' ? (
-            <NotesForm
-              onAddNote={addNote}
-              noteCategories={noteCategories}
-              selectedNoteCategory={selectedNoteCategory}
-              onNoteCategoryChange={(category) => setSelectedNoteCategory(category)}
-            />
-          ) : (
+          {activeTab === 'tasks' ? (
             <TaskForm
               newTask={newTask}
               newDueDate={newDueDate}
@@ -313,17 +320,30 @@ function App() {
               onChangeCategory={(e) => setNewCategory(e.target.value)}
               selectedCategory={selectedCategory}
             />
-          )}
-          {/* Список задач или заметок */}
-          {selectedCategory === 'notes' ? (
-            <NotesList
-              notes={notes.filter((note) => !note.category) || []}
-              onEditNote={editNote}
-              onDeleteNote={deleteNote}
+          ) : activeTab === 'notes' ? (
+            <NotesForm
+              onAddNote={addNote}
               noteCategories={noteCategories}
-              selectedNoteCategory={selectedNoteCategory} // Передаем выбранную категорию
+              selectedNoteCategory={selectedNoteCategory}
+              onNoteCategoryChange={(category) => setSelectedNoteCategory(category)}
             />
-          ) : (
+          ) : activeTab === 'categories' ? (
+            <Sidebar
+              categories={categories}
+              onCategoryClick={setSelectedCategory}
+              onAddCategory={addCategory}
+              onDeleteCategory={deleteCategory}
+            />
+          ) : activeTab === 'noteCategories' ? (
+            <Sidebar
+              noteCategories={noteCategories}
+              onNoteCategoryClick={setSelectedNoteCategory}
+              onAddNoteCategory={addNoteCategory}
+              onDeleteNoteCategory={deleteNoteCategory}
+            />
+          ) : null}
+          {/* Список задач или заметок */}
+          {activeTab === 'tasks' ? (
             <TaskList
               tasks={filteredTasks}
               categories={categories}
@@ -338,9 +358,17 @@ function App() {
               }}
               onDeleteTask={deleteTask}
             />
-          )}
+          ) : activeTab === 'notes' ? (
+            <NotesList
+              notes={notes.filter((note) => !note.category) || []}
+              onEditNote={editNote}
+              onDeleteNote={deleteNote}
+              noteCategories={noteCategories}
+              selectedNoteCategory={selectedNoteCategory} // Передаем выбранную категорию
+            />
+          ) : null}
           {/* Контейнер для календаря и гистограммы - показываем только для задач */}
-          {selectedCategory !== 'notes' && (
+          {activeTab === 'tasks' && (
             <div style={{ display: 'flex', gap: '20px', marginTop: '20px' }}>
               {/* Левая колонка: Календарь */}
               <div className="calendar-container">
@@ -385,7 +413,7 @@ function App() {
             </div>
           )}
           {/* Список задач на выбранную дату - показываем только для задач */}
-          {selectedCategory !== 'notes' && selectedDateTasks.length > 0 && (
+          {activeTab === 'tasks' && selectedDateTasks.length > 0 && (
             <div className="selected-date-tasks" style={{ marginTop: '20px' }}>
               <h4>Задачи на {formatDateISO(calendarDate)}</h4>
               <ul className="task-list">
@@ -472,7 +500,8 @@ const TaskForm = ({
     setDateError('');
   };
 
-  const handleSave = async () => {
+  const handleSave = async (e) => {
+    if (e) e.preventDefault();
     if (newTask.trim() === '' || newDueDate === '') {
       setDateError('Пожалуйста, укажите название задачи и её срок.');
       return;
@@ -493,10 +522,8 @@ const TaskForm = ({
       return;
     }
 
-    // Вызываем функцию добавления задачи и ждём результат
     const success = await onAddTask();
-
-    if (success) {
+    if (success !== false) {
       setIsFormVisible(false); // Закрываем форму только при успешном добавлении
       setDateError('');
     }
@@ -580,8 +607,7 @@ const TaskForm = ({
             )}
             <div style={{ display: 'flex', gap: '10px' }}>
               <button
-                type="button"
-                onClick={handleSave}
+                type="submit"
                 className="save-button"
                 style={{
                   padding: '6px 10px',
@@ -614,6 +640,9 @@ const TaskForm = ({
           </div>
         )}
       </div>
+      <form onSubmit={handleSave}>
+        {/* ... */}
+      </form>
     </div>
   );
 };
@@ -631,7 +660,6 @@ const NotesForm = ({ onAddNote, noteCategories, selectedNoteCategory, onNoteCate
 
   const addNote = async () => {
     if (noteText.trim() === '') return;
-    // Если выбрана конкретная категория - автоматически назначаем эту категорию
     const category = selectedNoteCategory === 'all' ? selectedCategory : selectedNoteCategory;
     await onAddNote(noteText, category); // Передаем текст и категорию (API)
     toggleForm();
@@ -667,7 +695,6 @@ const NotesForm = ({ onAddNote, noteCategories, selectedNoteCategory, onNoteCate
             placeholder="Введите текст заметки"
             style={{ width: '100%', height: '100px', padding: '8px' }}
           />
-          {/* Показываем выпадающий список категорий только если выбрана категория "Все заметки" */}
           {selectedNoteCategory === 'all' && (
             <select
               value={selectedCategory} // Привязываем значение к состоянию
