@@ -44,8 +44,8 @@ const TaskList = ({
                   type="checkbox"
                   checked={task.completed}
                   onChange={() => {
-                    const updatedTask = { ...task, completed: !task.completed };
-                    onEditTask(task.id, updatedTask);
+                    // Передаем ВСЮ задачу с измененным completed
+                    onEditTask(task.id, { ...task, completed: !task.completed });
                   }}
                 />
                 <span style={{ color: 'black' }}>

@@ -197,7 +197,20 @@ function App() {
 
   const handleEditTask = async (taskId, updatedTask) => {
     try {
-      await apiUpdateTask(taskId, updatedTask);
+      // Получаем оригинальный task, чтобы не потерять поля
+      const originalTask = tasks.find(t => t.id === taskId);
+      const taskToSend = {
+        ...originalTask,
+        ...updatedTask,
+        // Явно указываем все необходимые поля для API
+        title: updatedTask.title ?? originalTask.title,
+        due_date: updatedTask.due_date ?? originalTask.due_date,
+        start_time: updatedTask.start_time ?? originalTask.start_time,
+        end_time: updatedTask.end_time ?? originalTask.end_time,
+        category_id: updatedTask.category_id ?? originalTask.category_id,
+        completed: typeof updatedTask.completed === 'boolean' ? updatedTask.completed : originalTask.completed,
+      };
+      await apiUpdateTask(taskId, taskToSend);
       setTasks(await getTasks());
     } catch (err) {
       alert('Ошибка при обновлении задачи');
