@@ -113,20 +113,24 @@ function App() {
       alert('Время начала не может быть позже времени окончания.');
       return false;
     }
-    const taskObj = {
-      title: newTask,
-      dueDate: newDueDate,
-      startTime: newStartTime,
-      endTime: newEndTime,
-      category: newCategory,
-      completed: false
-    };
     try {
-      await apiAddTask(taskObj);
+      await apiAddTask({
+        title: newTask,
+        dueDate: newDueDate,
+        startTime: newStartTime,
+        endTime: newEndTime,
+        category: newCategory
+      });
       await fetchAllData();
-      setNewTask(''); setNewDueDate(''); setNewStartTime(''); setNewEndTime(''); setNewCategory('');
+      setNewTask('');
+      setNewDueDate('');
+      setNewStartTime('');
+      setNewEndTime('');
+      setNewCategory('');
+      return true;
     } catch (error) {
       alert('Ошибка при добавлении задачи.');
+      return false;
     }
   };
 
@@ -167,12 +171,16 @@ function App() {
   };
 
   const handleDeleteNoteCategory = async (id) => {
-    await deleteNoteCategory(id);
-    // Если удаляем выбранную категорию — сбрасываем выбор на "all"
-    if (selectedNoteCategory && noteCategories.find(cat => cat.id === id && cat.name === selectedNoteCategory)) {
-      setSelectedNoteCategory('all');
+    try {
+      await apiDeleteNoteCategory(id);
+      // Если удаляем выбранную категорию — сбрасываем выбор на "all"
+      if (selectedNoteCategory && noteCategories.find(cat => cat.id === id && cat.name === selectedNoteCategory)) {
+        setSelectedNoteCategory('all');
+      }
+      fetchAllData();
+    } catch (error) {
+      alert('Ошибка при удалении категории заметок.');
     }
-    fetchAllData();
   };
 
   const deleteNote = async (id) => {
@@ -329,7 +337,7 @@ function App() {
                 onDeleteTask={deleteTask}
               />
               <div style={{ display: 'flex', gap: '20px', marginTop: '20px' }}>
-                <div className="calendar-container">
+                <div className="calendar-container" style={{ flex: 1 }}>
                   <Calendar
                     value={calendarDate}
                     onChange={handleDateChange}
@@ -340,7 +348,7 @@ function App() {
                     }}
                   />
                 </div>
-                <div className="histogram-container">
+                <div className="histogram-container" style={{ flex: 1 }}>
                   <TaskHistogram tasks={tasks} categories={categories} />
                 </div>
               </div>
