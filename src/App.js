@@ -203,18 +203,16 @@ function App() {
   };
 
   
-  const deleteTask = async (index) => {
-    const taskToDelete = tasks[index]; // Получаем задачу, которую нужно удалить
+  const deleteTask = async (id) => {
     try {
       // Отправляем запрос на сервер для удаления задачи из базы данных
-      const response = await fetch(`http://localhost:3001/tasks/${taskToDelete.id}`, {
+      const response = await fetch(`http://localhost:3001/tasks/${id}`, {
         method: 'DELETE',
       });
       if (!response.ok) throw new Error('Ошибка при удалении задачи');
-  
-      // Удаляем задачу из локального состояния
-      const updatedTasks = tasks.filter((_, i) => i !== index);
-      setTasks(updatedTasks);
+
+      // После удаления перезагружаем задачи из БД
+      await fetchTasks();
     } catch (error) {
       console.error('Ошибка при удалении задачи:', error);
     }
@@ -536,8 +534,7 @@ function App() {
                         <button onClick={() => openEditCalendarDialog(index, task)}>Редактировать</button>
                         <button
                           onClick={() => {
-                            const updatedTasks = tasks.filter((_, i) => i !== index);
-                            setTasks(updatedTasks);
+                            deleteTask(task.id);
                           }}
                         >
                           Удалить
@@ -805,8 +802,12 @@ const NotesForm = ({ onAddNote, noteCategories, selectedNoteCategory, onNoteCate
                 border: 'none',
                 borderRadius: '4px',
                 cursor: 'pointer',
-                opacity: noteText.trim() ? 1 : 0.5, // Меняем прозрачность если текст пустой
+                transition: 'background-color 0.3s',
+                marginRight: '90px',
+                marginTop: '10px',
               }}
+              onMouseOver={(e) => (e.target.style.backgroundColor = '#ced4da')}
+              onMouseOut={(e) => (e.target.style.backgroundColor = '#e9ecef')}
             >
               Сохранить
             </button>
@@ -819,7 +820,11 @@ const NotesForm = ({ onAddNote, noteCategories, selectedNoteCategory, onNoteCate
                 border: 'none',
                 borderRadius: '4px',
                 cursor: 'pointer',
+                transition: 'background-color 0.3s',
+                marginTop: '10px',
               }}
+              onMouseOver={(e) => (e.target.style.backgroundColor = '#f1b0b7')}
+              onMouseOut={(e) => (e.target.style.backgroundColor = '#f8d7da')}
             >
               Отменить
             </button>
@@ -982,5 +987,3 @@ const getNoteCategoryColor = (categoryName, categories) => {
 };
 
 export default App;
-
-

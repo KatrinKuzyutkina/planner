@@ -168,7 +168,7 @@ const TaskList = ({
                     )}
                   </p>
                     <button onClick={() => openEditDialog(index, task)}>Редактировать</button>
-                    <button onClick={() => onDeleteTask(index)}>Удалить</button>
+                    <button onClick={() => onDeleteTask(task.id)}>Удалить</button>
                   </div>
                 </div>
               )}

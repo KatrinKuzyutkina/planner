@@ -157,6 +157,103 @@ app.patch('/tasks/:id', (req, res) => {
   });
 });
 
+// --- Категории задач ---
+app.get('/categories', (req, res) => {
+  db.query('SELECT * FROM categories', (err, results) => {
+    if (err) return res.status(500).send('Ошибка сервера');
+    res.json(results);
+  });
+});
+
+app.post('/categories', (req, res) => {
+  const { name, color } = req.body;
+  db.query('INSERT INTO categories (name, color) VALUES (?, ?)', [name, color], (err, result) => {
+    if (err) return res.status(500).send('Ошибка сервера');
+    res.status(201).json({ id: result.insertId, name, color });
+  });
+});
+
+app.delete('/categories/:id', (req, res) => {
+  const { id } = req.params;
+  db.query('DELETE FROM categories WHERE id = ?', [id], (err) => {
+    if (err) return res.status(500).send('Ошибка сервера');
+    res.json({ message: 'Категория удалена' });
+  });
+});
+
+// --- Категории заметок ---
+app.get('/note-categories', (req, res) => {
+  db.query('SELECT * FROM note_categories', (err, results) => {
+    if (err) return res.status(500).send('Ошибка сервера');
+    res.json(results);
+  });
+});
+
+app.post('/note-categories', (req, res) => {
+  const { name, color } = req.body;
+  db.query('INSERT INTO note_categories (name, color) VALUES (?, ?)', [name, color], (err, result) => {
+    if (err) return res.status(500).send('Ошибка сервера');
+    res.status(201).json({ id: result.insertId, name, color });
+  });
+});
+
+app.delete('/note-categories/:id', (req, res) => {
+  const { id } = req.params;
+  db.query('DELETE FROM note_categories WHERE id = ?', [id], (err) => {
+    if (err) return res.status(500).send('Ошибка сервера');
+    res.json({ message: 'Категория заметок удалена' });
+  });
+});
+
+// --- Заметки ---
+app.get('/notes', (req, res) => {
+  db.query('SELECT * FROM notes', (err, results) => {
+    if (err) return res.status(500).send('Ошибка сервера');
+    res.json(results);
+  });
+});
+
+app.post('/notes', (req, res) => {
+  const { text, category } = req.body;
+  db.query('INSERT INTO notes (text, category) VALUES (?, ?)', [text, category], (err, result) => {
+    if (err) return res.status(500).send('Ошибка сервера');
+    res.status(201).json({ id: result.insertId, text, category });
+  });
+});
+
+app.put('/notes/:id', (req, res) => {
+  const { id } = req.params;
+  const { text, category } = req.body;
+  db.query('UPDATE notes SET text = ?, category = ? WHERE id = ?', [text, category, id], (err) => {
+    if (err) return res.status(500).send('Ошибка сервера');
+    res.json({ message: 'Заметка обновлена' });
+  });
+});
+
+app.delete('/notes/:id', (req, res) => {
+  const { id } = req.params;
+  db.query('DELETE FROM notes WHERE id = ?', [id], (err) => {
+    if (err) return res.status(500).send('Ошибка сервера');
+    res.json({ message: 'Заметка удалена' });
+  });
+});
+
+// --- Настройки (цвет фона) ---
+app.get('/settings', (req, res) => {
+  db.query('SELECT * FROM settings LIMIT 1', (err, results) => {
+    if (err) return res.status(500).send('Ошибка сервера');
+    res.json(results[0] || {});
+  });
+});
+
+app.put('/settings', (req, res) => {
+  const { backgroundColor } = req.body;
+  db.query('UPDATE settings SET backgroundColor = ? WHERE id = 1', [backgroundColor], (err) => {
+    if (err) return res.status(500).send('Ошибка сервера');
+    res.json({ message: 'Цвет фона обновлен' });
+  });
+});
+
 // Запуск сервера на порту 3001
 const PORT = 3001;
 app.listen(PORT, () => {
