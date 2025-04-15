@@ -166,12 +166,38 @@ function App() {
     }
   };
 
-  const deleteNoteCategory = async (id) => {
+  const handleDeleteNoteCategory = async (id) => {
+    await deleteNoteCategory(id);
+    // Если удаляем выбранную категорию — сбрасываем выбор на "all"
+    if (selectedNoteCategory && noteCategories.find(cat => cat.id === id && cat.name === selectedNoteCategory)) {
+      setSelectedNoteCategory('all');
+    }
+    fetchAllData();
+  };
+
+  const deleteNote = async (id) => {
     try {
-      await apiDeleteNoteCategory(id);
+      await apiDeleteNote(id);
       await fetchAllData();
     } catch (error) {
-      alert('Ошибка при удалении категории заметок.');
+      alert('Ошибка при удалении заметки.');
+    }
+  };
+  const editNote = async (id, newText) => {
+    try {
+      await apiUpdateNote(id, { text: newText });
+      await fetchAllData();
+    } catch (error) {
+      alert('Ошибка при редактировании заметки.');
+    }
+  };
+
+  const editTask = async (taskId, updatedTask) => {
+    try {
+      await apiUpdateTask(taskId, updatedTask);
+      fetchAllData();
+    } catch (error) {
+      alert('Ошибка при редактировании задачи.');
     }
   };
 
@@ -191,22 +217,6 @@ function App() {
       await fetchAllData();
     } catch (error) {
       alert('Ошибка при добавлении заметки.');
-    }
-  };
-  const deleteNote = async (id) => {
-    try {
-      await apiDeleteNote(id);
-      await fetchAllData();
-    } catch (error) {
-      alert('Ошибка при удалении заметки.');
-    }
-  };
-  const editNote = async (id, newText) => {
-    try {
-      await apiUpdateNote(id, { text: newText });
-      await fetchAllData();
-    } catch (error) {
-      alert('Ошибка при редактировании заметки.');
     }
   };
 
@@ -274,7 +284,7 @@ function App() {
             setSelectedCategory(null); // Показываем заметки
           }}
           onAddNoteCategory={addNoteCategory}
-          onDeleteNoteCategory={deleteNoteCategory}
+          onDeleteNoteCategory={handleDeleteNoteCategory}
         />
         <div className="content">
           {/* Кнопка и палитра для смены фона */}
