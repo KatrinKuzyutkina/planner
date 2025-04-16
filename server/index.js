@@ -54,7 +54,9 @@ app.post('/tasks', (req, res) => {
     VALUES (?, ?, ?, ?, ?)
   `;
 
-  db.query(query, [title, dueDate, startTime, endTime, category], (err, result) => {
+  // Если категория не указана или пустая строка, сохраняем как NULL
+  const dbCategory = category && category.trim() !== '' ? category : null;
+  db.query(query, [title, dueDate, startTime, endTime, dbCategory], (err, result) => {
     if (err) {
       console.error('Ошибка при добавлении задачи:', err);
       return res.status(500).send('Ошибка сервера');
@@ -67,7 +69,7 @@ app.post('/tasks', (req, res) => {
       dueDate,
       startTime,
       endTime,
-      category,
+      category: dbCategory,
       completed: false
     });
   });
@@ -184,9 +186,20 @@ app.post('/categories', (req, res) => {
 
 app.delete('/categories/:id', (req, res) => {
   const { id } = req.params;
-  db.query('DELETE FROM categories WHERE id = ?', [id], (err) => {
+  // Сначала получаем имя категории по id
+  db.query('SELECT name FROM categories WHERE id = ?', [id], (err, results) => {
     if (err) return res.status(500).send('Ошибка сервера');
-    res.json({ message: 'Категория удалена' });
+    if (!results.length) return res.status(404).send('Категория не найдена');
+    const catName = results[0].name;
+    // Удаляем задачи только с точно совпадающей категорией (NULL и пустые не трогаем)
+    db.query('DELETE FROM tasks WHERE category = ?', [catName], (err) => {
+      if (err) return res.status(500).send('Ошибка при удалении задач этой категории');
+      // Удаляем саму категорию
+      db.query('DELETE FROM categories WHERE id = ?', [id], (err) => {
+        if (err) return res.status(500).send('Ошибка сервера');
+        res.json({ message: 'Категория и все её задачи удалены' });
+      });
+    });
   });
 });
 

@@ -96,6 +96,12 @@ function App() {
     fetchAllData();
   }, []);
 
+  useEffect(() => {
+    const formattedDate = formatDateISO(calendarDate);
+    const tasksForDate = getTasksByDate()[formattedDate] || [];
+    setSelectedDateTasks(tasksForDate);
+  }, [tasks, calendarDate, selectedCategory]);
+
   const addTask = async () => {
     if (newTask.trim() === '' || newDueDate === '') {
       alert('Пожалуйста, укажите название задачи и её срок.');
@@ -114,13 +120,23 @@ function App() {
       return false;
     }
     try {
-      // Если выбрана категория (не all) и пользователь не выбрал вручную, используем выбранную категорию
-      const categoryForTask = (selectedCategory !== 'all' && !newCategory) ? selectedCategory : newCategory;
+      let categoryForTask = '';
+      if (newCategory !== '') {
+        // Пользователь явно выбрал категорию
+        categoryForTask = newCategory;
+      } else if (selectedCategory !== 'all') {
+        // Пользователь не выбрал категорию, но выбрана вкладка категории
+        categoryForTask = selectedCategory;
+      } // иначе остаётся '' — задача без категории
+
+      // Если время не выбрано, сохраняем пустую строку, а не '00:00'
+      let startTimeToSave = newStartTime === '00:00' ? '' : newStartTime;
+      let endTimeToSave = newEndTime === '00:00' ? '' : newEndTime;
       await apiAddTask({
         title: newTask,
         dueDate: newDueDate,
-        startTime: newStartTime,
-        endTime: newEndTime,
+        startTime: startTimeToSave,
+        endTime: endTimeToSave,
         category: categoryForTask
       });
       await fetchAllData();
@@ -159,6 +175,13 @@ function App() {
 
   const deleteCategory = async (id) => {
     try {
+      // Найдём имя категории, которую удаляем
+      const deletedCat = categories.find(cat => cat.id === id || cat.name === id);
+      // Если пользователь находился в этой категории — сбрасываем на 'all' до обновления данных
+      if (deletedCat && selectedCategory === deletedCat.name) {
+        setSelectedCategory('all');
+        setSelectedNoteCategory(null); // Показываем задачи, а не заметки
+      }
       await apiDeleteCategory(id);
       await fetchAllData();
     } catch (error) {
@@ -205,7 +228,7 @@ function App() {
   const editTask = async (taskId, updatedTask) => {
     try {
       await apiUpdateTask(taskId, updatedTask);
-      fetchAllData();
+      await fetchAllData();
     } catch (error) {
       alert('Ошибка при редактировании задачи.');
     }
@@ -237,7 +260,7 @@ function App() {
       ? tasks.filter((task) => task.dueDate === todayFormatted)
       : selectedCategory === 'tomorrow'
       ? tasks.filter((task) => task.dueDate === tomorrowFormatted)
-      : tasks.filter((task) => task.category === selectedCategory);
+      : tasks.filter((task) => task.category === selectedCategory && task.category);
 
   const getTasksByDate = () => {
     const tasksByDate = {};
@@ -331,13 +354,6 @@ function App() {
                 onChangeCategory={(e) => setNewCategory(e.target.value)}
                 selectedCategory={selectedCategory}
               />
-              <TaskList
-                tasks={filteredTasks}
-                categories={categories}
-                selectedCategory={selectedCategory}
-                onEditTask={editTask}
-                onDeleteTask={deleteTask}
-              />
               <div style={{ display: 'flex', gap: '20px', marginTop: '20px' }}>
                 <div className="calendar-container" style={{ flex: 1 }}>
                   <Calendar
@@ -345,25 +361,37 @@ function App() {
                     onChange={handleDateChange}
                     tileContent={({ date }) => {
                       const dateStr = formatDateISO(date);
-                      const dayTasks = tasks.filter(task => task.dueDate === dateStr);
-                      return dayTasks.length > 0 ? <span className="calendar-dot" /> : null;
+                      const dayTasks = tasks.filter(task => formatDateISO(new Date(task.dueDate)) === dateStr);
+                      return dayTasks.length > 0 ? (
+                        <div className="calendar-task-count" style={formatDateISO(date) === formatDateISO(calendarDate) ? { color: '#fff' } : {}}>
+                          +{dayTasks.length}
+                        </div>
+                      ) : null;
                     }}
                   />
                 </div>
                 <div className="histogram-container" style={{ flex: 1 }}>
-                  <TaskHistogram tasks={tasks} categories={categories} />
+                  <TaskHistogram
+                    tasks={tasks.filter(task => formatDateISO(new Date(task.dueDate)) === formatDateISO(calendarDate))}
+                    categories={categories}
+                  />
                 </div>
               </div>
-              {selectedDateTasks.length > 0 && (
-                <div className="selected-date-tasks" style={{ marginTop: '20px' }}>
-                  <h4>Задачи на {formatDateISO(calendarDate)}</h4>
-                  <ul className="task-list">
-                    {selectedDateTasks.map((task, idx) => (
-                      <li key={idx}>{task.title}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
+              <div className="selected-date-tasks" style={{ marginTop: '20px' }}>
+                <h4>Задачи на {formatDateISO(calendarDate)}</h4>
+                {tasks.filter(task => formatDateISO(new Date(task.dueDate)) === formatDateISO(calendarDate)).length === 0 ? (
+                  <div style={{color: '#888', marginTop: 8}}>Нет задач на выбранную дату</div>
+                ) : (
+                  <TaskList
+                    tasks={tasks.filter(task => formatDateISO(new Date(task.dueDate)) === formatDateISO(calendarDate))}
+                    categories={categories}
+                    selectedCategory={selectedCategory}
+                    onEditTask={(taskId, updatedTask) => editTask(taskId, updatedTask)}
+                    onDeleteTask={deleteTask}
+                  />
+                )}
+
+              </div>
             </>
           )}
           {/* --- Если выбраны заметки --- */}
