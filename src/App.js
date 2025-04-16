@@ -167,7 +167,7 @@ function App() {
   };
 
   const handleDeleteNoteCategory = async (id) => {
-    await deleteNoteCategory(id);
+    await apiDeleteNoteCategory(id);
     // Если удаляем выбранную категорию — сбрасываем выбор на "all"
     if (selectedNoteCategory && noteCategories.find(cat => cat.id === id && cat.name === selectedNoteCategory)) {
       setSelectedNoteCategory('all');
@@ -322,7 +322,7 @@ function App() {
                 selectedCategory={selectedCategory}
               />
               <TaskList
-                tasks={selectedCategory === 'all' ? tasks : tasks.filter(t => t.category === selectedCategory)}
+                tasks={filteredTasks}
                 categories={categories}
                 selectedCategory={selectedCategory}
                 onEditTask={editTask}
@@ -464,7 +464,7 @@ const TaskForm = ({
         </button>
 
         {isFormVisible && (
-          <div style={{ marginLeft: '10px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          <form onSubmit={handleSave} style={{ marginLeft: '10px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
             <input
               type="text"
               value={newTask}
@@ -542,12 +542,10 @@ const TaskForm = ({
                 Отменить
               </button>
             </div>
-          </div>
+          </form>
         )}
       </div>
-      <form onSubmit={handleSave}>
-        {/* ... */}
-      </form>
+
     </div>
   );
 };
