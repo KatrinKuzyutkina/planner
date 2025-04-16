@@ -74,13 +74,22 @@ app.post('/tasks', (req, res) => {
 });
 
 app.delete('/tasks/:id', (req, res) => {
-  console.log("DELETE /tasks/:id", id);
-  const { id } = req.params;
+  // Получаем id задачи из параметров и приводим к числу
+  const id = Number(req.params.id);
+  if (isNaN(id)) {
+    console.error('Некорректный id задачи:', req.params.id);
+    return res.status(400).json({ message: 'Некорректный id задачи' });
+  }
+  console.log('DELETE /tasks/:id', id);
   const query = 'DELETE FROM tasks WHERE id = ?';
   db.query(query, [id], (err, result) => {
     if (err) {
       console.error('Ошибка при удалении задачи:', err);
-      return res.status(500).send('Ошибка сервера');
+      return res.status(500).json({ message: 'Ошибка сервера' });
+    }
+    if (result.affectedRows === 0) {
+      console.warn('Задача не найдена для удаления. id:', id);
+      return res.status(404).json({ message: 'Задача не найдена' });
     }
     res.json({ message: 'Задача успешно удалена' });
   });

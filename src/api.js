@@ -53,7 +53,10 @@ export async function updateTask(id, task) {
   return res.json();
 }
 export async function deleteTask(id) {
-  await fetch(`${API_URL}/tasks/${id}`, { method: 'DELETE' });
+  const res = await fetch(`${API_URL}/tasks/${id}`, { method: 'DELETE' });
+  if (!res.ok) {
+    throw new Error('Ошибка при удалении задачи на сервере');
+  }
 }
 
 // --- Заметки ---
