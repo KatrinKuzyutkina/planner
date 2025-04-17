@@ -140,14 +140,19 @@ const TaskList = ({
               ) : (
                 <div>
                   <div>
-                      <input
-                        type="checkbox"
-                        checked={!!task.completed}
-                        onChange={async () => {
-                          const updatedTask = { ...task, completed: !task.completed };
-                          await onEditTask(task.id, updatedTask);
-                        }}
-                      />
+                      <span className="custom-checkbox-wrapper">
+                        <input
+                          type="checkbox"
+                          checked={!!task.completed}
+                          onChange={async () => {
+                            const updatedTask = { ...task, completed: !task.completed };
+                            await onEditTask(task.id, updatedTask);
+                          }}
+                          className="custom-checkbox"
+                          id={`checkbox-${task.id}`}
+                        />
+                        <label htmlFor={`checkbox-${task.id}`} className="custom-checkbox-label"></label>
+                      </span>
                       <span style={{ color: task.completed ? '#aaa' : 'black', textDecoration: task.completed ? 'line-through' : 'none' }}>
                         {task.title}
                       </span>

@@ -1,3 +1,78 @@
+.custom-checkbox-wrapper {
+  display: inline-block;
+  position: relative;
+  width: 22px;
+  height: 22px;
+  margin-right: 10px;
+  vertical-align: middle;
+}
+.custom-checkbox {
+  position: absolute;
+  opacity: 0;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  left: 0;
+  top: 0;
+  cursor: pointer;
+}
+.custom-checkbox-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid #bbb;
+  border-radius: 4px;
+  background: #fff;
+  font-size: 18px;
+  color: #2ecc40;
+  cursor: pointer;
+  user-select: none;
+  transition: border 0.2s;
+  position: relative;
+}
+.custom-checkbox:checked + .custom-checkbox-label {
+  border-color: #2ecc40;
+  background: #eaffea;
+}
+.custom-checkbox-label::after {
+  content: '';
+  display: none;
+}
+.custom-checkbox:checked + .custom-checkbox-label::after {
+  display: block;
+  content: '\2714';
+  color: #2ecc40;
+  font-size: 17px;
+  position: absolute;
+  left: 3px;
+  top: 0px;
+}
+.custom-checkbox-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid #bbb;
+  border-radius: 4px;
+  background: #fff;
+  font-size: 18px;
+  color: #2ecc40;
+  cursor: pointer;
+  user-select: none;
+  transition: border 0.2s;
+}
+.custom-checkbox:checked + .custom-checkbox-label {
+  border-color: #2ecc40;
+  background: #eaffea;
+}
+.task-item.completed span {
+  color: #aaa !important;
+  text-decoration: line-through !important;
+}
+
 .App {
   font-family: Arial, sans-serif;
   padding: 20px;

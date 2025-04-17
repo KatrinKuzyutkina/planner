@@ -383,17 +383,25 @@ function App() {
               </div>
               <div className="selected-date-tasks" style={{ marginTop: '20px' }}>
                 <h4>Задачи на {formatDateISO(calendarDate)}</h4>
-                {filteredTasks.filter(task => formatDateISO(new Date(task.dueDate)) === formatDateISO(calendarDate)).length === 0 ? (
-                  <div style={{color: '#888', marginTop: 8}}>Нет задач на выбранную дату</div>
-                ) : (
-                  <TaskList
-                    tasks={filteredTasks.filter(task => formatDateISO(new Date(task.dueDate)) === formatDateISO(calendarDate))}
-                    categories={categories}
-                    selectedCategory={selectedCategory}
-                    onEditTask={(taskId, updatedTask) => editTask(taskId, updatedTask)}
-                    onDeleteTask={deleteTask}
-                  />
-                )}
+                {(() => {
+                  const allTasksForDate = tasks.filter(task => formatDateISO(new Date(task.dueDate)) === formatDateISO(calendarDate));
+                  const categoryTasksForDate = filteredTasks.filter(task => formatDateISO(new Date(task.dueDate)) === formatDateISO(calendarDate));
+                  if (allTasksForDate.length === 0) {
+                    return <div style={{color: '#888', marginTop: 8}}>Нет задач на выбранную дату</div>;
+                  }
+                  if (categoryTasksForDate.length === 0) {
+                    return <div style={{color: '#888', marginTop: 8}}>Нет задач из этой категории на выбранную дату</div>;
+                  }
+                  return (
+                    <TaskList
+                      tasks={categoryTasksForDate}
+                      categories={categories}
+                      selectedCategory={selectedCategory}
+                      onEditTask={(taskId, updatedTask) => editTask(taskId, updatedTask)}
+                      onDeleteTask={deleteTask}
+                    />
+                  );
+                })()}
 
               </div>
             </>
