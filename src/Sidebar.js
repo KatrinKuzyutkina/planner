@@ -55,71 +55,80 @@ const Sidebar = ({
         <h2>TakeWave</h2>
       </div>
       
-      {/* Раздел "Задачи" */}
-      <div>
-        <h3>Задачи</h3>
-        <ul>
-          <li onClick={() => onCategoryClick('all')}>Все задачи</li>
-        </ul>
-        
-        {/* Убраны вкладки Сегодня и Завтра */}
-        
-        <button
-          className="add-category-button"
-          onClick={() => setShowTaskColorPicker(true)}
-        >
-          + 
-        </button>
-        {showTaskColorPicker && (
-          <div className="color-picker-left">
-            <SketchPicker
-              color={newTaskCategoryColor}
-              onChangeComplete={(color) => setNewTaskCategoryColor(color.hex)}
-            />
-            <input
-              type="text"
-              value={newTaskCategoryName}
-              onChange={(e) => setNewTaskCategoryName(e.target.value)}
-              placeholder="Название категории задач"
-            />
-            <div className="buttons-container">
-              <button className="add-button" onClick={handleAddTaskCategory}>
-                Добавить категорию
-              </button>
-              <button className="cancel-button" onClick={handleTaskCancel}>
-                Отмена
-              </button>
-            </div>
-          </div>
-        )}
-        <ul>
-          {categories.map((category) => (
-            <li key={category.id} onClick={() => onCategoryClick(category.name)}>
-              <span style={{ color: category.color }}>●</span> {category.name}
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onDeleteCategory(category.id);
-                }}
-              >
-                ×
-              </button>
-            </li>
-          ))}
-        </ul>
-      </div>
-      
-      <div>
-      <h3>Заметки</h3>
-      <ul>
-        <li onClick={() => onNoteCategoryClick('all')} style={{cursor:'pointer',fontWeight:'bold'}}>Все заметки</li>
+      {/* Список задач */}
+      <ul className="sidebar-main-list">
+        <li className="sidebar-main-item">
+          <span onClick={() => onCategoryClick('all')} style={{cursor:'pointer'}}>Все задачи</span>
+          <button
+            className="add-category-inline-btn"
+            onClick={() => setShowTaskColorPicker(true)}
+            title="Добавить категорию задач"
+          >+
+          </button>
+        </li>
+        {categories.map((category) => (
+          <li key={category.id} onClick={() => onCategoryClick(category.name)} style={{display:'flex',alignItems:'center',justifyContent:'space-between',cursor:'pointer'}}>
+            <span style={{ color: category.color }}>●</span> {category.name}
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onDeleteCategory(category.id);
+              }}
+              className="remove-category-btn"
+              title="Удалить категорию"
+              style={{fontWeight:'bold'}}
+            >×</button>
+          </li>
+        ))}
       </ul>
-      <button
-        className="add-note-category-button"
-        onClick={() => setShowNoteColorPicker(true)}
-      >
-        +
-      </button>
+      {showTaskColorPicker && (
+        <div className="color-picker-left">
+          <SketchPicker
+            color={newTaskCategoryColor}
+            onChangeComplete={(color) => setNewTaskCategoryColor(color.hex)}
+          />
+          <input
+            type="text"
+            value={newTaskCategoryName}
+            onChange={(e) => setNewTaskCategoryName(e.target.value)}
+            placeholder="Название категории задач"
+          />
+          <div className="buttons-container">
+            <button className="add-button" onClick={handleAddTaskCategory}>
+              Добавить категорию
+            </button>
+            <button className="cancel-button" onClick={handleTaskCancel}>
+              Отмена
+            </button>
+          </div>
+        </div>
+      )}
+      {/* Список заметок */}
+      <ul className="sidebar-main-list">
+        <li className="sidebar-main-item">
+          <span onClick={() => onNoteCategoryClick('all')} style={{cursor:'pointer'}}>Все заметки</span>
+          <button
+            className="add-category-inline-btn"
+            onClick={() => setShowNoteColorPicker(true)}
+            title="Добавить категорию заметок"
+          >+
+          </button>
+        </li>
+        {noteCategories.map((category) => (
+          <li key={category.id} onClick={() => onNoteCategoryClick(category.name)} style={{display:'flex',alignItems:'center',justifyContent:'space-between',cursor:'pointer'}}>
+            <span style={{ color: category.color }}>●</span> {category.name}
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onDeleteNoteCategory(category.id);
+              }}
+              className="remove-category-btn"
+              title="Удалить категорию"
+              style={{fontWeight:'bold'}}
+            >×</button>
+          </li>
+        ))}
+      </ul>
       {showNoteColorPicker && (
         <div className="color-picker-left">
           <SketchPicker
@@ -142,22 +151,6 @@ const Sidebar = ({
           </div>
         </div>
       )}
-      <ul>
-        {noteCategories.map((category) => (
-          <li key={category.id} onClick={() => onNoteCategoryClick(category.name)} style={{cursor:'pointer'}}>
-            <span style={{ color: category.color }}>●</span> {category.name}
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                onDeleteNoteCategory(category.id);
-              }}
-            >
-              ×
-            </button>
-          </li>
-        ))}
-      </ul>
-    </div>
       
       {/* Диаграмма продуктивности */}
       <div>

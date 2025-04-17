@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import './App.css';
+import './calendar-overrides.css';
 import Sidebar from './Sidebar';
 import TaskList from './TaskList';
 import Calendar from 'react-calendar';
@@ -375,7 +376,14 @@ function App() {
                 <div className="calendar-container" style={{ flex: 1 }}>
                   <Calendar
                     value={calendarDate}
-                    onChange={handleCalendarDateChange}
+                    onChange={handleDateChange}
+                    tileClassName={({ date, view }) => {
+                      // Явно добавляем класс для чисел других месяцев
+                      if (view === 'month' && date.getMonth() !== calendarDate.getMonth()) {
+                        return 'neighboringMonth';
+                      }
+                      return null;
+                    }}
                     tileContent={({ date }) => {
                       const dateStr = formatDateISO(date);
                       const dayTasks = filteredTasks.filter(task => formatDateISO(new Date(task.dueDate)) === dateStr);
