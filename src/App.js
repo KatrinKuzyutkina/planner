@@ -15,6 +15,16 @@ import {
 } from './api';
 
 function App() {
+  const [isDueDateTouched, setIsDueDateTouched] = useState(false);
+
+  // Обновлять дату задачи при клике по календарю (НЕ выставлять isDueDateTouched)
+  const handleCalendarDateChange = (date) => {
+    setCalendarDate(date);
+    const formattedDate = formatDateISO(date);
+    const tasksForDate = getTasksByDate()[formattedDate] || [];
+    setSelectedDateTasks(tasksForDate);
+    setNewDueDate(formattedDate); // обновляем дату в форме задачи
+  };
   const [tasks, setTasks] = useState([]);
   const [notes, setNotes] = useState([]);
   const [newTask, setNewTask] = useState('');
@@ -348,17 +358,24 @@ function App() {
                 categories={categories}
                 onAddTask={addTask}
                 onChangeTask={(e) => setNewTask(e.target.value)}
-                onChangeDueDate={(e) => setNewDueDate(e.target.value)}
+                onChangeDueDate={(e) => {
+                  setNewDueDate(e.target.value);
+                  setIsDueDateTouched(true);
+                }}
                 onChangeStartTime={(e) => setNewStartTime(e.target.value)}
                 onChangeEndTime={(e) => setNewEndTime(e.target.value)}
                 onChangeCategory={(e) => setNewCategory(e.target.value)}
                 selectedCategory={selectedCategory}
+                calendarDate={calendarDate}
+                formatDateISO={formatDateISO}
+                isDueDateTouched={isDueDateTouched}
+                setIsDueDateTouched={setIsDueDateTouched}
               />
               <div style={{ display: 'flex', gap: '20px', marginTop: '20px' }}>
                 <div className="calendar-container" style={{ flex: 1 }}>
                   <Calendar
                     value={calendarDate}
-                    onChange={handleDateChange}
+                    onChange={handleCalendarDateChange}
                     tileContent={({ date }) => {
                       const dateStr = formatDateISO(date);
                       const dayTasks = filteredTasks.filter(task => formatDateISO(new Date(task.dueDate)) === dateStr);
@@ -446,9 +463,22 @@ const TaskForm = ({
   onChangeEndTime,
   onChangeCategory,
   selectedCategory,
+  calendarDate,
+  formatDateISO,
+  isDueDateTouched,
+  setIsDueDateTouched,
 }) => {
   const [isFormVisible, setIsFormVisible] = useState(false);
   const [dateError, setDateError] = useState('');
+
+  // Автоматически подставлять дату из календаря при открытии формы или при её изменении,
+  // если пользователь не редактировал дату вручную
+  useEffect(() => {
+    if (isFormVisible && !isDueDateTouched) {
+      onChangeDueDate({ target: { value: formatDateISO(calendarDate) } });
+    }
+    // eslint-disable-next-line
+  }, [isFormVisible]); // теперь только при открытии формы
 
   const handleAddButtonClick = () => {
     setIsFormVisible(true);
@@ -492,7 +522,9 @@ const TaskForm = ({
     onChangeEndTime({ target: { value: '' } });
     onChangeCategory({ target: { value: '' } });
     setDateError('');
+    setIsDueDateTouched(false); // сбрасывать флаг при закрытии формы
   };
+
 
   return (
     <div className="task-form">

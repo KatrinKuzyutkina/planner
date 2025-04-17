@@ -37,17 +37,16 @@
   background: #eaffea;
 }
 .custom-checkbox-label::after {
-  content: '';
   display: none;
-}
-.custom-checkbox:checked + .custom-checkbox-label::after {
-  display: block;
   content: '\2714';
   color: #2ecc40;
   font-size: 17px;
   position: absolute;
   left: 3px;
   top: 0px;
+}
+.custom-checkbox:checked + .custom-checkbox-label::after {
+  display: block;
 }
 .custom-checkbox-label {
   display: flex;

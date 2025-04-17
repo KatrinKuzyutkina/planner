@@ -144,9 +144,9 @@ const TaskList = ({
                         <input
                           type="checkbox"
                           checked={!!task.completed}
-                          onChange={async () => {
-                            const updatedTask = { ...task, completed: !task.completed };
-                            await onEditTask(task.id, updatedTask);
+                          onChange={() => {
+                            // Локально обновим completed для мгновенного UI
+                            onEditTask(task.id, { ...task, completed: !task.completed });
                           }}
                           className="custom-checkbox"
                           id={`checkbox-${task.id}`}
