@@ -4,13 +4,12 @@ const TaskList = ({
   tasks,
   categories,
   selectedCategory,
-  onEditTask, // Функция для редактирования задачи
-  onDeleteTask, // Функция для удаления задачи
+  onEditTask, 
+  onDeleteTask,
 }) => {
-  const [editIndex, setEditIndex] = useState(null); // Индекс редактируемой задачи
-  const [editData, setEditData] = useState({}); // Временные данные для редактирования
+  const [editIndex, setEditIndex] = useState(null); 
+  const [editData, setEditData] = useState({}); 
 
-  // Функция для осветления HEX-цвета
   const lightenColor = (hex, amount) => {
     hex = hex.replace('#', '');
     let r = parseInt(hex.substring(0, 2), 16);
@@ -23,7 +22,6 @@ const TaskList = ({
     return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
   };
 
-  // Функция для форматирования времени
   const formatTime = (time) => {
     if (!time) return '';
     const [hours, minutes] = time.split(':');
@@ -33,13 +31,13 @@ const TaskList = ({
   const openEditDialog = (index, task) => {
     setEditIndex(index);
     setEditData({
-      id: task.id, // ← добавь это!
+      id: task.id,
       title: task.title,
       dueDate: task.dueDate,
       startTime: task.startTime,
       endTime: task.endTime,
-      category: task.category,     // желательно сохранить и категорию
-      completed: task.completed,   // и статус выполнено
+      category: task.category,     
+      completed: task.completed,  
     });
   };
   
@@ -87,7 +85,6 @@ const TaskList = ({
           const startTimeFormatted = task.startTime ? formatTime(task.startTime) : '';
           const endTimeFormatted = task.endTime ? formatTime(task.endTime) : '';
 
-          // Если у задачи нет категории, используем дефолтный стиль
           const style = task.category && categoryColor
             ? {
                 borderColor: categoryColor,
@@ -145,7 +142,6 @@ const TaskList = ({
                           type="checkbox"
                           checked={!!task.completed}
                           onChange={() => {
-                            // Локально обновим completed для мгновенного UI
                             onEditTask(task.id, { ...task, completed: !task.completed });
                           }}
                           className="custom-checkbox"
@@ -158,29 +154,27 @@ const TaskList = ({
                       </span>
                   </div>
                   <div>
-                  {/* Показываем время только если оно реально указано */}
-                  {/* Показываем срок только если он реально задан */}
                   {task.dueDate && (
-  <>
-    <p style={{ marginBottom: '5px', color: '#555' }}>
-      <span style={{ marginRight: ((task.startTime && task.startTime !== '00:00') || (task.endTime && task.endTime !== '00:00')) ? '10px' : '0' }}>
-        Дата: {new Date(task.dueDate).toLocaleDateString('ru-RU')}
-      </span>
-      {task.startTime && task.startTime !== '00:00' && (
-        <span style={{ marginRight: '10px' }}>
-          С: {task.startTime.slice(0, 5)}
-        </span>
-      )}
-      {task.endTime && task.endTime !== '00:00' && (
-        <span>
-          До: {task.endTime.slice(0, 5)}
-        </span>
-      )}
-    </p>
-    <button onClick={() => openEditDialog(index, task)}>Редактировать</button>
-    <button onClick={() => onDeleteTask(task.id)}>Удалить</button>
-  </>
-)}
+                      <>
+                        <p style={{ marginBottom: '5px', color: '#555' }}>
+                          <span style={{ marginRight: ((task.startTime && task.startTime !== '00:00') || (task.endTime && task.endTime !== '00:00')) ? '10px' : '0' }}>
+                            Дата: {new Date(task.dueDate).toLocaleDateString('ru-RU')}
+                          </span>
+                          {task.startTime && task.startTime !== '00:00' && (
+                            <span style={{ marginRight: '10px' }}>
+                              С: {task.startTime.slice(0, 5)}
+                            </span>
+                          )}
+                          {task.endTime && task.endTime !== '00:00' && (
+                            <span>
+                              До: {task.endTime.slice(0, 5)}
+                            </span>
+                          )}
+                        </p>
+                        <button onClick={() => openEditDialog(index, task)}>Редактировать</button>
+                        <button onClick={() => onDeleteTask(task.id)}>Удалить</button>
+                      </>
+                    )}
                   </div>
                 </div>
               )}

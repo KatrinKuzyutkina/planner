@@ -18,13 +18,12 @@ import {
 function App() {
   const [isDueDateTouched, setIsDueDateTouched] = useState(false);
 
-  // Обновлять дату задачи при клике по календарю (НЕ выставлять isDueDateTouched)
   const handleCalendarDateChange = (date) => {
     setCalendarDate(date);
     const formattedDate = formatDateISO(date);
     const tasksForDate = getTasksByDate()[formattedDate] || [];
     setSelectedDateTasks(tasksForDate);
-    setNewDueDate(formattedDate); // обновляем дату в форме задачи
+    setNewDueDate(formattedDate); 
   };
   const [tasks, setTasks] = useState([]);
   const [notes, setNotes] = useState([]);
@@ -70,13 +69,13 @@ function App() {
     setIsSidebarOpen(!isSidebarOpen);
   };
 
-  const [editIndex, setEditIndex] = useState(null); // Индекс редактируемой задачи
-  const [editData, setEditData] = useState({});    // Временные данные для редактирования
+  const [editIndex, setEditIndex] = useState(null); 
+  const [editData, setEditData] = useState({});   
 
   const openEditDialog = (index, task) => {
     setEditIndex(index);
     setEditData({
-      id: task.id, // Добавьте ID задачи
+      id: task.id, 
       title: task.title,
       dueDate: task.dueDate,
       startTime: task.startTime,
@@ -133,14 +132,11 @@ function App() {
     try {
       let categoryForTask = '';
       if (newCategory !== '') {
-        // Пользователь явно выбрал категорию
         categoryForTask = newCategory;
       } else if (selectedCategory !== 'all') {
-        // Пользователь не выбрал категорию, но выбрана вкладка категории
         categoryForTask = selectedCategory;
-      } // иначе остаётся '' — задача без категории
+      }
 
-      // Если время не выбрано, сохраняем пустую строку, а не '00:00'
       let startTimeToSave = newStartTime === '00:00' ? '' : newStartTime;
       let endTimeToSave = newEndTime === '00:00' ? '' : newEndTime;
       await apiAddTask({
@@ -167,7 +163,6 @@ function App() {
     try {
       const res = await apiDeleteTask(id);
       await fetchAllData();
-      // Принудительно обновляем состояние задач
       setTasks(prev => prev.filter(task => task.id !== id));
     } catch (error) {
       console.error('Ошибка при удалении задачи:', error);
@@ -186,12 +181,11 @@ function App() {
 
   const deleteCategory = async (id) => {
     try {
-      // Найдём имя категории, которую удаляем
       const deletedCat = categories.find(cat => cat.id === id || cat.name === id);
-      // Если пользователь находился в этой категории — сбрасываем на 'all' до обновления данных
+      
       if (deletedCat && selectedCategory === deletedCat.name) {
         setSelectedCategory('all');
-        setSelectedNoteCategory(null); // Показываем задачи, а не заметки
+        setSelectedNoteCategory(null);
       }
       await apiDeleteCategory(id);
       await fetchAllData();
@@ -211,7 +205,6 @@ function App() {
 
   const handleDeleteNoteCategory = async (id) => {
     await apiDeleteNoteCategory(id);
-    // Если удаляем выбранную категорию — сбрасываем выбор на "all"
     if (selectedNoteCategory && noteCategories.find(cat => cat.id === id && cat.name === selectedNoteCategory)) {
       setSelectedNoteCategory('all');
     }
@@ -318,14 +311,14 @@ function App() {
           categories={categories}
           onCategoryClick={(cat) => {
             setSelectedCategory(cat);
-            setSelectedNoteCategory(null); // Показываем задачи
+            setSelectedNoteCategory(null); 
           }}
           onAddCategory={addCategory}
           onDeleteCategory={deleteCategory}
           noteCategories={noteCategories}
           onNoteCategoryClick={(cat) => {
             setSelectedNoteCategory(cat);
-            setSelectedCategory(null); // Показываем заметки
+            setSelectedCategory(null);
           }}
           onAddNoteCategory={addNoteCategory}
           onDeleteNoteCategory={handleDeleteNoteCategory}
@@ -378,7 +371,6 @@ function App() {
                     value={calendarDate}
                     onChange={handleDateChange}
                     tileClassName={({ date, view }) => {
-                      // Явно добавляем класс для чисел других месяцев
                       if (view === 'month' && date.getMonth() !== calendarDate.getMonth()) {
                         return 'neighboringMonth';
                       }
@@ -479,14 +471,11 @@ const TaskForm = ({
   const [isFormVisible, setIsFormVisible] = useState(false);
   const [dateError, setDateError] = useState('');
 
-  // Автоматически подставлять дату из календаря при открытии формы или при её изменении,
-  // если пользователь не редактировал дату вручную
   useEffect(() => {
     if (isFormVisible && !isDueDateTouched) {
       onChangeDueDate({ target: { value: formatDateISO(calendarDate) } });
     }
-    // eslint-disable-next-line
-  }, [isFormVisible]); // теперь только при открытии формы
+  }, [isFormVisible]); 
 
   const handleAddButtonClick = () => {
     setIsFormVisible(true);
@@ -517,7 +506,7 @@ const TaskForm = ({
 
     const success = await onAddTask();
     if (success !== false) {
-      setIsFormVisible(false); // Закрываем форму только при успешном добавлении
+      setIsFormVisible(false); 
       setDateError('');
     }
   };
@@ -530,7 +519,7 @@ const TaskForm = ({
     onChangeEndTime({ target: { value: '' } });
     onChangeCategory({ target: { value: '' } });
     setDateError('');
-    setIsDueDateTouched(false); // сбрасывать флаг при закрытии формы
+    setIsDueDateTouched(false); 
   };
 
 
@@ -654,7 +643,7 @@ const NotesForm = ({ onAddNote, noteCategories, selectedNoteCategory, onNoteCate
   const addNote = async () => {
     if (noteText.trim() === '') return;
     const category = selectedNoteCategory === 'all' ? selectedCategory : selectedNoteCategory;
-    await onAddNote(noteText, category); // Передаем текст и категорию (API)
+    await onAddNote(noteText, category);
     toggleForm();
   };
 
@@ -690,8 +679,8 @@ const NotesForm = ({ onAddNote, noteCategories, selectedNoteCategory, onNoteCate
           />
           {selectedNoteCategory === 'all' && (
             <select
-              value={selectedCategory} // Привязываем значение к состоянию
-              onChange={(e) => setSelectedCategory(e.target.value)} // Обновляем состояние
+              value={selectedCategory} 
+              onChange={(e) => setSelectedCategory(e.target.value)} 
               style={{ width: '100%', padding: '8px' }}
             >
               <option value="">Выберите категорию</option>
@@ -706,7 +695,7 @@ const NotesForm = ({ onAddNote, noteCategories, selectedNoteCategory, onNoteCate
           <div style={{ display: 'flex', gap: '10px' }}>
             <button
               onClick={addNote}
-              disabled={!noteText.trim()} // Делаем кнопку неактивной, если текст пустой
+              disabled={!noteText.trim()}
               style={{
                 padding: '6px 12px',
                 backgroundColor: '#e9ecef',
@@ -748,20 +737,18 @@ const NotesForm = ({ onAddNote, noteCategories, selectedNoteCategory, onNoteCate
 };
 
 const NotesList = ({ notes, onEditNote, onDeleteNote, noteCategories, selectedNoteCategory }) => {
-  const [editingNoteId, setEditingNoteId] = useState(null); // ID заметки, которую редактируем
-  const [editedText, setEditedText] = useState(''); // Текст редактируемой заметки
+  const [editingNoteId, setEditingNoteId] = useState(null); 
+  const [editedText, setEditedText] = useState(''); 
 
-  // Начать редактирование заметки
   const startEditing = (note) => {
     setEditingNoteId(note.id);
     setEditedText(note.text);
   };
 
-  // Сохранить изменения через API
   const saveEdit = async (id) => {
-    if (editedText.trim() === '') return; // Не сохраняем пустые заметки
-    await onEditNote(id, editedText); // Передаем изменения в родительский компонент (API)
-    setEditingNoteId(null); // Завершаем режим редактирования
+    if (editedText.trim() === '') return; 
+    await onEditNote(id, editedText); 
+    setEditingNoteId(null); 
   };
 
   return (
@@ -778,8 +765,8 @@ const NotesList = ({ notes, onEditNote, onDeleteNote, noteCategories, selectedNo
           key={note.id}
           className="note-item"
           style={{
-            border: '2px solid', // Добавляем рамку
-            borderColor: getNoteCategoryColor(note.category, noteCategories), // Цвет рамки из категории
+            border: '2px solid', 
+            borderColor: getNoteCategoryColor(note.category, noteCategories), 
             padding: '10px',
             borderRadius: '5px',
             marginBottom: '10px',
@@ -838,7 +825,6 @@ const NotesList = ({ notes, onEditNote, onDeleteNote, noteCategories, selectedNo
               </div>
             </div>
           ) : (
-            // Если заметка не редактируется
             <div>
               <div
                 style={{
@@ -892,10 +878,9 @@ const NotesList = ({ notes, onEditNote, onDeleteNote, noteCategories, selectedNo
   );
 };
 
-// Функция для получения цвета категории
 const getNoteCategoryColor = (categoryName, categories) => {
   const category = categories.find((cat) => cat.name === categoryName);
-  return category ? category.color : '#ccc'; // Если категория не найдена, используем серый цвет
+  return category ? category.color : '#ccc'; 
 };
 
 export default App;

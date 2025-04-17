@@ -10,7 +10,7 @@ app.use(express.json());
 const db = mysql.createConnection({
   host: 'localhost',
   user: 'root',
-  password: 'zie8Ri3u', // убедитесь, что пароль верный
+  password: 'zie8Ri3u', 
   database: 'task_planner',
 });
 
@@ -18,7 +18,7 @@ const db = mysql.createConnection({
 db.connect((err) => {
   if (err) {
     console.error('Ошибка подключения к MySQL:', err.message);
-    process.exit(1); // завершаем приложение при ошибке подключения
+    process.exit(1); 
   }
   console.log('Подключено к MySQL');
 });
@@ -54,7 +54,6 @@ app.post('/tasks', (req, res) => {
     VALUES (?, ?, ?, ?, ?)
   `;
 
-  // Если категория не указана или пустая строка, сохраняем как NULL
   const dbCategory = category && category.trim() !== '' ? category : null;
   db.query(query, [title, dueDate, startTime, endTime, dbCategory], (err, result) => {
     if (err) {
@@ -62,7 +61,6 @@ app.post('/tasks', (req, res) => {
       return res.status(500).send('Ошибка сервера');
     }
 
-    // Возвращаем данные клиенту в привычном формате
     res.status(201).json({
       id: result.insertId,
       title,
@@ -76,7 +74,6 @@ app.post('/tasks', (req, res) => {
 });
 
 app.delete('/tasks/:id', (req, res) => {
-  // Получаем id задачи из параметров и приводим к числу
   const id = Number(req.params.id);
   if (isNaN(id)) {
     console.error('Некорректный id задачи:', req.params.id);
@@ -186,22 +183,19 @@ app.post('/categories', (req, res) => {
 
 app.delete('/categories/:id', (req, res) => {
   const { id } = req.params;
-  // Сначала получаем имя категории по id
   db.query('SELECT name FROM categories WHERE id = ?', [id], (err, results) => {
     if (err) return res.status(500).send('Ошибка сервера');
     if (!results.length) return res.status(404).send('Категория не найдена');
     const catName = results[0].name;
-    // Удаляем задачи только с точно совпадающей категорией (NULL и пустые не трогаем)
     db.query('DELETE FROM tasks WHERE category = ?', [catName], (err) => {
       if (err) return res.status(500).send('Ошибка при удалении задач этой категории');
-      // Удаляем саму категорию
       db.query('DELETE FROM categories WHERE id = ?', [id], (err) => {
         if (err) return res.status(500).send('Ошибка сервера');
         res.json({ message: 'Категория и все её задачи удалены' });
       });
     });
   });
-});
+})
 
 // --- Категории заметок ---
 app.get('/note-categories', (req, res) => {

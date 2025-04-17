@@ -1,23 +1,22 @@
 import React from 'react';
 
 const TaskHistogram = ({ tasks, categories }) => {
-  const timeSlots = Array.from({ length: 17 }, (_, i) => 6 + i); // Временные слоты с 6:00 до 22:00
+  const timeSlots = Array.from({ length: 17 }, (_, i) => 6 + i); 
 
   const getTimeSlotStyle = (startHour, startMinute, endHour, endMinute) => {
-    const totalHeight = 340; // Общая высота гистограммы
-    const hoursInDay = 16; // Часы от 6:00 до 22:00
-    const heightPerHour = totalHeight / hoursInDay; // Высота одного часа
+    const totalHeight = 340;
+    const hoursInDay = 16;
+    const heightPerHour = totalHeight / hoursInDay; 
 
-    // Преобразование времени в пиксели
     const startPixels = ((startHour - 4) * heightPerHour) + ((startMinute / 60) * heightPerHour);
     const endPixels = ((endHour - 4) * heightPerHour) + ((endMinute / 60) * heightPerHour);
 
     return {
       position: 'absolute',
       top: `${startPixels}px`,
-      height: `${Math.max(endPixels - startPixels, 1)}px`, // Минимальная высота 1px
-      width: '50px', // Установка фиксированной ширины столбца
-      marginLeft: '50px', // Отступ между столбцами
+      height: `${Math.max(endPixels - startPixels, 1)}px`,
+      width: '50px', 
+      marginLeft: '50px',
     };
   };
 
