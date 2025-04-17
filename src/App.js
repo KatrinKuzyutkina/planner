@@ -361,7 +361,7 @@ function App() {
                     onChange={handleDateChange}
                     tileContent={({ date }) => {
                       const dateStr = formatDateISO(date);
-                      const dayTasks = tasks.filter(task => formatDateISO(new Date(task.dueDate)) === dateStr);
+                      const dayTasks = filteredTasks.filter(task => formatDateISO(new Date(task.dueDate)) === dateStr);
                       return dayTasks.length > 0 ? (
                         <div className="calendar-task-count" style={formatDateISO(date) === formatDateISO(calendarDate) ? { color: '#fff' } : {}}>
                           +{dayTasks.length}
@@ -372,18 +372,22 @@ function App() {
                 </div>
                 <div className="histogram-container" style={{ flex: 1 }}>
                   <TaskHistogram
-                    tasks={tasks.filter(task => formatDateISO(new Date(task.dueDate)) === formatDateISO(calendarDate))}
+                    tasks={
+                      selectedCategory === 'all'
+                        ? tasks.filter(task => formatDateISO(new Date(task.dueDate)) === formatDateISO(calendarDate))
+                        : filteredTasks.filter(task => formatDateISO(new Date(task.dueDate)) === formatDateISO(calendarDate))
+                    }
                     categories={categories}
                   />
                 </div>
               </div>
               <div className="selected-date-tasks" style={{ marginTop: '20px' }}>
                 <h4>Задачи на {formatDateISO(calendarDate)}</h4>
-                {tasks.filter(task => formatDateISO(new Date(task.dueDate)) === formatDateISO(calendarDate)).length === 0 ? (
+                {filteredTasks.filter(task => formatDateISO(new Date(task.dueDate)) === formatDateISO(calendarDate)).length === 0 ? (
                   <div style={{color: '#888', marginTop: 8}}>Нет задач на выбранную дату</div>
                 ) : (
                   <TaskList
-                    tasks={tasks.filter(task => formatDateISO(new Date(task.dueDate)) === formatDateISO(calendarDate))}
+                    tasks={filteredTasks.filter(task => formatDateISO(new Date(task.dueDate)) === formatDateISO(calendarDate))}
                     categories={categories}
                     selectedCategory={selectedCategory}
                     onEditTask={(taskId, updatedTask) => editTask(taskId, updatedTask)}

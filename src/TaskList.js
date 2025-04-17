@@ -156,25 +156,26 @@ const TaskList = ({
                   {/* Показываем время только если оно реально указано */}
                   {/* Показываем срок только если он реально задан */}
                   {task.dueDate && (
-  <p style={{ marginBottom: '5px', color: '#555' }}>
-    <span style={{ marginRight: (task.startTime && task.startTime !== '00:00') || (task.endTime && task.endTime !== '00:00') ? '10px' : '0' }}>
-      Дата: {new Date(task.dueDate).toLocaleDateString('ru-RU')}
-    </span>
-    {/* Показываем время только если оно реально задано и не "00:00" */}
-    {task.startTime && task.startTime !== '00:00' && (
-      <span style={{ marginRight: '10px' }}>
-        С: {task.startTime.slice(0, 5)}
+  <>
+    <p style={{ marginBottom: '5px', color: '#555' }}>
+      <span style={{ marginRight: ((task.startTime && task.startTime !== '00:00') || (task.endTime && task.endTime !== '00:00')) ? '10px' : '0' }}>
+        Дата: {new Date(task.dueDate).toLocaleDateString('ru-RU')}
       </span>
-    )}
-    {task.endTime && task.endTime !== '00:00' && (
-      <span>
-        До: {task.endTime.slice(0, 5)}
-      </span>
-    )}
-  </p>
+      {task.startTime && task.startTime !== '00:00' && (
+        <span style={{ marginRight: '10px' }}>
+          С: {task.startTime.slice(0, 5)}
+        </span>
+      )}
+      {task.endTime && task.endTime !== '00:00' && (
+        <span>
+          До: {task.endTime.slice(0, 5)}
+        </span>
+      )}
+    </p>
+    <button onClick={() => openEditDialog(index, task)}>Редактировать</button>
+    <button onClick={() => onDeleteTask(task.id)}>Удалить</button>
+  </>
 )}
-                    <button onClick={() => openEditDialog(index, task)}>Редактировать</button>
-                    <button onClick={() => onDeleteTask(task.id)}>Удалить</button>
                   </div>
                 </div>
               )}
