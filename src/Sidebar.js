@@ -67,7 +67,7 @@ const Sidebar = ({
           </button>
         </li>
         {categories.map((category) => (
-          <li key={category.id} onClick={() => onCategoryClick(category.name)} style={{display:'flex',alignItems:'center',justifyContent:'space-between',cursor:'pointer'}}>
+          <li key={category.id || category.name} onClick={() => onCategoryClick(category.name)} style={{display:'flex',alignItems:'center',justifyContent:'space-between',cursor:'pointer'}}>
             <span style={{ color: category.color }}>●</span> {category.name}
             <button
               onClick={(e) => {
@@ -114,8 +114,8 @@ const Sidebar = ({
           >+
           </button>
         </li>
-        {noteCategories.map((category) => (
-          <li key={category.id} onClick={() => onNoteCategoryClick(category.name)} style={{display:'flex',alignItems:'center',justifyContent:'space-between',cursor:'pointer'}}>
+        {noteCategories.map((category, index) => (
+          <li key={category.id || category.name} onClick={() => onNoteCategoryClick(category.name)} style={{display:'flex',alignItems:'center',justifyContent:'space-between',cursor:'pointer'}}>
             <span style={{ color: category.color }}>●</span> {category.name}
             <button
               onClick={(e) => {

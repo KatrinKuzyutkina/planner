@@ -16,6 +16,21 @@ import {
 } from './api';
 
 function App() {
+  // --- Сохранение и восстановление вкладки ---
+  const handleCategoryClick = (cat) => {
+    setSelectedCategory(cat);
+    setSelectedNoteCategory(null);
+    localStorage.setItem('selectedCategory', cat);
+    localStorage.setItem('selectedNoteCategory', 'null');
+  };
+  const handleNoteCategoryClick = (cat) => {
+    setSelectedNoteCategory(cat);
+    setSelectedCategory(null);
+    localStorage.setItem('selectedNoteCategory', cat);
+    localStorage.setItem('selectedCategory', '');
+  };
+
+  const [isFormVisible, setIsFormVisible] = useState(false);
   const [isDueDateTouched, setIsDueDateTouched] = useState(false);
 
   const handleCalendarDateChange = (date) => {
@@ -40,8 +55,12 @@ function App() {
     { name: 'Личные', color: '#87cefa' },
     { name: 'Работа', color: '#ff69b4' },
   ]);
-  const [selectedCategory, setSelectedCategory] = useState('all');
-  const [selectedNoteCategory, setSelectedNoteCategory] = useState('all');
+  const [selectedCategory, setSelectedCategory] = useState(() => localStorage.getItem('selectedCategory') || 'all');
+  const [selectedNoteCategory, setSelectedNoteCategory] = useState(() => {
+    const val = localStorage.getItem('selectedNoteCategory');
+    if (val === null || val === '' || val === 'null') return null;
+    return val;
+  });
   const [appBackgroundColor, setAppBackgroundColor] = useState('#ffffff');
   const [showBgPicker, setShowBgPicker] = useState(false);
   const [tempBgColor, setTempBgColor] = useState(appBackgroundColor);
@@ -295,12 +314,7 @@ function App() {
     });
   };
 
-  const handleDateChange = (date) => {
-    setCalendarDate(date);
-    const formattedDate = formatDateISO(date);
-    const tasksForDate = getTasksByDate()[formattedDate] || [];
-    setSelectedDateTasks(tasksForDate);
-  };
+
 
   const tasksForHistogram = tasks.filter(task => task.dueDate && task.startTime && task.endTime);
 
@@ -309,17 +323,11 @@ function App() {
       <div className="container">
         <Sidebar
           categories={categories}
-          onCategoryClick={(cat) => {
-            setSelectedCategory(cat);
-            setSelectedNoteCategory(null); 
-          }}
+          onCategoryClick={handleCategoryClick}
           onAddCategory={addCategory}
           onDeleteCategory={deleteCategory}
           noteCategories={noteCategories}
-          onNoteCategoryClick={(cat) => {
-            setSelectedNoteCategory(cat);
-            setSelectedCategory(null);
-          }}
+          onNoteCategoryClick={handleNoteCategoryClick}
           onAddNoteCategory={addNoteCategory}
           onDeleteNoteCategory={handleDeleteNoteCategory}
         />
@@ -364,12 +372,14 @@ function App() {
                 formatDateISO={formatDateISO}
                 isDueDateTouched={isDueDateTouched}
                 setIsDueDateTouched={setIsDueDateTouched}
+                isFormVisible={isFormVisible}
+                setIsFormVisible={setIsFormVisible}
               />
               <div style={{ display: 'flex', gap: '20px', marginTop: '20px' }}>
                 <div className="calendar-container" style={{ flex: 1 }}>
                   <Calendar
                     value={calendarDate}
-                    onChange={handleDateChange}
+                    onChange={handleCalendarDateChange}
                     tileClassName={({ date, view }) => {
                       if (view === 'month' && date.getMonth() !== calendarDate.getMonth()) {
                         return 'neighboringMonth';
@@ -467,19 +477,21 @@ const TaskForm = ({
   formatDateISO,
   isDueDateTouched,
   setIsDueDateTouched,
+  isFormVisible,
+  setIsFormVisible,
 }) => {
-  const [isFormVisible, setIsFormVisible] = useState(false);
   const [dateError, setDateError] = useState('');
 
   useEffect(() => {
-    if (isFormVisible && !isDueDateTouched) {
+    if (isFormVisible && (!newDueDate || !isDueDateTouched)) {
       onChangeDueDate({ target: { value: formatDateISO(calendarDate) } });
     }
-  }, [isFormVisible]); 
+  }, [isFormVisible, calendarDate, newDueDate, isDueDateTouched]); 
 
   const handleAddButtonClick = () => {
     setIsFormVisible(true);
     setDateError('');
+    setIsDueDateTouched(false);
   };
 
   const handleSave = async (e) => {
@@ -519,7 +531,7 @@ const TaskForm = ({
     onChangeEndTime({ target: { value: '' } });
     onChangeCategory({ target: { value: '' } });
     setDateError('');
-    setIsDueDateTouched(false); 
+    setIsDueDateTouched(false);
   };
 
 

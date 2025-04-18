@@ -96,16 +96,24 @@ app.delete('/tasks/:id', (req, res) => {
 
 app.put('/tasks/:id', (req, res) => {
   const { id } = req.params;
-  const { title, dueDate, startTime, endTime, category, completed } = req.body;
+  let { title, dueDate, startTime, endTime, category, completed } = req.body;
 
-  console.log(`Обновление задачи с ID ${id}:`, req.body);
+  // Гарантируем, что обязательные поля не null и не undefined
+  if (!title) title = '';
+  if (!dueDate) dueDate = '1970-01-01';
+  if (typeof startTime === 'undefined') startTime = null;
+  if (typeof endTime === 'undefined') endTime = null;
+  if (typeof category === 'undefined') category = null;
+  if (typeof completed === 'undefined' || completed === null) completed = 0;
+
+  console.log(`Обновление задачи с ID ${id}:`, { title, dueDate, startTime, endTime, category, completed });
 
   const query = 'UPDATE tasks SET title = ?, due_date = ?, start_time = ?, end_time = ?, category = ?, completed = ? WHERE id = ?';
 
   db.query(query, [title, dueDate, startTime, endTime, category, completed, id], (err, result) => {
     if (err) {
       console.error('Ошибка при обновлении задачи:', err);
-      return res.status(500).json({ message: 'Ошибка сервера' });
+      return res.status(500).json({ message: 'Ошибка сервера', error: err.sqlMessage });
     }
 
     if (result.affectedRows === 0) {
@@ -131,16 +139,24 @@ app.put('/tasks/:id', (req, res) => {
 
 app.patch('/tasks/:id', (req, res) => {
   const { id } = req.params;
-  const { title, dueDate, startTime, endTime, category, completed } = req.body;
+  let { title, dueDate, startTime, endTime, category, completed } = req.body;
 
-  console.log(`Обновление задачи с ID ${id}:`, req.body);
+  // Гарантируем, что обязательные поля не null и не undefined
+  if (!title) title = '';
+  if (!dueDate) dueDate = '1970-01-01';
+  if (typeof startTime === 'undefined') startTime = null;
+  if (typeof endTime === 'undefined') endTime = null;
+  if (typeof category === 'undefined') category = null;
+  if (typeof completed === 'undefined' || completed === null) completed = 0;
+
+  console.log(`PATCH задачи с ID ${id}:`, { title, dueDate, startTime, endTime, category, completed });
 
   const query = 'UPDATE tasks SET title = ?, due_date = ?, start_time = ?, end_time = ?, category = ?, completed = ? WHERE id = ?';
 
   db.query(query, [title, dueDate, startTime, endTime, category, completed, id], (err, result) => {
     if (err) {
       console.error('Ошибка при обновлении задачи:', err);
-      return res.status(500).json({ message: 'Ошибка сервера' });
+      return res.status(500).json({ message: 'Ошибка сервера', error: err.sqlMessage });
     }
 
     if (result.affectedRows === 0) {
@@ -148,9 +164,8 @@ app.patch('/tasks/:id', (req, res) => {
       return res.status(404).json({ message: 'Задача не найдена' });
     }
 
-
     console.log(`Задача с ID ${id} успешно обновлена`);
-    res.json({ 
+    res.json({
       message: 'Задача успешно обновлена',
       updatedTask: {
         id: parseInt(id),

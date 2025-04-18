@@ -1,5 +1,26 @@
 import React, { useState } from 'react';
 
+// Гарантирует корректное преобразование даты в YYYY-MM-DD
+function formatDateToYMD(date) {
+  if (!date) return '';
+  if (date instanceof Date) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+  if (typeof date === 'string' && date.includes('T')) {
+    const d = new Date(date);
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+  // Если уже YYYY-MM-DD
+  return date;
+}
+
+
 const TaskList = ({
   tasks,
   categories,
@@ -142,7 +163,15 @@ const TaskList = ({
                           type="checkbox"
                           checked={!!task.completed}
                           onChange={() => {
-                            onEditTask(task.id, { ...task, completed: !task.completed });
+                            onEditTask(task.id, {
+                            id: task.id,
+                            title: task.title || '',
+                            dueDate: formatDateToYMD(task.dueDate),
+                            startTime: task.startTime || null,
+                            endTime: task.endTime || null,
+                            category: task.category || null,
+                            completed: !task.completed
+                          });
                           }}
                           className="custom-checkbox"
                           id={`checkbox-${task.id}`}
@@ -154,21 +183,28 @@ const TaskList = ({
                       </span>
                   </div>
                   <div>
-                  {task.dueDate && (
+                    {task.dueDate && (
                       <>
                         <p style={{ marginBottom: '5px', color: '#555' }}>
-                          <span style={{ marginRight: ((task.startTime && task.startTime !== '00:00') || (task.endTime && task.endTime !== '00:00')) ? '10px' : '0' }}>
+                          <span style={{ marginRight: '10px' }}>
                             Дата: {new Date(task.dueDate).toLocaleDateString('ru-RU')}
                           </span>
-                          {task.startTime && task.startTime !== '00:00' && (
-                            <span style={{ marginRight: '10px' }}>
-                              С: {task.startTime.slice(0, 5)}
-                            </span>
-                          )}
-                          {task.endTime && task.endTime !== '00:00' && (
-                            <span>
-                              До: {task.endTime.slice(0, 5)}
-                            </span>
+                          {/* Проверяем, есть ли хотя бы одно время */}
+                          {(!task.startTime || task.startTime === '00:00') && (!task.endTime || task.endTime === '00:00') ? (
+                            <span>—</span>
+                          ) : (
+                            <>
+                              {task.startTime && task.startTime !== '00:00' && (
+                                <span style={{ marginRight: '10px' }}>
+                                  С: {task.startTime.slice(0, 5)}
+                                </span>
+                              )}
+                              {task.endTime && task.endTime !== '00:00' && (
+                                <span>
+                                  До: {task.endTime.slice(0, 5)}
+                                </span>
+                              )}
+                            </>
                           )}
                         </p>
                         <button onClick={() => openEditDialog(index, task)}>Редактировать</button>

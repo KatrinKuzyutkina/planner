@@ -45,11 +45,17 @@ export async function addTask(task) {
   });
 }
 export async function updateTask(id, task) {
+  // completed должен быть явно true/false
+  const safeTask = { ...task, completed: typeof task.completed === 'undefined' ? false : !!task.completed };
   const res = await fetch(`${API_URL}/tasks/${id}`, {
-    method: 'PUT',
+    method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...task })
+    body: JSON.stringify(safeTask)
   });
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`Ошибка обновления задачи: ${res.status} ${errText}`);
+  }
   return res.json();
 }
 export async function deleteTask(id) {
