@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 
-// Гарантирует корректное преобразование даты в YYYY-MM-DD
 function formatDateToYMD(date) {
   if (!date) return '';
   if (date instanceof Date) {
@@ -16,7 +15,6 @@ function formatDateToYMD(date) {
     const day = String(d.getDate()).padStart(2, '0');
     return `${year}-${month}-${day}`;
   }
-  // Если уже YYYY-MM-DD
   return date;
 }
 

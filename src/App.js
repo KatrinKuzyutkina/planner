@@ -16,7 +16,6 @@ import {
 } from './api';
 
 function App() {
-  // --- Сохранение и восстановление вкладки ---
   const handleCategoryClick = (cat) => {
     setSelectedCategory(cat);
     setSelectedNoteCategory(null);
@@ -122,6 +121,10 @@ function App() {
   };
 
   useEffect(() => {
+    setSelectedCategory('all');
+    setSelectedNoteCategory(null);
+    localStorage.setItem('selectedCategory', 'all');
+    localStorage.setItem('selectedNoteCategory', 'null');
     fetchAllData();
   }, []);
 
@@ -133,20 +136,17 @@ function App() {
 
   const addTask = async () => {
     if (newTask.trim() === '' || newDueDate === '') {
-      alert('Пожалуйста, укажите название задачи и её срок.');
-      return false;
+      return 'empty';
     }
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const selectedDate = new Date(newDueDate);
     selectedDate.setHours(0, 0, 0, 0);
     if (selectedDate < today) {
-      alert('Нельзя добавить задачу на прошедшую дату.');
-      return false;
+      return 'past_date';
     }
     if (newStartTime && newEndTime && newStartTime > newEndTime) {
-      alert('Время начала не может быть позже времени окончания.');
-      return false;
+      return 'time_order';
     }
     try {
       let categoryForTask = '';
@@ -491,34 +491,25 @@ const TaskForm = ({
   const handleAddButtonClick = () => {
     setIsFormVisible(true);
     setDateError('');
-    setIsDueDateTouched(false);
   };
 
   const handleSave = async (e) => {
     if (e) e.preventDefault();
-    if (newTask.trim() === '' || newDueDate === '') {
+    const result = await onAddTask();
+    if (result === 'empty') {
       setDateError('Пожалуйста, укажите название задачи и её срок.');
       return;
     }
-
-    const today = new Date();
-    const selectedDateStart = new Date(`${newDueDate}T${newStartTime}`);
-    const selectedDateEnd = new Date(`${newDueDate}T${newEndTime}`);
-    const todayStartOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-
-    if (selectedDateStart < todayStartOfDay) {
+    if (result === 'past_date') {
       setDateError('Нельзя добавить задачу на прошедшую дату.');
       return;
     }
-
-    if (selectedDateStart > selectedDateEnd) {
-      setDateError('Время начала должно быть раньше времени окончания.');
+    if (result === 'time_order') {
+      setDateError('Время начала не может быть позже времени окончания.');
       return;
     }
-
-    const success = await onAddTask();
-    if (success !== false) {
-      setIsFormVisible(false); 
+    if (result !== false) {
+      setIsFormVisible(false); // Закрываем форму только при успешном добавлении
       setDateError('');
     }
   };
