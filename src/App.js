@@ -231,7 +231,6 @@ function App() {
     await fetchAllData();
   };
 
-
   const deleteNote = async (id) => {
     try {
       await apiDeleteNote(id);
@@ -251,7 +250,15 @@ function App() {
 
   const editTask = async (taskId, updatedTask) => {
     try {
-      await apiUpdateTask(taskId, updatedTask);
+      // Преобразуем дату в правильный формат
+      const formattedTask = {
+        ...updatedTask,
+        dueDate: formatDateISO(new Date(updatedTask.dueDate)),
+        startTime: updatedTask.startTime || null,
+        endTime: updatedTask.endTime || null,
+      };
+      
+      await apiUpdateTask(taskId, formattedTask);
       await fetchAllData();
     } catch (error) {
       alert('Ошибка при редактировании задачи.');
