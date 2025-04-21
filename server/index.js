@@ -48,14 +48,16 @@ app.get('/tasks', (req, res) => {
 app.post('/tasks', (req, res) => {
   const { title, dueDate, startTime, endTime, category } = req.body;
 
+  // Всегда используем user_id = 1
+  const userId = 1;
   const query = `
     INSERT INTO tasks 
-    (title, due_date, start_time, end_time, category) 
-    VALUES (?, ?, ?, ?, ?)
+    (title, due_date, start_time, end_time, category, user_id) 
+    VALUES (?, ?, ?, ?, ?, ?)
   `;
 
   const dbCategory = category && category.trim() !== '' ? category : null;
-  db.query(query, [title, dueDate, startTime, endTime, dbCategory], (err, result) => {
+  db.query(query, [title, dueDate, startTime, endTime, dbCategory, userId], (err, result) => {
     if (err) {
       console.error('Ошибка при добавлении задачи:', err);
       return res.status(500).send('Ошибка сервера');
