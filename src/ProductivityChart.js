@@ -29,11 +29,23 @@ function getDayLabel(date) {
   return labels[date.getDay()];
 }
 
+function getMonthDates(offset = 0) {
+  const now = new Date();
+  const month = now.getMonth() + offset;
+  const year = now.getFullYear() + Math.floor(month / 12);
+  const realMonth = ((month % 12) + 12) % 12;
+  const daysInMonth = new Date(year, realMonth + 1, 0).getDate();
+  return Array.from({ length: daysInMonth }, (_, i) => new Date(year, realMonth, i + 1));
+}
+
 export default function ProductivityChart({ tasks }) {
   const [weekOffset, setWeekOffset] = useState(0);
+  const [monthOffset, setMonthOffset] = useState(0);
   const [mode, setMode] = useState('week'); 
 
   const weekDates = getWeekDates(weekOffset);
+  const monthDates = getMonthDates(monthOffset);
+
   const weekTasksPerDay = weekDates.map((date) => {
     const dateStr = formatYMD(date);
     return tasks.filter(
@@ -44,11 +56,7 @@ export default function ProductivityChart({ tasks }) {
     ).length;
   });
 
-  const today = new Date();
-  const currentMonth = today.getMonth();
-  const currentYear = today.getFullYear();
-  const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
-  const monthDates = Array.from({ length: daysInMonth }, (_, i) => new Date(currentYear, currentMonth, i + 1));
+  const daysInMonth = monthDates.length;
   const monthTasksPerDay = monthDates.map((date) => {
     const dateStr = formatYMD(date);
     return tasks.filter(
@@ -69,15 +77,25 @@ export default function ProductivityChart({ tasks }) {
   }
   const getBarHeight = (count) => (count === 0 ? 2 : Math.round((count / maxTasks) * maxBarHeight));
 
-  const handlePrevWeek = () => setWeekOffset((prev) => prev - 1);
-  const handleNextWeek = () => setWeekOffset((prev) => prev + 1);
-  const handleSetWeek = () => setMode('week');
-  const handleSetMonth = () => setMode('month');
+  const handlePrev = () => {
+    if (mode === 'week') setWeekOffset((prev) => prev - 1);
+    else setMonthOffset((prev) => prev - 1);
+  };
+  const handleNext = () => {
+    if (mode === 'week') setWeekOffset((prev) => prev + 1);
+    else setMonthOffset((prev) => prev + 1);
+  };
+  const handleSetWeek = () => { setMode('week'); setWeekOffset(0); };
+  const handleSetMonth = () => { setMode('month'); setMonthOffset(0); };
 
   const weekStart = weekDates[0];
   const weekEnd = weekDates[6];
   const weekRange = `${weekStart.getDate().toString().padStart(2, '0')}.${(weekStart.getMonth()+1).toString().padStart(2, '0')}.${weekStart.getFullYear()} - ${weekEnd.getDate().toString().padStart(2, '0')}.${(weekEnd.getMonth()+1).toString().padStart(2, '0')}.${weekEnd.getFullYear()}`;
-  const monthRange = `${monthDates[0].getDate().toString().padStart(2, '0')}.${(monthDates[0].getMonth()+1).toString().padStart(2, '0')}.${monthDates[0].getFullYear()} - ${monthDates[daysInMonth-1].getDate().toString().padStart(2, '0')}.${(monthDates[daysInMonth-1].getMonth()+1).toString().padStart(2, '0')}.${monthDates[daysInMonth-1].getFullYear()}`;
+  function getMonthName(date) {
+  const months = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+  return months[date.getMonth()] + ' ' + date.getFullYear();
+}
+const monthRange = getMonthName(monthDates[0]);
 
   const [barColor, setBarColor] = useState('#a3c8f7');
   const [tempColor, setTempColor] = useState('#a3c8f7');
@@ -101,12 +119,15 @@ export default function ProductivityChart({ tasks }) {
 
   return (
     <div className="productivity-chart">
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10, width: '100%', position: 'relative' }}>
-        <button onClick={handlePrevWeek} className="week-nav-btn" disabled={mode === 'month'} style={{marginRight: 8}}>
-          <svg width="22" height="22" viewBox="0 0 22 22" style={{display:'block'}}><circle cx="11" cy="11" r="10" fill="#fff" stroke="#b3c7e6" strokeWidth="2"/><polyline points="13,7 9,11 13,15" fill="none" stroke="#4d7ea8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
-        </button>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10, width: '100%', position: 'relative', }}>
+        <button onClick={handlePrev} className="week-nav-btn" style={{marginRight: 0, marginLeft: 24}}>
+        <svg width="22" height="22" viewBox="0 0 22 22" style={{display:'block'}}>
+          <circle cx="11" cy="11" r="10" fill="#fff" stroke={barColor} strokeWidth="2"/>
+          <polyline points="13,7 9,11 13,15" fill="none" stroke={barColor} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+      </button>
         <div style={{ textAlign: 'center', flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
-          <h3 style={{ margin: 0, whiteSpace: 'nowrap' }}>Диаграмма продуктивности</h3>
+          <h3 style={{ marginLeft: 50, whiteSpace: 'nowrap' }}>Диаграмма продуктивности</h3>
           <button
             className="palette-btn"
             style={{
@@ -132,8 +153,11 @@ export default function ProductivityChart({ tasks }) {
               <rect x="5" y="9" width="10" height="2" rx="1" fill="#fff"/>
             </svg>
           </button>
-          <button onClick={handleNextWeek} className="week-nav-btn" disabled={mode === 'month'} style={{marginLeft: 8}}>
-            <svg width="22" height="22" viewBox="0 0 22 22" style={{display:'block'}}><circle cx="11" cy="11" r="10" fill="#fff" stroke="#b3c7e6" strokeWidth="2"/><polyline points="9,7 13,11 9,15" fill="none" stroke="#4d7ea8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
+          <button onClick={handleNext} className="week-nav-btn" style={{marginLeft: 32}}>
+            <svg width="22" height="22" viewBox="0 0 22 22" style={{display:'block'}}>
+              <circle cx="11" cy="11" r="10" fill="#fff" stroke={barColor} strokeWidth="2"/>
+              <polyline points="9,7 13,11 9,15" fill="none" stroke={barColor} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
           </button>
           {showColorPicker && (
             <div style={{ position: 'absolute', top: 40, right: 0, zIndex: 10, background: '#fff', borderRadius: 8, boxShadow: '0 2px 12px #bbb', padding: 12 }}>
@@ -194,27 +218,30 @@ export default function ProductivityChart({ tasks }) {
         </div>
 
       </div>
+      <div style={{fontSize: 15, fontWeight: 400, color: '#888', marginBottom: 24, marginTop: -14, textAlign: 'center', width: '100%'}}>
+        {mode === 'week' ? weekRange : monthRange}
+      </div>
       <div style={{ marginBottom: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
-        <button
-          className="mode-btn"
-          style={{
-            background: barColor + (mode === 'week' ? '' : '22'),
-            color: mode === 'week' ? '#fff' : '#222',
-            border: `1.5px solid ${barColor}`,
-            opacity: mode === 'week' ? 1 : 0.7,
-            fontWeight: mode === 'week' ? 'bold' : 'normal'
-          }}
-          onClick={handleSetWeek}>Неделя</button>
-        <button
-          className="mode-btn"
-          style={{
-            background: barColor + (mode === 'month' ? '' : '22'),
-            color: mode === 'month' ? '#fff' : '#222',
-            border: `1.5px solid ${barColor}`,
-            opacity: mode === 'month' ? 1 : 0.7,
-            fontWeight: mode === 'month' ? 'bold' : 'normal'
-          }}
-          onClick={handleSetMonth}>Месяц</button>
+           <button
+             className="mode-btn"
+             style={{
+               background: barColor + (mode === 'week' ? '' : '22'),
+               color: mode === 'week' ? '#fff' : '#222',
+               border: `1.5px solid ${barColor}`,
+               opacity: mode === 'week' ? 1 : 0.7,
+               fontWeight: mode === 'week' ? 'bold' : 'normal'
+             }}
+             onClick={handleSetWeek}>Неделя</button>
+           <button
+             className="mode-btn"
+             style={{
+               background: barColor + (mode === 'month' ? '' : '22'),
+               color: mode === 'month' ? '#fff' : '#222',
+               border: `1.5px solid ${barColor}`,
+               opacity: mode === 'month' ? 1 : 0.7,
+               fontWeight: mode === 'month' ? 'bold' : 'normal'
+             }}
+             onClick={handleSetMonth}>Месяц</button>
       </div>
       <div className="chart-bars">
         {mode === 'week'
