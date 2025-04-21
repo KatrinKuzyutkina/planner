@@ -6,6 +6,7 @@ import TaskList from './TaskList';
 import Calendar from 'react-calendar';
 import { SketchPicker } from 'react-color';
 import TaskHistogram from './TaskHistogram';
+import ProductivityChartSection from './ProductivityChartSection';
 
 import {
   getTasks, addTask as apiAddTask, updateTask as apiUpdateTask, deleteTask as apiDeleteTask,
@@ -348,8 +349,13 @@ function App() {
               </div>
             </div>
           )}
+          {/* --- Диаграмма продуктивности --- */}
+          {selectedCategory === 'productivity' && (
+            <ProductivityChartSection tasks={tasks} />
+          )}
+
           {/* --- Если выбраны задачи --- */}
-          {selectedNoteCategory === null && (
+          {selectedNoteCategory === null && selectedCategory !== 'productivity' && (
             <>
               <TaskForm
                 newTask={newTask}

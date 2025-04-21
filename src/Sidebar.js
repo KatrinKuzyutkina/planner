@@ -155,7 +155,7 @@ const Sidebar = ({
       {/* Диаграмма продуктивности */}
       <div>
         <ul>
-          <li>Диаграмма продуктивности</li>
+          <li className="sidebar-main-item" onClick={() => onCategoryClick('productivity')} style={{cursor:'pointer'}}>Диаграмма продуктивности</li>
         </ul>
       </div>
     </div>
