@@ -87,6 +87,27 @@
   border: 1.5px solid #4d7ea8;
   font-weight: bold;
 }
+
+.palette-btn {
+  border: none;
+  outline: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 1px 4px #bbb;
+  cursor: pointer;
+  transition: background 0.2s;
+  padding: 0;
+}
+.palette-btn:hover {
+  filter: brightness(0.92);
+}
+.palette-btn svg {
+  display: block;
+}
 .mode-btn:hover:not(.active) {
   background: #eaf2fb;
 }

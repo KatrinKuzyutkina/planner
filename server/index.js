@@ -278,10 +278,20 @@ app.get('/settings', (req, res) => {
 });
 
 app.put('/settings', (req, res) => {
-  const { backgroundColor } = req.body;
-  db.query('UPDATE settings SET backgroundColor = ? WHERE id = 1', [backgroundColor], (err) => {
+  const { backgroundColor, productivityBarColor } = req.body;
+  db.query('SELECT * FROM settings WHERE id = 1', (err, results) => {
     if (err) return res.status(500).send('Ошибка сервера');
-    res.json({ message: 'Цвет фона обновлен' });
+    const current = results[0] || {};
+    const newBackground = typeof backgroundColor !== 'undefined' ? backgroundColor : current.backgroundColor;
+    const newBarColor = typeof productivityBarColor !== 'undefined' ? productivityBarColor : current.productivityBarColor;
+    db.query(
+      'UPDATE settings SET backgroundColor = ?, productivityBarColor = ? WHERE id = 1',
+      [newBackground, newBarColor],
+      (err) => {
+        if (err) return res.status(500).send('Ошибка сервера');
+        res.json({ message: 'Настройки обновлены' });
+      }
+    );
   });
 });
 

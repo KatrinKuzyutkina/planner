@@ -260,13 +260,18 @@ function App() {
 
   const saveBgColor = async () => {
     try {
-      await updateSettings({ backgroundColor: tempBgColor });
+      const settings = await getSettings();
+      await updateSettings({
+        backgroundColor: tempBgColor,
+        productivityBarColor: settings.productivityBarColor
+      });
       setAppBackgroundColor(tempBgColor);
       setShowBgPicker(false);
     } catch (error) {
       alert('Ошибка при сохранении цвета фона.');
     }
   };
+
 
   const addNote = async (noteText, category) => {
     try {
