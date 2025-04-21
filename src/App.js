@@ -319,24 +319,79 @@ function App() {
       endTime: task.endTime,
     });
   };
-
-
+  const [isMobile, setIsMobile] = useState(window.innerWidth <= 900);
+  useEffect(() => {
+    const handleResize = () => setIsMobile(window.innerWidth <= 900);
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   const tasksForHistogram = tasks.filter(task => task.dueDate && task.startTime && task.endTime);
 
   return (
     <div className="App" style={{ backgroundColor: showBgPicker ? tempBgColor : appBackgroundColor }}>
       <div className="container">
-        <Sidebar
-          categories={categories}
-          onCategoryClick={handleCategoryClick}
-          onAddCategory={addCategory}
-          onDeleteCategory={deleteCategory}
-          noteCategories={noteCategories}
-          onNoteCategoryClick={handleNoteCategoryClick}
-          onAddNoteCategory={addNoteCategory}
-          onDeleteNoteCategory={handleDeleteNoteCategory}
-        />
+        {/* Кнопка-гамбургер для мобильных устройств */}
+        <button
+          className="hamburger-menu"
+          onClick={toggleSidebar}
+          aria-label="Открыть меню"
+          style={{
+            display: typeof window !== 'undefined' && window.innerWidth <= 900 ? 'block' : 'none',
+            position: 'absolute',
+            top: 20,
+            left: 10,
+            background: 'transparent',
+            border: 'none',
+            zIndex: 2001,
+            width: 40,
+            height: 40,
+            cursor: 'pointer',
+          }}
+        >
+          <span style={{ display: 'block', width: 30, height: 4, background: '#333', margin: '6px 0', borderRadius: 2 }}></span>
+          <span style={{ display: 'block', width: 30, height: 4, background: '#333', margin: '6px 0', borderRadius: 2 }}></span>
+          <span style={{ display: 'block', width: 30, height: 4, background: '#333', margin: '6px 0', borderRadius: 2 }}></span>
+        </button>
+        {/* Sidebar с адаптивным поведением */}
+        <div className={`sidebar-responsive${isSidebarOpen ? ' open' : ''}`}>
+          <Sidebar
+            categories={categories}
+            onCategoryClick={(cat) => {
+              setSelectedCategory(cat);
+              setSelectedNoteCategory(null); // Показываем задачи
+              setIsSidebarOpen(false);
+            }}
+            onAddCategory={addCategory}
+            onDeleteCategory={deleteCategory}
+            noteCategories={noteCategories}
+            onNoteCategoryClick={(cat) => {
+              setSelectedNoteCategory(cat);
+              setSelectedCategory(null); // Показываем заметки
+              setIsSidebarOpen(false);
+            }}
+            onAddNoteCategory={addNoteCategory}
+            onDeleteNoteCategory={handleDeleteNoteCategory}
+          />
+          {/* Кнопка закрытия для мобильного меню */}
+          <button
+            className="sidebar-close-btn"
+            onClick={toggleSidebar}
+            aria-label="Закрыть меню"
+            style={{
+              display: typeof window !== 'undefined' && window.innerWidth <= 900 ? 'block' : 'none',
+              position: 'absolute',
+              top: 10,
+              right: 10,
+              background: 'transparent',
+              border: 'none',
+              fontSize: 32,
+              color: '#333',
+              zIndex: 2002,
+              cursor: 'pointer',
+            }}
+          >×</button>
+        </div>
         <div className="content">
           {/* Кнопка и палитра для смены фона */}
           <button className="bg-color-picker" onClick={() => setShowBgPicker(!showBgPicker)}>
@@ -362,6 +417,7 @@ function App() {
           {/* --- Если выбраны задачи --- */}
           {selectedNoteCategory === null && selectedCategory !== 'productivity' && (
             <>
+              {/* --- TaskForm теперь сразу после кнопки-гамбургера --- */}
               <TaskForm
                 newTask={newTask}
                 newDueDate={newDueDate}
@@ -386,7 +442,8 @@ function App() {
                 isFormVisible={isFormVisible}
                 setIsFormVisible={setIsFormVisible}
               />
-              <div style={{ display: 'flex', gap: '20px', marginTop: '20px' }}>
+              {/* --- Далее календарь, гистограмма и списки --- */}
+              <div style={{ display: 'flex', gap: '20px', marginTop: '20px', flexWrap: 'wrap' }} className="calendar-histogram-row">
                 <div className="calendar-container" style={{ flex: 1 }}>
                   <Calendar
                     value={calendarDate}
@@ -442,6 +499,32 @@ function App() {
                 })()}
 
               </div>
+              {isMobile && (
+                <TaskForm
+                  newTask={newTask}
+                  newDueDate={newDueDate}
+                  newStartTime={newStartTime}
+                  newEndTime={newEndTime}
+                  newCategory={newCategory}
+                  categories={categories}
+                  onAddTask={addTask}
+                  onChangeTask={(e) => setNewTask(e.target.value)}
+                  onChangeDueDate={(e) => {
+                    setNewDueDate(e.target.value);
+                    setIsDueDateTouched(true);
+                  }}
+                  onChangeStartTime={(e) => setNewStartTime(e.target.value)}
+                  onChangeEndTime={(e) => setNewEndTime(e.target.value)}
+                  onChangeCategory={(e) => setNewCategory(e.target.value)}
+                  selectedCategory={selectedCategory}
+                  calendarDate={calendarDate}
+                  formatDateISO={formatDateISO}
+                  isDueDateTouched={isDueDateTouched}
+                  setIsDueDateTouched={setIsDueDateTouched}
+                  isFormVisible={isFormVisible}
+                  setIsFormVisible={setIsFormVisible}
+                />
+              )}
             </>
           )}
           {/* --- Если выбраны заметки --- */}
