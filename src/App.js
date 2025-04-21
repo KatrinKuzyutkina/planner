@@ -603,7 +603,7 @@ const TaskForm = ({
       return;
     }
     if (result !== false) {
-      setIsFormVisible(false); // Закрываем форму только при успешном добавлении
+      setIsFormVisible(false); 
       setDateError('');
     }
   };

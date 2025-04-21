@@ -101,7 +101,6 @@ const monthRange = getMonthName(monthDates[0]);
   const [tempColor, setTempColor] = useState('#a3c8f7');
   const [showColorPicker, setShowColorPicker] = useState(false);
 
-  // Load barColor from settings on mount
   useEffect(() => {
     async function fetchBarColor() {
       try {
@@ -111,7 +110,6 @@ const monthRange = getMonthName(monthDates[0]);
           setTempColor(settings.productivityBarColor);
         }
       } catch (e) {
-        // ignore
       }
     }
     fetchBarColor();
@@ -202,11 +200,9 @@ const monthRange = getMonthName(monthDates[0]);
                         productivityBarColor: tempColor,
                         backgroundColor: settings.backgroundColor || '#ffffff'
                       });
-                      // После успешного сохранения обновляем barColor
                       setBarColor(tempColor);
                       setTempColor(tempColor);
                     } catch (e) {
-                      // ignore
                     }
                   }}
                 >
