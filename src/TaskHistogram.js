@@ -5,11 +5,11 @@ const TaskHistogram = ({ tasks, categories }) => {
 
   const getTimeSlotStyle = (startHour, startMinute, endHour, endMinute) => {
     const totalHeight = 340;
-    const hoursInDay = 16;
+    const hoursInDay = 13;
     const heightPerHour = totalHeight / hoursInDay; 
 
-    const startPixels = ((startHour - 4) * heightPerHour) + ((startMinute / 60) * heightPerHour);
-    const endPixels = ((endHour - 4) * heightPerHour) + ((endMinute / 60) * heightPerHour);
+    const startPixels = ((startHour - 5.5) * heightPerHour) + ((startMinute / 60) * heightPerHour);
+    const endPixels = ((endHour - 5.5) * heightPerHour) + ((endMinute / 60) * heightPerHour);
 
     return {
       position: 'absolute',

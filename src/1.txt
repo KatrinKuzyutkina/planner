@@ -1,4 +1,499 @@
-У меня есть такой код App.js
+У меня есть код App.css
+.custom-checkbox-wrapper {
+  display: inline-block;
+  position: relative;
+  width: 22px;
+  height: 22px;
+  margin-right: 10px;
+  vertical-align: middle;
+}
+.custom-checkbox {
+  position: absolute;
+  opacity: 0;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  left: 0;
+  top: 0;
+  cursor: pointer;
+}
+.custom-checkbox-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid #bbb;
+  border-radius: 4px;
+  background: #fff;
+  font-size: 18px;
+  color: #2ecc40;
+  cursor: pointer;
+  user-select: none;
+  transition: border 0.2s;
+  position: relative;
+}
+.custom-checkbox:checked + .custom-checkbox-label {
+  border-color: #2ecc40;
+  background: #eaffea;
+}
+.custom-checkbox-label::after {
+  display: none;
+  content: '\2714';
+  color: #2ecc40;
+  font-size: 17px;
+  position: absolute;
+  left: 3px;
+  top: 0px;
+}
+.custom-checkbox:checked + .custom-checkbox-label::after {
+  display: block;
+}
+.custom-checkbox-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid #bbb;
+  border-radius: 4px;
+  background: #fff;
+  font-size: 18px;
+  color: #2ecc40;
+  cursor: pointer;
+  user-select: none;
+  transition: border 0.2s;
+}
+.custom-checkbox:checked + .custom-checkbox-label {
+  border-color: #2ecc40;
+  background: #eaffea;
+}
+.task-item.completed span {
+  color: #aaa !important;
+  text-decoration: line-through !important;
+}
+.App {
+  font-family: Arial, sans-serif;
+  padding: 20px;
+  transition: background-color 0.3s;
+}
+.container {
+  display: flex;
+}
+@media (max-width: 900px) {
+  .task-form, .notes-form {
+    margin-top: 60px !important;
+  }
+
+  .container {
+    flex-direction: column;
+  }
+  .sidebar-responsive {
+    position: fixed;
+    top: 0;
+    left: -260px;
+    width: 240px;
+    height: 100vh;
+    background: #f8f9fa;
+    box-shadow: 2px 0 20px rgba(0,0,0,0.15);
+    transition: left 0.3s, box-shadow 0.3s;
+    z-index: 2000;
+  }
+  .sidebar-responsive.open {
+    left: 0;
+    box-shadow: 2px 0 24px rgba(0,0,0,0.25);
+  }
+  .sidebar {
+    width: 100%;
+    min-width: 220px;
+    max-width: 100vw;
+    height: 100vh;
+    border-right: none;
+    border-radius: 0;
+    z-index: 2001;
+    padding-top: 56px !important; /* чтобы не перекрывать header/gamburger */
+  }
+  .sidebar-header {
+    padding-top: 10px !important;
+    margin-bottom: 18px !important;
+  }
+  .sidebar-main-list {
+    margin-top: 10px !important;
+  }
+  .sidebar-close-btn {
+    display: block !important;
+    top: 12px !important;
+    right: 12px !important;
+  }
+  .hamburger-menu {
+    display: block !important;
+    position: absolute !important;
+    left: 12px !important;
+    top: 14px !important;
+    z-index: 2100 !important;
+  }
+  .content {
+    padding-left: 0 !important;
+  }
+  /* Затемнение фона при открытом меню */
+  body.sidebar-open::after {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.25);
+    z-index: 1500;
+    pointer-events: auto;
+  }
+}
+
+.hamburger-menu {
+  display: none;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  z-index: 2001;
+}
+.add-category-inline-btn {
+  background: #fff;
+  border: 1.5px solid #bdbdbd;
+  border-radius: 5px;
+  font-size: 16px;
+  width: 26px;
+  height: 26px;
+  margin-left: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s, border 0.2s;
+  padding: 0;
+}
+.add-category-inline-btn:hover {
+  background: #f0f0f0;
+  border-color: #888;
+}
+.add-category-inline-btn {
+  background-color: transparent;
+  border: none;
+  cursor: pointer;
+  font-size: 18px;
+  color: #111;
+  transition: color 0.3s;
+}
+.remove-category-btn {
+  background-color: transparent;
+  border: none;
+  cursor: pointer;
+  font-size: 18px;
+  margin-left: 8px;
+  transition: color 0.3s;
+}
+.add-category-button:hover {
+  color: #495057; 
+}
+.color-picker-left {
+  position: absolute; 
+  top: 50px; 
+  left: 0; 
+  z-index: 1000;
+  background: white;
+  padding: 15px; 
+  border: 1px solid #ccc;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); 
+  width: 300px; 
+}
+
+.add-button {
+  background-color: #e9ecef;
+  color: #212529;
+  border: none;
+  padding: 6px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.3s;
+  margin-right: 10px;
+}
+.add-button:hover {
+  background-color: #ced4da; 
+}
+.content {
+  flex: 1; 
+  padding-left: 20px;
+}
+.task-form {
+  margin-bottom: 20px;
+}
+
+.main-flex-row {
+  display: flex;
+  flex-direction: row;
+  gap: 20px;
+  width: 100%;
+}
+@media (max-width: 900px) {
+  .main-flex-row {
+    flex-direction: column;
+    gap: 0;
+  }
+  .calendar-histogram-row {
+    flex-direction: column;
+    gap: 20px;
+  }
+  .task-form {
+    margin-bottom: 0;
+    margin-top: 20px;
+    order: 2;
+  }
+}
+.task-form form {
+  background-color: #f0f0f0;
+  border: 1px solid #ccc; 
+  padding: 15px; 
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.form-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 10px;
+}
+.plus-icon {
+  font-size: 24px;
+  margin-right: 5px;
+}
+.task-form input,
+.task-form select {
+  width: 400px; 
+  margin: 5px 0;
+  padding: 8px;
+}
+.task-list {
+  list-style-type: none;
+  padding: 0;
+}
+.task-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 10px 0;
+  padding: 10px;
+  border: 2px solid; 
+  border-radius: 5px; 
+  transition: background-color 0.3s, transform 0.3s; 
+}
+.task-item.completed {
+  text-decoration: line-through;
+  color: gray;
+}
+.task-item span {
+  flex-grow: 1;
+  margin-right: 10px;
+}
+.task-item button {
+  padding: 5px 10px;
+  margin-left: 5px;
+  cursor: pointer;
+}
+.notes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.note-item {
+  background-color: white;
+  border: 1px solid #ccc;
+  border-radius: 5px;
+  padding: 10px;
+  position: relative;
+}
+.note-item textarea {
+  width: 100%;
+  height: 100px;
+  margin-bottom: 10px;
+  resize: none;
+}
+
+.color-picker-right {
+  position: absolute;
+  top: 60px;
+  right: 20px;
+  z-index: 1000;
+  background: white;
+  padding: 10px;
+  border: 1px solid #ccc;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+.picker-buttons {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 10px;
+}
+.picker-buttons button {
+  padding: 5px 10px;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.picker-buttons .save-button {
+  background-color: white; 
+  color: #212529;
+  border: 1px solid #ced4da; 
+}
+.picker-buttons .cancel-button {
+  background-color: #e6d6ea;
+  color: #5a2c63;
+  border: 1px solid #d1b8d9;
+}
+.bg-color-picker {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  background-color: transparent;
+  border: none;
+  cursor: pointer;
+  font-size: 16px;
+}
+.task-form form {
+  background-color: #f0f0f0;
+  border: 1px solid #ccc; 
+  padding: 15px; 
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.form-header {
+  margin-bottom: 10px;
+}
+.plus-icon {
+  font-size: 24px;
+  cursor: pointer;
+}
+.cancel-button {
+  background-color: #f8d7da; 
+  color: #721c24;
+  border: none;
+  padding: 6px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.3s;
+}
+.selected-date-tasks {
+  margin-top: 20px;
+  padding: 15px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  background-color: #f9f9f9;
+}
+.selected-date-tasks {
+  margin-top: 20px;
+  padding: 15px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  background-color: #f9f9f9;
+}
+.selected-date-tasks h4 {
+  margin-bottom: 10px;
+  font-size: 18px;
+  color: #333;
+}
+.selected-date-tasks .task-list {
+  list-style-type: none;
+  padding: 0;
+}
+.selected-date-tasks .task-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 10px 0;
+  padding: 10px;
+  border: 2px solid;
+  border-radius: 5px; 
+  transition: background-color 0.3s, transform 0.3s; 
+}
+.selected-date-tasks .task-item.completed {
+  text-decoration: line-through;
+  color: gray;
+}
+.selected-date-tasks .task-item span {
+  flex-grow: 1;
+  margin-right: 10px;
+}
+.selected-date-tasks .task-item button {
+  padding: 3px 8px;
+  font-size: 12px;
+  margin-left: 5px;
+  cursor: pointer;
+}
+.edit-dialog {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background-color: white;
+  padding: 12px 14px;
+  border: 1px solid #bbb;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.07);
+  z-index: 1000;
+  max-width: 600px;
+  width: 40vw;
+  min-width: 260px;
+  box-sizing: border-box;
+}
+.edit-dialog textarea {
+  width: 100%;
+  box-sizing: border-box;
+  min-width: 0;
+}
+.edit-dialog input {
+  display: block;
+  margin-bottom: 10px;
+  padding: 8px;
+  width: 100%;
+}
+.edit-dialog button {
+  margin-right: 10px;
+}
+.add-note-button {
+  background-color: transparent;
+  border: none;
+  font-size: 24px;
+  cursor: pointer;
+  color: #6c757d;
+  transition: color 0.3s;
+}
+.add-note-button:hover {
+  color: #495057;
+}
+.notes-form {
+  margin-bottom: 20px;
+}
+.note-item {
+  background-color: white;
+  border: 1px solid #ccc;
+  border-radius: 5px;
+  padding: 10px;
+  position: relative;
+}
+.note-item textarea {
+  width: 100%;
+  height: 100px;
+  margin-bottom: 10px;
+  resize: none;
+}
+.note-item button {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background-color: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+
+Есть код App.js
 import React, { useState, useEffect } from 'react';
 import './App.css';
 import './calendar-overrides.css';
@@ -251,7 +746,15 @@ function App() {
 
   const editTask = async (taskId, updatedTask) => {
     try {
-      await apiUpdateTask(taskId, updatedTask);
+      // Преобразуем дату в правильный формат
+      const formattedTask = {
+        ...updatedTask,
+        dueDate: formatDateISO(new Date(updatedTask.dueDate)),
+        startTime: updatedTask.startTime || null,
+        endTime: updatedTask.endTime || null,
+      };
+      
+      await apiUpdateTask(taskId, formattedTask);
       await fetchAllData();
     } catch (error) {
       alert('Ошибка при редактировании задачи.');
@@ -580,7 +1083,7 @@ const TaskForm = ({
     if (isFormVisible && (!newDueDate || !isDueDateTouched)) {
       onChangeDueDate({ target: { value: formatDateISO(calendarDate) } });
     }
-  }, [isFormVisible, calendarDate, newDueDate, isDueDateTouched]); 
+  }, [isFormVisible, calendarDate, newDueDate, isDueDateTouched]);
 
   const handleAddButtonClick = () => {
     setIsFormVisible(true);
@@ -603,7 +1106,7 @@ const TaskForm = ({
       return;
     }
     if (result !== false) {
-      setIsFormVisible(false); 
+      setIsFormVisible(false);
       setDateError('');
     }
   };
@@ -619,64 +1122,85 @@ const TaskForm = ({
     setIsDueDateTouched(false);
   };
 
+  const pastelStyle = {
+    backgroundColor: '#f8f9fa',
+    border: '1px solid #dee2e6',
+    borderRadius: '8px',
+    padding: '10px',
+    fontSize: '14px',
+    color: '#495057',
+    fontFamily: 'Arial, sans-serif',
+  };
 
   return (
-    <div className="task-form">
-      <div style={{ display: 'flex', alignItems: 'center' }}>
+    <div className="task-form" style={{ marginTop: '10px' }}>
+      <div style={{ display: 'flex', alignItems: 'flex-start' }}>
         <button
           type="button"
           onClick={handleAddButtonClick}
           className="add-button"
           style={{
-            padding: '6px 10px',
-            border: 'none',
-            borderRadius: '4px',
+            padding: '8px 14px',
+            border: '2px solid #adb5bd',
+            borderRadius: '8%',
             cursor: 'pointer',
-            backgroundColor: '#e9ecef',
-            color: '#212529',
+            backgroundColor: '#c7c3dc',
+            color: 'black',
+            fontSize: '18px',
+            fontWeight: 'bold',
           }}
         >
-          <span className="plus-icon">+</span>
+          +
         </button>
 
         {isFormVisible && (
-          <form onSubmit={handleSave} style={{ marginLeft: '10px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          <form
+            onSubmit={handleSave}
+            style={{
+              marginLeft: '15px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '12px',
+              padding: '16px',
+              backgroundColor: '#fdfdfe',
+              border: '1px solid #d6d8db',
+              borderRadius: '10px',
+              boxShadow: '0 2px 8px rgba(0, 0, 0, 0.05)',
+            }}
+          >
             <input
               type="text"
               value={newTask}
               onChange={onChangeTask}
               placeholder="Введите название задачи"
-              style={{ width: '400px', padding: '8px' }}
+              style={{ ...pastelStyle, width: '400px' }}
             />
             <div style={{ display: 'flex', gap: '10px' }}>
               <input
                 type="date"
                 value={newDueDate}
                 onChange={onChangeDueDate}
-                placeholder="Дата задачи"
-                style={{ width: '200px', padding: '8px' }}
+                style={{ ...pastelStyle, width: '200px' }}
               />
               <input
                 type="time"
                 value={newStartTime}
                 onChange={onChangeStartTime}
-                placeholder="Время начала"
-                style={{ width: '100px', padding: '8px' }}
+                style={{ ...pastelStyle, width: '100px' }}
               />
               <input
                 type="time"
                 value={newEndTime}
                 onChange={onChangeEndTime}
-                placeholder="Время окончания"
-                style={{ width: '100px', padding: '8px' }}
+                style={{ ...pastelStyle, width: '100px' }}
               />
             </div>
-            {dateError && <p style={{ color: 'red', fontSize: '12px' }}>{dateError}</p>}
+            {dateError && <p style={{ color: '#d9534f', fontSize: '13px' }}>{dateError}</p>}
             {(selectedCategory === 'all' || selectedCategory === 'today' || selectedCategory === 'tomorrow') && (
               <select
                 value={newCategory}
                 onChange={onChangeCategory}
-                style={{ width: '400px', padding: '8px' }}
+                style={{ ...pastelStyle, width: '400px' }}
               >
                 <option value="">Выберите категорию (необязательно)</option>
                 {categories.map((category) => (
@@ -691,13 +1215,11 @@ const TaskForm = ({
                 type="submit"
                 className="save-button"
                 style={{
-                  padding: '6px 10px',
-                  border: 'none',
-                  borderRadius: '4px',
-                  cursor: 'pointer',
+                  ...pastelStyle,
                   backgroundColor: 'white',
-                  color: 'black',
-                  border: '1px solid #ccc',
+                  color: '#212529',
+                  fontWeight: 'bold',
+                  border: '1px solid #ced4da',
                 }}
               >
                 Сохранить
@@ -707,12 +1229,11 @@ const TaskForm = ({
                 onClick={handleCancel}
                 className="cancel-button"
                 style={{
-                  padding: '6px 10px',
-                  border: 'none',
-                  borderRadius: '4px',
-                  cursor: 'pointer',
-                  backgroundColor: '#f8d7da',
-                  color: '#721c24',
+                  ...pastelStyle,
+                  backgroundColor: '#e6d6ea',
+                  color: '#5a2c63',
+                  fontWeight: 'bold',
+                  border: '1px solid #d1b8d9',
                 }}
               >
                 Отменить
@@ -721,7 +1242,6 @@ const TaskForm = ({
           </form>
         )}
       </div>
-
     </div>
   );
 };
@@ -748,37 +1268,66 @@ const NotesForm = ({ onAddNote, noteCategories, selectedNoteCategory, onNoteCate
     toggleForm();
   };
 
+  const pastelStyle = {
+    backgroundColor: '#f8f9fa',
+    border: '1px solid #dee2e6',
+    borderRadius: '8px',
+    padding: '10px',
+    fontSize: '14px',
+    color: '#495057',
+    fontFamily: 'Arial, sans-serif',
+  };
+
   return (
-    <div className="notes-form">
-      {/* Кнопка "+" для открытия формы */}
+    <div className="notes-form" style={{ marginTop: '10px' }}>
       <button
         className="add-note-button"
         onClick={toggleForm}
         style={{
-          background: 'transparent',
-          border: 'none',
-          fontSize: '24px',
+          padding: '8px 14px',
+          border: '2px solid #adb5bd',
+          borderRadius: '8%',
           cursor: 'pointer',
-          color: '#6c757d',
-          marginBottom: '10px',
+          backgroundColor: '#c7c3dc',
+          color: 'black',
+          fontSize: '18px',
+          fontWeight: 'bold',
         }}
       >
         +
       </button>
-      {/* Форма добавления заметки */}
+
       {isFormVisible && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            addNote();
+          }}
+          style={{
+            marginTop: '15px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '12px',
+            padding: '16px',
+            backgroundColor: '#fdfdfe',
+            border: '1px solid #d6d8db',
+            borderRadius: '10px',
+            boxShadow: '0 2px 8px rgba(0, 0, 0, 0.05)',
+            width: '100%',
+            maxWidth: '1200px',
+          }}
+        >
           <textarea
             value={noteText}
             onChange={(e) => setNoteText(e.target.value)}
             placeholder="Введите текст заметки"
-            style={{ width: '100%', height: '100px', padding: '8px' }}
+            style={{ ...pastelStyle, width: '98%', height: '100px', resize: 'none' }}
           />
           {selectedNoteCategory === 'all' && (
             <select
-              value={selectedCategory} 
-              onChange={(e) => setSelectedCategory(e.target.value)} 
-              style={{ width: '100%', padding: '8px' }}
+              value={selectedCategory}
+              onChange={(e) => setSelectedCategory(e.target.value)}
+              style={{ ...pastelStyle, width: '30%' }}
             >
               <option value="">Выберите категорию</option>
               {noteCategories.map((cat) => (
@@ -788,46 +1337,35 @@ const NotesForm = ({ onAddNote, noteCategories, selectedNoteCategory, onNoteCate
               ))}
             </select>
           )}
-          {/* Кнопки действий */}
           <div style={{ display: 'flex', gap: '10px' }}>
             <button
-              onClick={addNote}
+              type="submit"
               disabled={!noteText.trim()}
               style={{
-                padding: '6px 12px',
-                backgroundColor: '#e9ecef',
+                ...pastelStyle,
+                backgroundColor: 'white',
                 color: '#212529',
-                border: 'none',
-                borderRadius: '4px',
+                border: '1px solid #ced4da',
                 cursor: 'pointer',
-                transition: 'background-color 0.3s',
-                marginRight: '90px',
-                marginTop: '10px',
               }}
-              onMouseOver={(e) => (e.target.style.backgroundColor = '#ced4da')}
-              onMouseOut={(e) => (e.target.style.backgroundColor = '#e9ecef')}
             >
               Сохранить
             </button>
             <button
+              type="button"
               onClick={cancelNote}
               style={{
-                padding: '6px 12px',
-                backgroundColor: '#f8d7da',
-                color: '#721c24',
-                border: 'none',
-                borderRadius: '4px',
+                ...pastelStyle,
+                backgroundColor: '#e6d6ea',
+                color: '#5a2c63',
+                border: '1px solid #d1b8d9',
                 cursor: 'pointer',
-                transition: 'background-color 0.3s',
-                marginTop: '10px',
               }}
-              onMouseOver={(e) => (e.target.style.backgroundColor = '#f1b0b7')}
-              onMouseOut={(e) => (e.target.style.backgroundColor = '#f8d7da')}
             >
               Отменить
             </button>
           </div>
-        </div>
+        </form>
       )}
     </div>
   );
@@ -877,25 +1415,27 @@ const NotesList = ({ notes, onEditNote, onDeleteNote, noteCategories, selectedNo
                 onChange={(e) => setEditedText(e.target.value)}
                 autoFocus
                 style={{
-                  width: '100%',
+                  width: '99%',
                   padding: '8px',
                   marginBottom: '10px',
                   resize: 'none',
+                  border: 'none',
+                  borderRadius: '4px',
                 }}
               />
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: '10px' }}>
                 <button
                   onClick={() => saveEdit(note.id)}
                   style={{
-                    padding: '6px 12px',
-                    backgroundColor: '#e9ecef',
+                    backgroundColor: 'white',
                     color: '#212529',
-                    border: 'none',
+                    border: '1px solid #ced4da',
+                    padding: '6px 12px',
                     borderRadius: '4px',
                     cursor: 'pointer',
                     transition: 'background-color 0.3s',
-                    marginRight: '90px',
-                    marginTop: '10px',
+                    marginRight: '100px',
+                    marginTop: '70px',
                   }}
                   onMouseOver={(e) => (e.target.style.backgroundColor = '#ced4da')}
                   onMouseOut={(e) => (e.target.style.backgroundColor = '#e9ecef')}
@@ -906,13 +1446,13 @@ const NotesList = ({ notes, onEditNote, onDeleteNote, noteCategories, selectedNo
                   onClick={() => setEditingNoteId(null)}
                   style={{
                     padding: '6px 12px',
-                    backgroundColor: '#f8d7da',
-                    color: '#721c24',
-                    border: 'none',
                     borderRadius: '4px',
-                    cursor: 'pointer',
-                    transition: 'background-color 0.3s',
-                    marginTop: '10px',
+                    
+                    marginRight: '5px',
+                    marginTop: '70px',
+                    backgroundColor: '#e6d6ea',
+                    color: '#5a2c63',
+                    border: '1px solid #d1b8d9',
                   }}
                   onMouseOver={(e) => (e.target.style.backgroundColor = '#f1b0b7')}
                   onMouseOut={(e) => (e.target.style.backgroundColor = '#f8d7da')}
@@ -953,13 +1493,12 @@ const NotesList = ({ notes, onEditNote, onDeleteNote, noteCategories, selectedNo
                 <button
                   onClick={() => onDeleteNote(note.id)}
                   style={{
+                    backgroundColor: '#e6d6ea',
+                    color: '#5a2c63',
+                    border: '1px solid #d1b8d9',
                     padding: '6px 12px',
-                    backgroundColor: '#f8d7da',
-                    color: '#721c24',
-                    border: 'none',
                     borderRadius: '4px',
                     cursor: 'pointer',
-                    transition: 'background-color 0.3s',
                   }}
                   onMouseOver={(e) => (e.target.style.backgroundColor = '#f1b0b7')}
                   onMouseOut={(e) => (e.target.style.backgroundColor = '#f8d7da')}
@@ -982,7 +1521,331 @@ const getNoteCategoryColor = (categoryName, categories) => {
 
 export default App;
 
-Есть такой код TaskList.js
+Есть код Sidebar.css
+.sidebar-responsive {
+    position: relative;
+    transition: left 0.3s, box-shadow 0.3s;
+    z-index: 2000;
+}
+.sidebar-responsive.open {
+    left: 0;
+}
+.sidebar {
+    width: 150px;
+    background-color: #f8f9fa;
+    padding: 10px;
+    border-right: 1px solid #ccc;
+    position: relative;
+    z-index: 2001;
+}
+.sidebar-close-btn {
+    display: none;
+    background: transparent;
+    border: none;
+    font-size: 32px;
+    color: #333;
+    z-index: 2002;
+    cursor: pointer;
+}
+.sidebar-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+.sidebar-main-list {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 10px 0;
+}
+.sidebar-main-item {
+    padding: 6px 0;
+    font-size: 16px;
+    font-weight: normal;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.sidebar ul {
+    list-style-type: none;
+    padding: 0;
+}
+.sidebar li {
+    cursor: pointer;
+    padding: 8px;
+    margin-bottom: 5px;
+    transition: background-color 0.3s;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+.sidebar li:hover {
+    background-color: #e9ecef;
+}
+.sidebar li button {
+    background-color: transparent;
+    border: none;
+    cursor: pointer;
+}
+
+Есть код Sidebar.js
+import React, { useState } from 'react';
+import { SketchPicker } from 'react-color';
+import './Sidebar.css';
+
+const Sidebar = ({
+  categories,
+  onCategoryClick,
+  onAddCategory,
+  onDeleteCategory,
+  noteCategories,
+  onNoteCategoryClick,
+  onAddNoteCategory,
+  onDeleteNoteCategory,
+}) => {
+  const [showTaskColorPicker, setShowTaskColorPicker] = useState(false);
+  const [newTaskCategoryName, setNewTaskCategoryName] = useState('');
+  const [newTaskCategoryColor, setNewTaskCategoryColor] = useState('#ffffff');
+  const [showNoteColorPicker, setShowNoteColorPicker] = useState(false);
+  const [newNoteCategoryName, setNewNoteCategoryName] = useState('');
+  const [newNoteCategoryColor, setNewNoteCategoryColor] = useState('#ffffff');
+
+  const pastelStyle = {
+    borderRadius: '6px',
+    padding: '0.4rem 0.8rem',
+    fontSize: '14px',
+    cursor: 'pointer',
+  };
+
+  const handleAddTaskCategory = () => {
+    if (newTaskCategoryName && !categories.some((cat) => cat.name === newTaskCategoryName)) {
+      onAddCategory({ name: newTaskCategoryName, color: newTaskCategoryColor });
+    }
+    setShowTaskColorPicker(false);
+    setNewTaskCategoryName('');
+    setNewTaskCategoryColor('#ffffff');
+  };
+
+  const handleTaskCancel = () => {
+    setShowTaskColorPicker(false);
+    setNewTaskCategoryName('');
+    setNewTaskCategoryColor('#ffffff');
+  };
+
+  const handleAddNoteCategory = () => {
+    if (newNoteCategoryName && !noteCategories.some((cat) => cat.name === newNoteCategoryName)) {
+      onAddNoteCategory({ name: newNoteCategoryName, color: newNoteCategoryColor });
+    }
+    setShowNoteColorPicker(false);
+    setNewNoteCategoryName('');
+    setNewNoteCategoryColor('#ffffff');
+  };
+
+  const handleNoteCancel = () => {
+    setShowNoteColorPicker(false);
+    setNewNoteCategoryName('');
+    setNewNoteCategoryColor('#ffffff');
+  };
+
+  return (
+    <div className="sidebar">
+      <div className="sidebar-header">
+        <h2>TakeWave</h2>
+      </div>
+
+      {/* Задачи */}
+      <ul className="sidebar-main-list">
+        <li className="sidebar-main-item">
+          <span onClick={() => onCategoryClick('all')} style={{ cursor: 'pointer' }}>Все задачи</span>
+          <button
+            className="add-category-inline-btn"
+            onClick={() => setShowTaskColorPicker(true)}
+            style={{
+              color: '#5a2c63',
+              width: '24px',
+              height: '24px',
+              fontSize: '16px',
+              cursor: 'pointer',
+              fontWeight: 'bold'
+            }}
+            title="Добавить категорию задач"
+          >+</button>
+        </li>
+        {categories.map((category) => (
+          <li
+            key={category.id || category.name}
+            onClick={() => onCategoryClick(category.name)}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              cursor: 'pointer'
+            }}
+          >
+            <span style={{ color: category.color }}>●</span> {category.name}
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onDeleteCategory(category.id);
+              }}
+              style={{
+                background: 'none',
+                border: 'none',
+                color: '#5a2c63',
+                fontWeight: 'bold',
+                cursor: 'pointer'
+              }}
+              title="Удалить категорию"
+            >×</button>
+          </li>
+        ))}
+      </ul>
+
+      {showTaskColorPicker && (
+        <div className="color-picker-left" style={{ marginBottom: '1rem' }}>
+          <SketchPicker
+            color={newTaskCategoryColor}
+            onChangeComplete={(color) => setNewTaskCategoryColor(color.hex)}
+            width={180}
+            presetColors={['#f28b82', '#fbbc04', '#fff475', '#ccff90', '#a7ffeb', '#cbf0f8', '#aecbfa', '#d7aefb', '#fdcfe8']}
+          />
+          <input
+            type="text"
+            value={newTaskCategoryName}
+            onChange={(e) => setNewTaskCategoryName(e.target.value)}
+            placeholder="Название категории задач"
+            style={{ marginTop: '0.5rem', padding: '0.4rem', borderRadius: '6px', border: '1px solid #ccc' }}
+          />
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '0.5rem' }}>
+            <button
+              style={{
+                ...pastelStyle,
+                backgroundColor: 'white',
+                color: '#212529',
+                border: '1px solid #ced4da',
+              }}
+              onClick={handleAddTaskCategory}
+            >
+              Добавить категорию
+            </button>
+            <button
+              style={{
+                ...pastelStyle,
+                backgroundColor: '#e6d6ea',
+                color: '#5a2c63',
+                border: '1px solid #d1b8d9',
+              }}
+              onClick={handleTaskCancel}
+            >
+              Отмена
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Заметки */}
+      <ul className="sidebar-main-list">
+        <li className="sidebar-main-item">
+          <span onClick={() => onNoteCategoryClick('all')} style={{ cursor: 'pointer' }}>Все заметки</span>
+          <button
+            className="add-category-inline-btn"
+            onClick={() => setShowNoteColorPicker(true)}
+            style={{
+              color: '#5a2c63',
+              width: '24px',
+              height: '24px',
+              fontSize: '16px',
+              cursor: 'pointer',
+              fontWeight: 'bold'
+            }}
+            title="Добавить категорию заметок"
+          >+</button>
+        </li>
+        {noteCategories.map((category) => (
+          <li
+            key={category.id || category.name}
+            onClick={() => onNoteCategoryClick(category.name)}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              cursor: 'pointer'
+            }}
+          >
+            <span style={{ color: category.color }}>●</span> {category.name}
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onDeleteNoteCategory(category.id);
+              }}
+              style={{
+                color: '#5a2c63',
+                fontWeight: 'bold',
+                cursor: 'pointer'
+              }}
+              title="Удалить категорию"
+            >×</button>
+          </li>
+        ))}
+      </ul>
+
+      {showNoteColorPicker && (
+        <div className="color-picker-left" style={{ marginBottom: '1rem' }}>
+          <SketchPicker
+            color={newNoteCategoryColor}
+            onChangeComplete={(color) => setNewNoteCategoryColor(color.hex)}
+            width={180}
+            presetColors={['#f28b82', '#fbbc04', '#fff475', '#ccff90', '#a7ffeb', '#cbf0f8', '#aecbfa', '#d7aefb', '#fdcfe8']}
+          />
+          <input
+            type="text"
+            value={newNoteCategoryName}
+            onChange={(e) => setNewNoteCategoryName(e.target.value)}
+            placeholder="Название категории заметок"
+            style={{ marginTop: '0.5rem', padding: '0.4rem', borderRadius: '6px', border: '1px solid #ccc' }}
+          />
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '0.5rem' }}>
+            <button
+              style={{
+                ...pastelStyle,
+                backgroundColor: 'white',
+                color: '#212529',
+                border: '1px solid #ced4da',
+              }}
+              onClick={handleAddNoteCategory}
+            >
+              Добавить категорию
+            </button>
+            <button
+              style={{
+                ...pastelStyle,
+                backgroundColor: '#e6d6ea',
+                color: '#5a2c63',
+                border: '1px solid #d1b8d9',
+              }}
+              onClick={handleNoteCancel}
+            >
+              Отмена
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Диаграмма продуктивности */}
+      <div>
+        <ul>
+          <li className="sidebar-main-item" onClick={() => onCategoryClick('productivity')} style={{ cursor: 'pointer' }}>
+            Диаграмма продуктивности
+          </li>
+        </ul>
+      </div>
+    </div>
+  );
+};
+
+export default Sidebar;
+
+И есть код TaskList.js
 import React, { useState } from 'react';
 
 function formatDateToYMD(date) {
@@ -1003,16 +1866,15 @@ function formatDateToYMD(date) {
   return date;
 }
 
-
 const TaskList = ({
   tasks,
   categories,
   selectedCategory,
-  onEditTask, 
+  onEditTask,
   onDeleteTask,
 }) => {
-  const [editIndex, setEditIndex] = useState(null); 
-  const [editData, setEditData] = useState({}); 
+  const [editIndex, setEditIndex] = useState(null);
+  const [editData, setEditData] = useState({});
 
   const lightenColor = (hex, amount) => {
     hex = hex.replace('#', '');
@@ -1040,38 +1902,37 @@ const TaskList = ({
       dueDate: task.dueDate,
       startTime: task.startTime,
       endTime: task.endTime,
-      category: task.category,     
-      completed: task.completed,  
+      category: task.category,
+      completed: task.completed,
     });
   };
-  
 
   const saveEdit = async () => {
     if (!editData.title || !editData.dueDate) {
       alert('Пожалуйста, укажите название задачи и её срок.');
       return;
     }
-  
+
     const today = new Date();
     const selectedDateStart = new Date(`${editData.dueDate}T${editData.startTime || '00:00'}`);
     const todayStartOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  
+
     if (selectedDateStart < todayStartOfDay) {
       alert('Нельзя указать задачу на прошедшую дату.');
       return;
     }
-  
+
     const selectedDateEnd = new Date(`${editData.dueDate}T${editData.endTime || '23:59'}`);
     if (selectedDateStart > selectedDateEnd) {
       alert('Время начала должно быть раньше времени окончания.');
       return;
     }
-  
+
     const updatedTask = {
       ...editData,
       id: editData.id,
     };
-  
+
     try {
       await onEditTask(updatedTask.id, updatedTask);
       setEditIndex(null);
@@ -1080,15 +1941,13 @@ const TaskList = ({
       alert('Не удалось сохранить изменения. Попробуйте еще раз.');
     }
   };
+
   return (
     <div>
       <h3>{selectedCategory === 'all' ? 'Все задачи' : `Категория: ${selectedCategory}`}</h3>
       <ul className="task-list">
         {tasks.map((task, index) => {
           const categoryColor = categories.find((cat) => cat.name === task.category)?.color;
-          const startTimeFormatted = task.startTime ? formatTime(task.startTime) : '';
-          const endTimeFormatted = task.endTime ? formatTime(task.endTime) : '';
-
           const style = task.category && categoryColor
             ? {
                 borderColor: categoryColor,
@@ -1098,7 +1957,6 @@ const TaskList = ({
                 borderColor: '#ccc',
                 backgroundColor: '#fff',
               };
-
           return (
             <li
               key={index}
@@ -1109,30 +1967,29 @@ const TaskList = ({
               {editIndex === index ? (
                 <div>
                   <input
-                  type="text"
-                  value={editData.title || ''}
-                  onChange={(e) => setEditData({ ...editData, title: e.target.value })}
-                />
-                <input
-                  type="date"
-                  value={
-                    editData.dueDate
-                      ? new Date(editData.dueDate).toLocaleDateString('sv-SE')
-                      : ''
-                  }
-                  onChange={(e) => setEditData({ ...editData, dueDate: e.target.value })}
-                />
-                <input
-                  type="time"
-                  value={editData.startTime || ''}
-                  onChange={(e) => setEditData({ ...editData, startTime: e.target.value })}
-                />
-                <input
-                  type="time"
-                  value={editData.endTime || ''}
-                  onChange={(e) => setEditData({ ...editData, endTime: e.target.value })}
-                />
-
+                    type="text"
+                    value={editData.title || ''}
+                    onChange={(e) => setEditData({ ...editData, title: e.target.value })}
+                  />
+                  <input
+                    type="date"
+                    value={
+                      editData.dueDate
+                        ? new Date(editData.dueDate).toLocaleDateString('sv-SE')
+                        : ''
+                    }
+                    onChange={(e) => setEditData({ ...editData, dueDate: e.target.value })}
+                  />
+                  <input
+                    type="time"
+                    value={editData.startTime || ''}
+                    onChange={(e) => setEditData({ ...editData, startTime: e.target.value })}
+                  />
+                  <input
+                    type="time"
+                    value={editData.endTime || ''}
+                    onChange={(e) => setEditData({ ...editData, endTime: e.target.value })}
+                  />
                   <div>
                     <button onClick={saveEdit}>Сохранить</button>
                     <button onClick={() => setEditIndex(null)}>Отмена</button>
@@ -1141,59 +1998,67 @@ const TaskList = ({
               ) : (
                 <div>
                   <div>
-                      <span className="custom-checkbox-wrapper">
-                        <input
-                          type="checkbox"
-                          checked={!!task.completed}
-                          onChange={() => {
-                            onEditTask(task.id, {
+                    <span className="custom-checkbox-wrapper">
+                      <input
+                        type="checkbox"
+                        checked={!!task.completed}
+                        onChange={() => {
+                          onEditTask(task.id, {
                             id: task.id,
                             title: task.title || '',
                             dueDate: formatDateToYMD(task.dueDate),
                             startTime: task.startTime || null,
                             endTime: task.endTime || null,
                             category: task.category || null,
-                            completed: !task.completed
+                            completed: !task.completed,
                           });
-                          }}
-                          className="custom-checkbox"
-                          id={`checkbox-${task.id}`}
-                        />
-                        <label htmlFor={`checkbox-${task.id}`} className="custom-checkbox-label"></label>
-                      </span>
-                      <span style={{ color: task.completed ? '#aaa' : 'black', textDecoration: task.completed ? 'line-through' : 'none' }}>
-                        {task.title}
-                      </span>
+                        }}
+                        className="custom-checkbox"
+                        id={`checkbox-${task.id}`}
+                      />
+                      <label htmlFor={`checkbox-${task.id}`} className="custom-checkbox-label"></label>
+                    </span>
+                    <span style={{ color: task.completed ? '#aaa' : 'black', textDecoration: task.completed ? 'line-through' : 'none' }}>
+                      {task.title}
+                    </span>
                   </div>
                   <div>
-                    {task.dueDate && (
-                      <>
-                        <p style={{ marginBottom: '5px', color: '#555' }}>
-                          <span style={{ marginRight: '10px' }}>
-                            Дата: {new Date(task.dueDate).toLocaleDateString('ru-RU')}
-                          </span>
-                          {/* Проверяем, есть ли хотя бы одно время */}
-                          {(!task.startTime || task.startTime === '00:00') && (!task.endTime || task.endTime === '00:00') ? (
-                            <span>—</span>
-                          ) : (
+                  {task.dueDate && !isNaN(new Date(task.dueDate)) && (
+                    <>
+                      <p style={{ marginBottom: '5px', color: '#555' }}>
+                        <span style={{ marginRight: '10px' }}>
+                          Дата: {new Date(task.dueDate).toLocaleDateString('ru-RU')}
+                        </span>
+                        {/* Новый надёжный блок отображения времени */}
+                        {(() => {
+                          const start = (task.startTime || '').slice(0, 5);
+                          const end = (task.endTime || '').slice(0, 5);
+                          const hasStart = start && start !== '00:00';
+                          const hasEnd = end && end !== '00:00';
+
+                          if (!hasStart && !hasEnd) {
+                            return <span></span>;
+                          }
+                          return (
                             <>
-                              {task.startTime && task.startTime !== '00:00' && (
+                              {hasStart && (
                                 <span style={{ marginRight: '10px' }}>
-                                  С: {task.startTime.slice(0, 5)}
+                                  С: {start}
                                 </span>
                               )}
-                              {task.endTime && task.endTime !== '00:00' && (
+                              {hasEnd && (
                                 <span>
-                                  До: {task.endTime.slice(0, 5)}
+                                  До: {end}
                                 </span>
                               )}
                             </>
-                          )}
-                        </p>
-                        <button onClick={() => openEditDialog(index, task)}>Редактировать</button>
-                        <button onClick={() => onDeleteTask(task.id)}>Удалить</button>
-                      </>
-                    )}
+                          );
+                        })()}
+                      </p>
+                      <button onClick={() => openEditDialog(index, task)}>Редактировать</button>
+                      <button onClick={() => onDeleteTask(task.id)}>Удалить</button>
+                    </>
+                  )}   
                   </div>
                 </div>
               )}
@@ -1206,112 +2071,3 @@ const TaskList = ({
 };
 
 export default TaskList;
-
-
-Есть такой код telegramBot.js в папке server
-const TelegramBot = require('node-telegram-bot-api');
-const { Client } = require('pg');
-const cron = require('node-cron');
-
-// === Настройки подключения (оставьте свои значения) ===
-const token = '8069649873:AAHTT7kPfFsD4LS29LQ60T-eVx5VcnXUnt0';
-const bot = new TelegramBot(token, { polling: true });
-
-const mysql = require('mysql2/promise');
-
-const db = mysql.createPool({
-  host: 'localhost',
-  user: 'root',
-  database: 'task_planner',
-  password: 'zie8Ri3u',
-  waitForConnections: true,
-  connectionLimit: 10,
-  queueLimit: 0
-});
-
-console.log('Перед запуском cron.schedule');
-// === 1. Сохраняем chat_id пользователя при /start ===
-bot.onText(/\/start/, async (msg) => {
-  const chatId = msg.chat.id;
-  const username = msg.from.username || msg.from.first_name || '';
-  try {
-    // Проверяем, есть ли пользователь с таким chat_id
-    const [rows] = await db.query('SELECT id FROM users WHERE chat_id = ?', [chatId]);
-    if (rows.length === 0) {
-      // Добавляем пользователя, если его не было
-      await db.query(
-        `INSERT INTO users (username, chat_id) VALUES (?, ?)`,
-        [username, chatId]
-      );
-      bot.sendMessage(chatId, 'Привет! Теперь ты будешь получать уведомления о задачах.');
-    } else {
-      bot.sendMessage(chatId, 'Ты уже подписан на уведомления!');
-    }
-  } catch (err) {
-    bot.sendMessage(chatId, 'Ошибка при сохранении chat_id: ' + err.message);
-  }
-});
-
-// === 2. Напоминания о дедлайнах (за X минут до конца задачи) ===
-// Проверяем задачи каждые 5 минут
-const DEADLINE_MINUTES_BEFORE = 30; // За сколько минут до дедлайна напоминать
-cron.schedule('* * * * *', async () => {
-  console.log('cron.schedule сработал!');
-  const now = new Date();
-  const soon = new Date(now.getTime() + DEADLINE_MINUTES_BEFORE * 60 * 1000);
-  try {
-    // Получаем все невыполненные задачи, у которых есть end_time и due_date, и есть chat_id
-    const [tasks] = await db.query(
-      `SELECT t.id, t.title, t.due_date, t.end_time, u.chat_id
-       FROM tasks t
-       JOIN users u ON t.user_id = u.id
-       WHERE t.completed = 0 AND t.due_date IS NOT NULL AND t.end_time IS NOT NULL AND u.chat_id IS NOT NULL`
-    );
-    for (const task of tasks) {
-        // Берём только дату из due_date как строку (например, '2025-04-21')
-        const dateOnly = typeof task.due_date === 'string'
-          ? task.due_date.slice(0, 10)
-          : task.due_date.toISOString().slice(0, 10);
-        // Формируем дедлайн с end_time и смещением +03:00
-        const deadlineStr = `${dateOnly}T${task.end_time}+03:00`;
-        const deadline = new Date(deadlineStr);
-
-        console.log('Проверка задачи:', task, 'deadline:', deadline, 'now:', now, 'soon:', soon);
-        if (!isNaN(deadline) && deadline > now && deadline <= soon) {
-          console.log('Отправляем уведомление по задаче:', task.title);
-          bot.sendMessage(
-            task.chat_id,
-            `⏰ Напоминание! Задача "${task.title}" заканчивается в ${task.end_time} (${datePart})`
-          );
-        }
-    }
-  } catch (err) {
-    console.error('Ошибка при отправке напоминаний о дедлайне:', err.message);
-  }
-});
-
-// === 3. Напоминания о бездействии (раз в день) ===
-cron.schedule('0 10 * * *', async () => {
-  try {
-    // Пользователь получит напоминание, если у него нет незавершённых задач
-    // или если последняя активность по задаче была более 3 дней назад
-    const [users] = await db.query(`
-      SELECT u.chat_id
-      FROM users u
-      LEFT JOIN tasks t ON u.id = t.user_id AND t.completed = 0
-      WHERE t.id IS NULL OR t.updated_at < NOW() - INTERVAL 3 DAY
-    `);
-    for (const user of users) {
-      if (user.chat_id) {
-        bot.sendMessage(
-          user.chat_id,
-          '🤔 Вы не забыли про свои дела? Самое время выполнить задачу!'
-        );
-      }
-    }
-  } catch (err) {
-    console.error('Ошибка при отправке уведомлений о бездействии:', err.message);
-  }
-});
-
-console.log('Telegram bot (MySQL) started!');

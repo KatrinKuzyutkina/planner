@@ -587,7 +587,7 @@ const TaskForm = ({
     if (isFormVisible && (!newDueDate || !isDueDateTouched)) {
       onChangeDueDate({ target: { value: formatDateISO(calendarDate) } });
     }
-  }, [isFormVisible, calendarDate, newDueDate, isDueDateTouched]); 
+  }, [isFormVisible, calendarDate, newDueDate, isDueDateTouched]);
 
   const handleAddButtonClick = () => {
     setIsFormVisible(true);
@@ -610,7 +610,7 @@ const TaskForm = ({
       return;
     }
     if (result !== false) {
-      setIsFormVisible(false); 
+      setIsFormVisible(false);
       setDateError('');
     }
   };
@@ -626,64 +626,85 @@ const TaskForm = ({
     setIsDueDateTouched(false);
   };
 
+  const pastelStyle = {
+    backgroundColor: '#f8f9fa',
+    border: '1px solid #dee2e6',
+    borderRadius: '8px',
+    padding: '10px',
+    fontSize: '14px',
+    color: '#495057',
+    fontFamily: 'Arial, sans-serif',
+  };
 
   return (
-    <div className="task-form">
-      <div style={{ display: 'flex', alignItems: 'center' }}>
+    <div className="task-form" style={{ marginTop: '10px' }}>
+      <div style={{ display: 'flex', alignItems: 'flex-start' }}>
         <button
           type="button"
           onClick={handleAddButtonClick}
           className="add-button"
           style={{
-            padding: '6px 10px',
-            border: 'none',
-            borderRadius: '4px',
+            padding: '8px 14px',
+            border: '2px solid #adb5bd',
+            borderRadius: '8%',
             cursor: 'pointer',
-            backgroundColor: '#e9ecef',
-            color: '#212529',
+            backgroundColor: '#c7c3dc',
+            color: 'black',
+            fontSize: '18px',
+            fontWeight: 'bold',
           }}
         >
-          <span className="plus-icon">+</span>
+          +
         </button>
 
         {isFormVisible && (
-          <form onSubmit={handleSave} style={{ marginLeft: '10px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          <form
+            onSubmit={handleSave}
+            style={{
+              marginLeft: '15px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '12px',
+              padding: '16px',
+              backgroundColor: '#fdfdfe',
+              border: '1px solid #d6d8db',
+              borderRadius: '10px',
+              boxShadow: '0 2px 8px rgba(0, 0, 0, 0.05)',
+            }}
+          >
             <input
               type="text"
               value={newTask}
               onChange={onChangeTask}
               placeholder="Введите название задачи"
-              style={{ width: '400px', padding: '8px' }}
+              style={{ ...pastelStyle, width: '400px' }}
             />
             <div style={{ display: 'flex', gap: '10px' }}>
               <input
                 type="date"
                 value={newDueDate}
                 onChange={onChangeDueDate}
-                placeholder="Дата задачи"
-                style={{ width: '200px', padding: '8px' }}
+                style={{ ...pastelStyle, width: '200px' }}
               />
               <input
                 type="time"
                 value={newStartTime}
                 onChange={onChangeStartTime}
-                placeholder="Время начала"
-                style={{ width: '100px', padding: '8px' }}
+                style={{ ...pastelStyle, width: '100px' }}
               />
               <input
                 type="time"
                 value={newEndTime}
                 onChange={onChangeEndTime}
-                placeholder="Время окончания"
-                style={{ width: '100px', padding: '8px' }}
+                style={{ ...pastelStyle, width: '100px' }}
               />
             </div>
-            {dateError && <p style={{ color: 'red', fontSize: '12px' }}>{dateError}</p>}
+            {dateError && <p style={{ color: '#d9534f', fontSize: '13px' }}>{dateError}</p>}
             {(selectedCategory === 'all' || selectedCategory === 'today' || selectedCategory === 'tomorrow') && (
               <select
                 value={newCategory}
                 onChange={onChangeCategory}
-                style={{ width: '400px', padding: '8px' }}
+                style={{ ...pastelStyle, width: '400px' }}
               >
                 <option value="">Выберите категорию (необязательно)</option>
                 {categories.map((category) => (
@@ -698,13 +719,11 @@ const TaskForm = ({
                 type="submit"
                 className="save-button"
                 style={{
-                  padding: '6px 10px',
-                  border: 'none',
-                  borderRadius: '4px',
-                  cursor: 'pointer',
+                  ...pastelStyle,
                   backgroundColor: 'white',
-                  color: 'black',
-                  border: '1px solid #ccc',
+                  color: '#212529',
+                  fontWeight: 'bold',
+                  border: '1px solid #ced4da',
                 }}
               >
                 Сохранить
@@ -714,12 +733,11 @@ const TaskForm = ({
                 onClick={handleCancel}
                 className="cancel-button"
                 style={{
-                  padding: '6px 10px',
-                  border: 'none',
-                  borderRadius: '4px',
-                  cursor: 'pointer',
-                  backgroundColor: '#f8d7da',
-                  color: '#721c24',
+                  ...pastelStyle,
+                  backgroundColor: '#e6d6ea',
+                  color: '#5a2c63',
+                  fontWeight: 'bold',
+                  border: '1px solid #d1b8d9',
                 }}
               >
                 Отменить
@@ -728,7 +746,6 @@ const TaskForm = ({
           </form>
         )}
       </div>
-
     </div>
   );
 };
@@ -755,37 +772,66 @@ const NotesForm = ({ onAddNote, noteCategories, selectedNoteCategory, onNoteCate
     toggleForm();
   };
 
+  const pastelStyle = {
+    backgroundColor: '#f8f9fa',
+    border: '1px solid #dee2e6',
+    borderRadius: '8px',
+    padding: '10px',
+    fontSize: '14px',
+    color: '#495057',
+    fontFamily: 'Arial, sans-serif',
+  };
+
   return (
-    <div className="notes-form">
-      {/* Кнопка "+" для открытия формы */}
+    <div className="notes-form" style={{ marginTop: '10px' }}>
       <button
         className="add-note-button"
         onClick={toggleForm}
         style={{
-          background: 'transparent',
-          border: 'none',
-          fontSize: '24px',
+          padding: '8px 14px',
+          border: '2px solid #adb5bd',
+          borderRadius: '8%',
           cursor: 'pointer',
-          color: '#6c757d',
-          marginBottom: '10px',
+          backgroundColor: '#c7c3dc',
+          color: 'black',
+          fontSize: '18px',
+          fontWeight: 'bold',
         }}
       >
         +
       </button>
-      {/* Форма добавления заметки */}
+
       {isFormVisible && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            addNote();
+          }}
+          style={{
+            marginTop: '15px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '12px',
+            padding: '16px',
+            backgroundColor: '#fdfdfe',
+            border: '1px solid #d6d8db',
+            borderRadius: '10px',
+            boxShadow: '0 2px 8px rgba(0, 0, 0, 0.05)',
+            width: '100%',
+            maxWidth: '1200px',
+          }}
+        >
           <textarea
             value={noteText}
             onChange={(e) => setNoteText(e.target.value)}
             placeholder="Введите текст заметки"
-            style={{ width: '100%', height: '100px', padding: '8px' }}
+            style={{ ...pastelStyle, width: '98%', height: '100px', resize: 'none' }}
           />
           {selectedNoteCategory === 'all' && (
             <select
-              value={selectedCategory} 
-              onChange={(e) => setSelectedCategory(e.target.value)} 
-              style={{ width: '100%', padding: '8px' }}
+              value={selectedCategory}
+              onChange={(e) => setSelectedCategory(e.target.value)}
+              style={{ ...pastelStyle, width: '30%' }}
             >
               <option value="">Выберите категорию</option>
               {noteCategories.map((cat) => (
@@ -795,46 +841,35 @@ const NotesForm = ({ onAddNote, noteCategories, selectedNoteCategory, onNoteCate
               ))}
             </select>
           )}
-          {/* Кнопки действий */}
           <div style={{ display: 'flex', gap: '10px' }}>
             <button
-              onClick={addNote}
+              type="submit"
               disabled={!noteText.trim()}
               style={{
-                padding: '6px 12px',
-                backgroundColor: '#e9ecef',
+                ...pastelStyle,
+                backgroundColor: 'white',
                 color: '#212529',
-                border: 'none',
-                borderRadius: '4px',
+                border: '1px solid #ced4da',
                 cursor: 'pointer',
-                transition: 'background-color 0.3s',
-                marginRight: '90px',
-                marginTop: '10px',
               }}
-              onMouseOver={(e) => (e.target.style.backgroundColor = '#ced4da')}
-              onMouseOut={(e) => (e.target.style.backgroundColor = '#e9ecef')}
             >
               Сохранить
             </button>
             <button
+              type="button"
               onClick={cancelNote}
               style={{
-                padding: '6px 12px',
-                backgroundColor: '#f8d7da',
-                color: '#721c24',
-                border: 'none',
-                borderRadius: '4px',
+                ...pastelStyle,
+                backgroundColor: '#e6d6ea',
+                color: '#5a2c63',
+                border: '1px solid #d1b8d9',
                 cursor: 'pointer',
-                transition: 'background-color 0.3s',
-                marginTop: '10px',
               }}
-              onMouseOver={(e) => (e.target.style.backgroundColor = '#f1b0b7')}
-              onMouseOut={(e) => (e.target.style.backgroundColor = '#f8d7da')}
             >
               Отменить
             </button>
           </div>
-        </div>
+        </form>
       )}
     </div>
   );
@@ -884,25 +919,27 @@ const NotesList = ({ notes, onEditNote, onDeleteNote, noteCategories, selectedNo
                 onChange={(e) => setEditedText(e.target.value)}
                 autoFocus
                 style={{
-                  width: '100%',
+                  width: '99%',
                   padding: '8px',
                   marginBottom: '10px',
                   resize: 'none',
+                  border: 'none',
+                  borderRadius: '4px',
                 }}
               />
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: '10px' }}>
                 <button
                   onClick={() => saveEdit(note.id)}
                   style={{
-                    padding: '6px 12px',
-                    backgroundColor: '#e9ecef',
+                    backgroundColor: 'white',
                     color: '#212529',
-                    border: 'none',
+                    border: '1px solid #ced4da',
+                    padding: '6px 12px',
                     borderRadius: '4px',
                     cursor: 'pointer',
                     transition: 'background-color 0.3s',
-                    marginRight: '90px',
-                    marginTop: '10px',
+                    marginRight: '100px',
+                    marginTop: '70px',
                   }}
                   onMouseOver={(e) => (e.target.style.backgroundColor = '#ced4da')}
                   onMouseOut={(e) => (e.target.style.backgroundColor = '#e9ecef')}
@@ -913,13 +950,13 @@ const NotesList = ({ notes, onEditNote, onDeleteNote, noteCategories, selectedNo
                   onClick={() => setEditingNoteId(null)}
                   style={{
                     padding: '6px 12px',
-                    backgroundColor: '#f8d7da',
-                    color: '#721c24',
-                    border: 'none',
                     borderRadius: '4px',
-                    cursor: 'pointer',
-                    transition: 'background-color 0.3s',
-                    marginTop: '10px',
+                    
+                    marginRight: '5px',
+                    marginTop: '70px',
+                    backgroundColor: '#e6d6ea',
+                    color: '#5a2c63',
+                    border: '1px solid #d1b8d9',
                   }}
                   onMouseOver={(e) => (e.target.style.backgroundColor = '#f1b0b7')}
                   onMouseOut={(e) => (e.target.style.backgroundColor = '#f8d7da')}
@@ -960,13 +997,12 @@ const NotesList = ({ notes, onEditNote, onDeleteNote, noteCategories, selectedNo
                 <button
                   onClick={() => onDeleteNote(note.id)}
                   style={{
+                    backgroundColor: '#e6d6ea',
+                    color: '#5a2c63',
+                    border: '1px solid #d1b8d9',
                     padding: '6px 12px',
-                    backgroundColor: '#f8d7da',
-                    color: '#721c24',
-                    border: 'none',
                     borderRadius: '4px',
                     cursor: 'pointer',
-                    transition: 'background-color 0.3s',
                   }}
                   onMouseOver={(e) => (e.target.style.backgroundColor = '#f1b0b7')}
                   onMouseOut={(e) => (e.target.style.backgroundColor = '#f8d7da')}

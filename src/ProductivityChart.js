@@ -168,24 +168,9 @@ const monthRange = getMonthName(monthDates[0]);
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 10 }}>
                 <button
                   style={{
-                    background: '#ffe8ed',
-                    color: '#d63b5a',
-                    border: '1px solid #f3b6c6',
-                    borderRadius: 6,
-                    fontSize: 15,
-                    padding: '6px 18px',
-                    cursor: 'pointer',
-                    fontWeight: 500
-                  }}
-                  onClick={() => { setShowColorPicker(false); }}
-                >
-                  Отменить
-                </button>
-                <button
-                  style={{
-                    background: '#4d7ea8',
-                    color: '#fff',
-                    border: '1px solid #4d7ea8',
+                    backgroundColor: 'white',
+                    color: '#212529',
+                    border: '1px solid #ced4da',
                     borderRadius: 6,
                     fontSize: 15,
                     padding: '6px 18px',
@@ -207,6 +192,21 @@ const monthRange = getMonthName(monthDates[0]);
                   }}
                 >
                   Сохранить
+                </button>
+                <button
+                  style={{
+                    backgroundColor: '#e6d6ea',
+                    color: '#5a2c63',
+                    border: '1px solid #d1b8d9',
+                    borderRadius: 6,
+                    fontSize: 15,
+                    padding: '6px 18px',
+                    cursor: 'pointer',
+                    fontWeight: 500
+                  }}
+                  onClick={() => { setShowColorPicker(false); }}
+                >
+                  Отменить
                 </button>
               </div>
             </div>
