@@ -31,10 +31,10 @@
   display: flex;
   flex-direction: row;
   gap: 10px;
-  overflow-x: hidden; /* Убираем горизонтальный скролл */
+  overflow-x: hidden; 
 }
 .histogram-container .histogram-column {
-  width: 40px; /* Устанавливаем фиксированную ширину колонок */
+  width: 40px; 
   min-width: 40px;
   max-width: 40px;
   overflow: hidden;
@@ -43,21 +43,43 @@
   max-width: 700px;
   margin: 0 auto;
   margin-top: 20px;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  border: none;
+  padding-bottom: 0;
+  transition: none;
+}
+.react-calendar:focus-within {
+  box-shadow: 0 6px 24px 0 rgba(160,140,209,0.18), 0 2px 12px 0 rgba(102,166,255,0.14);
 }
 .react-calendar__navigation {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 15px;
+  background: #f4f7fb;
+  border-radius: 12px 12px 0 0;
+  box-shadow: 0 2px 8px rgba(160,140,209,0.06);
+  padding: 8px 12px;
 }
 .react-calendar__navigation button {
-  background-color: transparent;
+  background: #c7c3dc;
   border: none;
-  font-size: 16px;
+  border-radius: 6px;
+  font-size: 17px;
   cursor: pointer;
-  color: #333;
-  transition: color 0.3s;
-  
+  color: #5a2c63;
+  font-weight: 600;
+  padding: 4px 16px;
+  margin: 0 2px;
+  box-shadow: 0 2px 8px rgba(160,140,209,0.08);
+  transition: background 0.2s, box-shadow 0.2s, color 0.2s;
+}
+.react-calendar__navigation button:hover, .react-calendar__navigation button:focus {
+  background: #baa7e7;
+  color: #5a2c63;
+  box-shadow: 0 4px 14px rgba(160,140,209,0.16);
 }
 .react-calendar__navigation__label {
   font-weight: bold;
@@ -69,8 +91,13 @@
   grid-template-columns: repeat(7, 1fr);
   text-align: center;
   font-size: 14px;
-  color: #555;
+  color: #5a2c63;
   margin-bottom: 10px;
+  background: #f4f7fb;
+  border-radius: 10px 10px 0 0;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 .react-calendar__month-view__days {
   display: grid;
@@ -80,28 +107,40 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  height: 30px; /* Уменьшаем высоту ячейки */
-  min-width: 20px; 
-  border-radius: 5px;
+  height: 30px;
+  min-width: 20px;
+  border-radius: 7px;
   cursor: pointer;
   position: relative;
-  background-color: #fff;
-  transition: background-color 0.3s, transform 0.3s;
+  background: #fff;
+  border: 1px solid #f2f2f2;
+  transition: background 0.22s, box-shadow 0.22s, transform 0.18s;
+  box-shadow: none;
+  font-weight: 500;
+  color: #5a2c63;
 }
 .react-calendar__tile:hover {
-  background-color: #e0e8f1d0;
-  transform: scale(1.05);
+  background: #f6f3fb;
+  box-shadow: none;
+  transform: translateY(-1px) scale(1.04);
 }
-
+.react-calendar__tile:active {
+  background: #c7c3dc;
+  box-shadow: none;
+  color: #fff;
+}
 .react-calendar__tile--active {
-  background-color: #e0e8f1d0;
+  background: #d9d6e0;
+  color: #5a2c63;
   font-weight: bold;
+  box-shadow: none;
 }
-
 .react-calendar__tile--now {
-  background-color: #c7c3dc;
+  background: #c7c3dc;
+  color: #5a2c63;
+  font-weight: bold;
+  box-shadow: none;
 }
-
 .calendar-task-count {
   position: absolute;
   top: 2px;
@@ -112,7 +151,10 @@
   padding: 2px 5px;
 }
 .react-calendar__tile.other-month {
-  color: #959494; 
+  color: #ebe9f0;
+  background: #faf9fb;
+  border: 1px solid #fffbfb;
+  opacity: 0.45;
 }
 .calendar-task-item {
   display: flex;

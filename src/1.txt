@@ -492,7 +492,6 @@
   cursor: pointer;
 }
 
-
 Есть код App.js
 import React, { useState, useEffect } from 'react';
 import './App.css';
@@ -898,7 +897,8 @@ function App() {
         <div className="content">
           {/* Кнопка и палитра для смены фона */}
           <button className="bg-color-picker" onClick={() => setShowBgPicker(!showBgPicker)}>
-            Изменить фон
+            
+            зменить фон
           </button>
           {showBgPicker && (
             <div className="color-picker-right">
@@ -1218,7 +1218,6 @@ const TaskForm = ({
                   ...pastelStyle,
                   backgroundColor: 'white',
                   color: '#212529',
-                  fontWeight: 'bold',
                   border: '1px solid #ced4da',
                 }}
               >
@@ -1232,7 +1231,6 @@ const TaskForm = ({
                   ...pastelStyle,
                   backgroundColor: '#e6d6ea',
                   color: '#5a2c63',
-                  fontWeight: 'bold',
                   border: '1px solid #d1b8d9',
                 }}
               >

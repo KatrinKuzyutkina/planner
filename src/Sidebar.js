@@ -111,7 +111,7 @@ const Sidebar = ({
       </ul>
 
       {showTaskColorPicker && (
-        <div className="color-picker-left" style={{ marginBottom: '1rem' }}>
+        <div className="color-picker-left" style={{ marginBottom: '0.5rem', padding: '8px', width: '220px' }}>
           <SketchPicker
             color={newTaskCategoryColor}
             onChangeComplete={(color) => setNewTaskCategoryColor(color.hex)}
@@ -123,15 +123,26 @@ const Sidebar = ({
             value={newTaskCategoryName}
             onChange={(e) => setNewTaskCategoryName(e.target.value)}
             placeholder="Название категории задач"
-            style={{ marginTop: '0.5rem', padding: '0.4rem', borderRadius: '6px', border: '1px solid #ccc' }}
+            style={{
+              marginTop: '0.4rem',
+              padding: '0.25rem 0.5rem',
+              borderRadius: '5px',
+              border: '1px solid #ccc',
+              width: '100%',
+              fontSize: '13px',
+              boxSizing: 'border-box',
+            }}
           />
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '0.5rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.4rem', gap: '8px' }}>
             <button
               style={{
                 ...pastelStyle,
                 backgroundColor: 'white',
                 color: '#212529',
                 border: '1px solid #ced4da',
+                padding: '0.3rem 0.7rem',
+                fontSize: '13px',
+                order: 1
               }}
               onClick={handleAddTaskCategory}
             >
@@ -143,6 +154,9 @@ const Sidebar = ({
                 backgroundColor: '#e6d6ea',
                 color: '#5a2c63',
                 border: '1px solid #d1b8d9',
+                padding: '0.3rem 0.7rem',
+                fontSize: '13px',
+                order: 2
               }}
               onClick={handleTaskCancel}
             >
@@ -199,7 +213,7 @@ const Sidebar = ({
       </ul>
 
       {showNoteColorPicker && (
-        <div className="color-picker-left" style={{ marginBottom: '1rem' }}>
+        <div className="color-picker-left" style={{ marginBottom: '0.5rem', padding: '8px', width: '220px' }}>
           <SketchPicker
             color={newNoteCategoryColor}
             onChangeComplete={(color) => setNewNoteCategoryColor(color.hex)}
@@ -211,15 +225,26 @@ const Sidebar = ({
             value={newNoteCategoryName}
             onChange={(e) => setNewNoteCategoryName(e.target.value)}
             placeholder="Название категории заметок"
-            style={{ marginTop: '0.5rem', padding: '0.4rem', borderRadius: '6px', border: '1px solid #ccc' }}
+            style={{
+              marginTop: '0.4rem',
+              padding: '0.25rem 0.5rem',
+              borderRadius: '5px',
+              border: '1px solid #ccc',
+              width: '100%',
+              fontSize: '13px',
+              boxSizing: 'border-box',
+            }}
           />
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '0.5rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.4rem', gap: '8px' }}>
             <button
               style={{
                 ...pastelStyle,
                 backgroundColor: 'white',
                 color: '#212529',
                 border: '1px solid #ced4da',
+                padding: '0.3rem 0.7rem',
+                fontSize: '13px',
+                order: 1
               }}
               onClick={handleAddNoteCategory}
             >
@@ -231,6 +256,9 @@ const Sidebar = ({
                 backgroundColor: '#e6d6ea',
                 color: '#5a2c63',
                 border: '1px solid #d1b8d9',
+                padding: '0.3rem 0.7rem',
+                fontSize: '13px',
+                order: 2
               }}
               onClick={handleNoteCancel}
             >

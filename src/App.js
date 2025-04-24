@@ -714,7 +714,7 @@ const TaskForm = ({
                 ))}
               </select>
             )}
-            <div style={{ display: 'flex', gap: '10px' }}>
+            <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
               <button
                 type="submit"
                 className="save-button"
@@ -722,7 +722,6 @@ const TaskForm = ({
                   ...pastelStyle,
                   backgroundColor: 'white',
                   color: '#212529',
-                  fontWeight: 'bold',
                   border: '1px solid #ced4da',
                 }}
               >
@@ -736,7 +735,6 @@ const TaskForm = ({
                   ...pastelStyle,
                   backgroundColor: '#e6d6ea',
                   color: '#5a2c63',
-                  fontWeight: 'bold',
                   border: '1px solid #d1b8d9',
                 }}
               >
@@ -800,7 +798,6 @@ const NotesForm = ({ onAddNote, noteCategories, selectedNoteCategory, onNoteCate
       >
         +
       </button>
-
       {isFormVisible && (
         <form
           onSubmit={(e) => {
@@ -814,7 +811,7 @@ const NotesForm = ({ onAddNote, noteCategories, selectedNoteCategory, onNoteCate
             gap: '12px',
             padding: '16px',
             backgroundColor: '#fdfdfe',
-            border: '1px solid #d6d8db',
+            border: '1px solid #d6d8db', // Черная граница вокруг формы
             borderRadius: '10px',
             boxShadow: '0 2px 8px rgba(0, 0, 0, 0.05)',
             width: '100%',
@@ -841,7 +838,14 @@ const NotesForm = ({ onAddNote, noteCategories, selectedNoteCategory, onNoteCate
               ))}
             </select>
           )}
-          <div style={{ display: 'flex', gap: '10px' }}>
+          {/* Кнопки теперь находятся под формой */}
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'flex-end', 
+              marginTop: '-50px', 
+            }}
+          >
             <button
               type="submit"
               disabled={!noteText.trim()}
@@ -851,6 +855,7 @@ const NotesForm = ({ onAddNote, noteCategories, selectedNoteCategory, onNoteCate
                 color: '#212529',
                 border: '1px solid #ced4da',
                 cursor: 'pointer',
+                marginRight: '10px',
               }}
             >
               Сохранить
@@ -874,7 +879,6 @@ const NotesForm = ({ onAddNote, noteCategories, selectedNoteCategory, onNoteCate
     </div>
   );
 };
-
 const NotesList = ({ notes, onEditNote, onDeleteNote, noteCategories, selectedNoteCategory }) => {
   const [editingNoteId, setEditingNoteId] = useState(null); 
   const [editedText, setEditedText] = useState(''); 
@@ -941,8 +945,6 @@ const NotesList = ({ notes, onEditNote, onDeleteNote, noteCategories, selectedNo
                     marginRight: '100px',
                     marginTop: '70px',
                   }}
-                  onMouseOver={(e) => (e.target.style.backgroundColor = '#ced4da')}
-                  onMouseOut={(e) => (e.target.style.backgroundColor = '#e9ecef')}
                 >
                   Сохранить
                 </button>
@@ -958,8 +960,6 @@ const NotesList = ({ notes, onEditNote, onDeleteNote, noteCategories, selectedNo
                     color: '#5a2c63',
                     border: '1px solid #d1b8d9',
                   }}
-                  onMouseOver={(e) => (e.target.style.backgroundColor = '#f1b0b7')}
-                  onMouseOut={(e) => (e.target.style.backgroundColor = '#f8d7da')}
                 >
                   Отменить
                 </button>
@@ -981,16 +981,14 @@ const NotesList = ({ notes, onEditNote, onDeleteNote, noteCategories, selectedNo
                   onClick={() => startEditing(note)}
                   style={{
                     padding: '6px 12px',
-                    backgroundColor: '#e9ecef',
+                    backgroundColor: 'white',
                     color: '#212529',
-                    border: 'none',
+                    border: '1px solid #ced4da',
                     borderRadius: '4px',
                     cursor: 'pointer',
                     transition: 'background-color 0.3s',
-                    marginRight: '80px',
+                    marginRight: '85px',
                   }}
-                  onMouseOver={(e) => (e.target.style.backgroundColor = '#ced4da')}
-                  onMouseOut={(e) => (e.target.style.backgroundColor = '#e9ecef')}
                 >
                   Редактировать
                 </button>
@@ -1004,8 +1002,6 @@ const NotesList = ({ notes, onEditNote, onDeleteNote, noteCategories, selectedNo
                     borderRadius: '4px',
                     cursor: 'pointer',
                   }}
-                  onMouseOver={(e) => (e.target.style.backgroundColor = '#f1b0b7')}
-                  onMouseOut={(e) => (e.target.style.backgroundColor = '#f8d7da')}
                 >
                   Удалить
                 </button>
