@@ -380,24 +380,6 @@ function App() {
             onAddNoteCategory={addNoteCategory}
             onDeleteNoteCategory={handleDeleteNoteCategory}
           />
-          {/* Кнопка закрытия для мобильного меню */}
-          <button
-            className="sidebar-close-btn"
-            onClick={toggleSidebar}
-            aria-label="Закрыть меню"
-            style={{
-              display: typeof window !== 'undefined' && window.innerWidth <= 900 ? 'block' : 'none',
-              position: 'absolute',
-              top: 10,
-              right: 10,
-              background: 'transparent',
-              border: 'none',
-              fontSize: 32,
-              color: '#333',
-              zIndex: 2002,
-              cursor: 'pointer',
-            }}
-          >×</button>
         </div>
         <div className="content">
           {/* Кнопка и палитра для смены фона */}
@@ -506,32 +488,7 @@ function App() {
                 })()}
 
               </div>
-              {isMobile && (
-                <TaskForm
-                  newTask={newTask}
-                  newDueDate={newDueDate}
-                  newStartTime={newStartTime}
-                  newEndTime={newEndTime}
-                  newCategory={newCategory}
-                  categories={categories}
-                  onAddTask={addTask}
-                  onChangeTask={(e) => setNewTask(e.target.value)}
-                  onChangeDueDate={(e) => {
-                    setNewDueDate(e.target.value);
-                    setIsDueDateTouched(true);
-                  }}
-                  onChangeStartTime={(e) => setNewStartTime(e.target.value)}
-                  onChangeEndTime={(e) => setNewEndTime(e.target.value)}
-                  onChangeCategory={(e) => setNewCategory(e.target.value)}
-                  selectedCategory={selectedCategory}
-                  calendarDate={calendarDate}
-                  formatDateISO={formatDateISO}
-                  isDueDateTouched={isDueDateTouched}
-                  setIsDueDateTouched={setIsDueDateTouched}
-                  isFormVisible={isFormVisible}
-                  setIsFormVisible={setIsFormVisible}
-                />
-              )}
+              
             </>
           )}
           {/* --- Если выбраны заметки --- */}

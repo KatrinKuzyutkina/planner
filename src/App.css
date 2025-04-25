@@ -71,8 +71,6 @@
   color: #aaa;
   text-decoration: line-through;
 }
-
-/* Удаляем любые глобальные правила для span внутри .task-item.completed */
 .App {
   font-family: Arial, sans-serif;
   padding: 20px;
@@ -83,9 +81,35 @@
 }
 @media (max-width: 900px) {
   .task-form, .notes-form {
-    margin-top: 60px !important;
+    margin-top: -470px !important;
   }
-
+  .productivity-chart {
+    margin-top: -490px !important;
+  }
+  .calendar-histogram-row {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: flex-start !important;
+    gap: 10px !important;
+    margin-top: 10px !important;
+  }
+  .calendar-container {
+    min-width: 490px !important;
+    max-width: 100% !important;
+    height: 270px !important;
+    margin-top: 16px !important;
+    padding-top: 0 !important;
+    box-sizing: border-box;
+  }
+  .histogram-container {
+    width: 170px !important;
+    max-width: 100% !important;
+    height: 340px !important;
+    margin-top: 16px !important;
+    padding-top: 0 !important;
+    box-sizing: border-box;
+    overflow-x: auto;
+  }
   .container {
     flex-direction: column;
   }
@@ -136,7 +160,6 @@
   .content {
     padding-left: 0 !important;
   }
-  /* Затемнение фона при открытом меню */
   body.sidebar-open::after {
     content: '';
     position: fixed;
@@ -146,13 +169,14 @@
     pointer-events: auto;
   }
 }
-
 .hamburger-menu {
   display: none;
   background: transparent;
   border: none;
   cursor: pointer;
   z-index: 2001;
+  margin-left: 6px;
+  margin-top: 6px;
 }
 .add-category-inline-btn {
   background: #fff;
