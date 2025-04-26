@@ -718,10 +718,15 @@ const NotesForm = ({ onAddNote, noteCategories, selectedNoteCategory, onNoteCate
 
   const addNote = async () => {
     if (noteText.trim() === '') return;
-    const category = selectedNoteCategory === 'all' ? selectedCategory : selectedNoteCategory;
-    await onAddNote(noteText, category);
+    let categoryToSave = selectedCategory;
+    // Если выбран фильтр по категории, используем его
+    if (selectedNoteCategory && selectedNoteCategory !== 'all') {
+      categoryToSave = selectedNoteCategory;
+    }
+    await onAddNote(noteText, categoryToSave || '');
     toggleForm();
   };
+
 
   const cancelNote = () => {
     toggleForm();
@@ -768,7 +773,7 @@ const NotesForm = ({ onAddNote, noteCategories, selectedNoteCategory, onNoteCate
             gap: '12px',
             padding: '16px',
             backgroundColor: '#fdfdfe',
-            border: '1px solid #d6d8db', // Черная граница вокруг формы
+            border: '1px solid #d6d8db',
             borderRadius: '10px',
             boxShadow: '0 2px 8px rgba(0, 0, 0, 0.05)',
             width: '100%',
@@ -781,21 +786,24 @@ const NotesForm = ({ onAddNote, noteCategories, selectedNoteCategory, onNoteCate
             placeholder="Введите текст заметки"
             style={{ ...pastelStyle, width: '98%', height: '100px', resize: 'none' }}
           />
-          {selectedNoteCategory === 'all' && (
-            <select
-              value={selectedCategory}
-              onChange={(e) => setSelectedCategory(e.target.value)}
-              style={{ ...pastelStyle, width: '30%' }}
-            >
-              <option value="">Выберите категорию</option>
-              {noteCategories.map((cat) => (
-                <option key={cat.name} value={cat.name}>
-                  {cat.name}
-                </option>
-              ))}
-            </select>
-          )}
-          {/* Кнопки теперь находятся под формой */}
+          {(selectedNoteCategory === null || selectedNoteCategory === 'all') ? (
+            noteCategories.length > 0 ? (
+              <select
+                value={selectedCategory}
+                onChange={(e) => setSelectedCategory(e.target.value)}
+                style={{ ...pastelStyle, width: '30%', zIndex: 1000, position: 'relative' }}
+              >
+                <option value="">Выберите категорию</option>
+                {noteCategories.map((cat) => (
+                  <option key={cat.name} value={cat.name}>
+                    {cat.name}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <div style={{ color: '#888', fontSize: '14px', margin: '8px 0' }}>Нет доступных категорий</div>
+            )
+          ) : null}
           <div
             style={{
               display: 'flex',
@@ -853,7 +861,6 @@ const NotesList = ({ notes, onEditNote, onDeleteNote, noteCategories, selectedNo
 
   return (
     <div className="notes-list">
-      {/* Меняем заголовок */}
       {selectedNoteCategory === 'all' ? (
         <h3>Все заметки</h3>
       ) : (
@@ -872,7 +879,6 @@ const NotesList = ({ notes, onEditNote, onDeleteNote, noteCategories, selectedNo
             marginBottom: '10px',
           }}
         >
-          {/* Если заметка находится в режиме редактирования */}
           {editingNoteId === note.id ? (
             <div>
               <textarea
@@ -900,7 +906,7 @@ const NotesList = ({ notes, onEditNote, onDeleteNote, noteCategories, selectedNo
                     cursor: 'pointer',
                     transition: 'background-color 0.3s',
                     marginRight: '100px',
-                    marginTop: '70px',
+                    marginTop: '80px',
                   }}
                 >
                   Сохранить
@@ -910,9 +916,8 @@ const NotesList = ({ notes, onEditNote, onDeleteNote, noteCategories, selectedNo
                   style={{
                     padding: '6px 12px',
                     borderRadius: '4px',
-                    
                     marginRight: '5px',
-                    marginTop: '70px',
+                    marginTop: '80px',
                     backgroundColor: '#e6d6ea',
                     color: '#5a2c63',
                     border: '1px solid #d1b8d9',

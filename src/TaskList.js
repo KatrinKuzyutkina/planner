@@ -209,49 +209,53 @@ const TaskList = ({
                       <span className={task.completed ? 'task-title completed' : 'task-title'}>{task.title}</span>
                     </div>
                     {/* Правый блок: дата, срок и кнопки */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', justifyContent: 'flex-end', minWidth: '180px', marginLeft: 'auto' }}>
-                      <span className={task.completed ? 'task-date completed' : 'task-date'}>Дата: {new Date(task.dueDate).toLocaleDateString('ru-RU')}</span>
-                      {(() => {
-                        const start = (task.startTime || '').slice(0, 5);
-                        const end = (task.endTime || '').slice(0, 5);
-                        const hasStart = start && start !== '00:00';
-                        const hasEnd = end && end !== '00:00';
-                        if (!hasStart && !hasEnd) return null;
-                        return (
-                          <span className={task.completed ? 'task-time completed' : 'task-time'}>
-                            {hasStart && <span>С: {start}</span>}
-                            {hasEnd && <span>До: {end}</span>}
-                          </span>
-                        );
-                      })()}
-                      <button
-                        onClick={() => openEditDialog(index, task)}
-                        style={{
-                          padding: '10px 20px',
-                          border: '1px solid #ced4da',
-                          borderRadius: '5px',
-                          backgroundColor: 'white',
-                          color: '#212529',
-                          cursor: 'pointer',
-                          fontSize: '14px',
-                        }}
-                      >
-                        Редактировать
-                      </button>
-                      <button
-                        onClick={() => onDeleteTask(task.id)}
-                        style={{
-                          padding: '10px 20px',
-                          border: '1px solid #d1b8d9',
-                          borderRadius: '5px',
-                          backgroundColor: '#e6d6ea',
-                          color: '#5a2c63',
-                          cursor: 'pointer',
-                          fontSize: '14px',
-                        }}
-                      >
-                        Удалить
-                      </button>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', width: '100%' }}>
+                      <span className={task.completed ? 'task-date completed' : 'task-date'} style={{ display: 'flex', alignItems: 'center', gap: '10px', whiteSpace: 'nowrap' }}>
+                        Дата: {new Date(task.dueDate).toLocaleDateString('ru-RU')}
+                        {(() => {
+                          const start = (task.startTime || '').slice(0, 5);
+                          const end = (task.endTime || '').slice(0, 5);
+                          const hasStart = start && start !== '00:00';
+                          const hasEnd = end && end !== '00:00';
+                          if (!hasStart && !hasEnd) return null;
+                          return (
+                            <>
+                              {hasStart && <span>С: {start}</span>}
+                              {hasEnd && <span>До: {end}</span>}
+                            </>
+                          );
+                        })()}
+                      </span>
+                      <div style={{ display: 'flex', gap: '10px', marginLeft: 'auto', flex: 1, justifyContent: 'flex-end' }}>
+                        <button
+                          onClick={() => openEditDialog(index, task)}
+                          style={{
+                            padding: '10px 20px',
+                            border: '1px solid #ced4da',
+                            borderRadius: '5px',
+                            backgroundColor: 'white',
+                            color: '#212529',
+                            cursor: 'pointer',
+                            fontSize: '14px',
+                          }}
+                        >
+                          Редактировать
+                        </button>
+                        <button
+                          onClick={() => onDeleteTask(task.id)}
+                          style={{
+                            padding: '10px 20px',
+                            border: '1px solid #d1b8d9',
+                            borderRadius: '5px',
+                            backgroundColor: '#e6d6ea',
+                            color: '#5a2c63',
+                            cursor: 'pointer',
+                            fontSize: '14px',
+                          }}
+                        >
+                          Удалить
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </div>
