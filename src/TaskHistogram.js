@@ -1,30 +1,31 @@
 import React from 'react';
 
 const TaskHistogram = ({ tasks, categories }) => {
-  const timeSlots = Array.from({ length: 17 }, (_, i) => 6 + i); 
+  const rowHeight = 30; 
+  const timeSlots = Array.from({ length: 17 }, (_, i) => 6 + i);
 
   const getTimeSlotStyle = (startHour, startMinute, endHour, endMinute) => {
-    const totalHeight = 340;
-    const hoursInDay = 13;
-    const heightPerHour = totalHeight / hoursInDay; 
+    const totalHeight = rowHeight * 16; 
+    const heightPerHour = rowHeight;
 
-    const startPixels = ((startHour - 5.5) * heightPerHour) + ((startMinute / 60) * heightPerHour);
-    const endPixels = ((endHour - 5.5) * heightPerHour) + ((endMinute / 60) * heightPerHour);
+    const startPixels = ((startHour - 6) + startMinute / 60) * heightPerHour;
+    const endPixels = ((endHour - 6) + endMinute / 60) * heightPerHour;
 
     return {
       position: 'absolute',
       top: `${startPixels}px`,
-      height: `${Math.max(endPixels - startPixels, 1)}px`,
-      width: '50px', 
+      height: `${Math.max(endPixels - startPixels + 7, 2)}px`, 
+      width: '50px',
       marginLeft: '50px',
     };
   };
 
+
   return (
-    <div className="histogram-container" style={{ position: 'relative', height: '340px' }}>
+    <div className="histogram-container" style={{ position: 'relative', height: '480px' }}>
       {/* Шкала времени */}
       {timeSlots.map((hour) => (
-        <div key={hour} style={{ height: '20px', borderBottom: '1px solid #ddd', padding: '2px' }}>
+        <div key={hour} style={{ height: `${rowHeight}px`, borderBottom: '1px solid #ddd', padding: '0' }}>
           {`${hour}:00`}
         </div>
       ))}
@@ -41,13 +42,16 @@ const TaskHistogram = ({ tasks, categories }) => {
               ...getTimeSlotStyle(startHour, startMinute, endHour, endMinute),
               backgroundColor: category?.color || '#ccc',
               color: 'white',
-              marginTop: '6px',
+
               padding: '10px',
               borderRadius: '4px',
               zIndex: 1,
             }}
           >
             {task.title}
+            <div style={{fontSize: '10px', marginTop: '2px'}}>
+              {task.startTime} - {task.endTime}
+            </div>
           </div>
         );
       })}
