@@ -85,16 +85,15 @@ const TaskList = ({
       <h3>{selectedCategory === 'all' ? 'Все задачи' : `Категория: ${selectedCategory}`}</h3>
       <ul className="task-list">
         {tasks.map((task, index) => {
-          const categoryColor = categories.find((cat) => cat.name === task.category)?.color;
-          const style = task.category && categoryColor
-            ? {
-                borderColor: categoryColor,
-                backgroundColor: lightenColor(categoryColor, 120),
-              }
-            : {
-                borderColor: '#ccc',
-                backgroundColor: '#fff',
-              };
+          const category = categories.find((cat) => cat.name === task.category);
+          const categoryColor = category ? category.color : '#ccc'; 
+          const lightenedColor = lightenColor(categoryColor, 120); 
+
+          const style = {
+            borderColor: categoryColor, 
+            backgroundColor: lightenedColor, 
+          };
+
           return (
             <li
               key={index}
@@ -189,7 +188,6 @@ const TaskList = ({
               ) : (
                 <div className='task-item-content'>
                   <div style={{ display: 'flex', flex: 1, minWidth: '0', alignItems: 'center' }}>
-                    {/* Левый блок: чекбокс и название */}
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1 }}>
                       <span className="custom-checkbox-wrapper">
                         <input
@@ -208,7 +206,6 @@ const TaskList = ({
                       </span>
                       <span className={task.completed ? 'task-title completed' : 'task-title'}>{task.title}</span>
                     </div>
-                    {/* Правый блок: дата, срок и кнопки */}
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px', width: '100%' }}>
                       <span className={task.completed ? 'task-date completed' : 'task-date'} style={{ display: 'flex', alignItems: 'center', gap: '10px', whiteSpace: 'nowrap' }}>
                         Дата: {new Date(task.dueDate).toLocaleDateString('ru-RU')}

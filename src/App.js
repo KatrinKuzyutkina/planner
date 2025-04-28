@@ -17,6 +17,11 @@ import {
 } from './api';
 
 function App() {
+  const getFilteredTasks = () => {
+    if (filterStatus === 'completed') return tasks.filter(t => t.completed);
+    if (filterStatus === 'incomplete') return tasks.filter(t => !t.completed);
+    return tasks;
+  };
   const handleCategoryClick = (cat) => {
     setSelectedCategory(cat);
     setSelectedNoteCategory(null);
@@ -89,7 +94,8 @@ function App() {
   };
 
   const [editIndex, setEditIndex] = useState(null); 
-  const [editData, setEditData] = useState({});   
+  const [editData, setEditData] = useState({});  
+  const [filterStatus, setFilterStatus] = useState('all'); 
 
   const openEditDialog = (index, task) => {
     setEditIndex(index);
@@ -239,10 +245,10 @@ function App() {
       alert('Ошибка при удалении заметки.');
     }
   };
-  const editNote = async (id, newText) => {
+  const editNote = async (id, newText, category) => {
     try {
-      await apiUpdateNote(id, { text: newText });
-      await fetchAllData();
+      await apiUpdateNote(id, { text: newText, category }); 
+      await fetchAllData(); 
     } catch (error) {
       alert('Ошибка при редактировании заметки.');
     }
@@ -250,7 +256,6 @@ function App() {
 
   const editTask = async (taskId, updatedTask) => {
     try {
-      // Преобразуем дату в правильный формат
       const formattedTask = {
         ...updatedTask,
         dueDate: formatDateISO(new Date(updatedTask.dueDate)),
@@ -298,25 +303,27 @@ function App() {
       ? tasks.filter((task) => task.dueDate === tomorrowFormatted)
       : tasks.filter((task) => task.category === selectedCategory && task.category);
 
-  const getTasksByDate = () => {
-    const tasksByDate = {};
-    const filteredTasksForCalendar =
-      selectedCategory === 'all'
-        ? tasks
-        : selectedCategory === 'today'
-        ? tasks.filter((task) => task.dueDate === todayFormatted)
-        : selectedCategory === 'tomorrow'
-        ? tasks.filter((task) => task.dueDate === tomorrowFormatted)
-        : tasks.filter((task) => task.category === selectedCategory);
-    filteredTasksForCalendar.forEach((task) => {
-      if (!tasksByDate[task.dueDate]) {
-        tasksByDate[task.dueDate] = [];
-      }
-      tasksByDate[task.dueDate].push(task);
-    });
-    return tasksByDate;
-  };
+    const getTasksByDate = () => {
+      const tasksByDate = {};
+      
+      tasks.forEach((task) => {
+        const formattedDueDate = formatDateToYMD(new Date(task.dueDate));
+        if (!tasksByDate[formattedDueDate]) {
+          tasksByDate[formattedDueDate] = [];
+        }
+        tasksByDate[formattedDueDate].push(task);
+      });
 
+      return tasksByDate;
+    };
+
+  function formatDateToYMD(date) {
+    if (!date) return '';
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
   const openEditCalendarDialog = (index, task) => {
     setEditCalendarTaskIndex(index);
     setEditCalendarTaskData({
@@ -338,7 +345,6 @@ function App() {
   return (
     <div className="App" style={{ backgroundColor: showBgPicker ? tempBgColor : appBackgroundColor }}>
       <div className="container">
-        {/* Кнопка-гамбургер для мобильных устройств */}
         <button
           className="hamburger-menu"
           onClick={toggleSidebar}
@@ -360,13 +366,12 @@ function App() {
           <span style={{ display: 'block', width: 30, height: 4, background: '#333', margin: '6px 0', borderRadius: 2 }}></span>
           <span style={{ display: 'block', width: 30, height: 4, background: '#333', margin: '6px 0', borderRadius: 2 }}></span>
         </button>
-        {/* Sidebar с адаптивным поведением */}
         <div className={`sidebar-responsive${isSidebarOpen ? ' open' : ''}`}>
           <Sidebar
             categories={categories}
             onCategoryClick={(cat) => {
               setSelectedCategory(cat);
-              setSelectedNoteCategory(null); // Показываем задачи
+              setSelectedNoteCategory(null); 
               setIsSidebarOpen(false);
             }}
             onAddCategory={addCategory}
@@ -374,7 +379,7 @@ function App() {
             noteCategories={noteCategories}
             onNoteCategoryClick={(cat) => {
               setSelectedNoteCategory(cat);
-              setSelectedCategory(null); // Показываем заметки
+              setSelectedCategory(null); 
               setIsSidebarOpen(false);
             }}
             onAddNoteCategory={addNoteCategory}
@@ -382,7 +387,6 @@ function App() {
           />
         </div>
         <div className="content">
-          {/* Кнопка и палитра для смены фона */}
           <button className="bg-color-picker" onClick={() => setShowBgPicker(!showBgPicker)}>
             Изменить фон
           </button>
@@ -406,7 +410,6 @@ function App() {
           {/* --- Если выбраны задачи --- */}
           {selectedNoteCategory === null && selectedCategory !== 'productivity' && (
             <>
-              {/* --- TaskForm теперь сразу после кнопки-гамбургера --- */}
               <TaskForm
                 newTask={newTask}
                 newDueDate={newDueDate}
@@ -431,7 +434,6 @@ function App() {
                 isFormVisible={isFormVisible}
                 setIsFormVisible={setIsFormVisible}
               />
-              {/* --- Далее календарь, гистограмма и списки --- */}
               <div style={{ display: 'flex', gap: '20px', marginTop: '20px', flexWrap: 'wrap' }} className="calendar-histogram-row">
                 <div className="calendar-container" style={{ flex: 1 }}>
                   <Calendar
@@ -466,7 +468,26 @@ function App() {
                 </div>
               </div>
               <div className="selected-date-tasks" style={{ marginTop: '20px' }}>
-                <h4>Задачи на {formatDateISO(calendarDate)}</h4>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
+                  <h4 style={{ margin: 0 }}>Задачи на {formatDateISO(calendarDate)}</h4>
+                  <select
+                    value={filterStatus}
+                    onChange={(e) => setFilterStatus(e.target.value)}
+                    style={{
+                      padding: '6px 10px',
+                      border: '1px solid #ccc',
+                      borderRadius: '6px',
+                      fontSize: '14px',
+                      backgroundColor: 'white',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    <option value="all">Все задачи</option>
+                    <option value="completed">Только выполненные</option>
+                    <option value="incomplete">Только невыполненные</option>
+                  </select>
+                </div>
+
                 {(() => {
                   const allTasksForDate = tasks.filter(task => formatDateISO(new Date(task.dueDate)) === formatDateISO(calendarDate));
                   const categoryTasksForDate = filteredTasks.filter(task => formatDateISO(new Date(task.dueDate)) === formatDateISO(calendarDate));
@@ -478,11 +499,16 @@ function App() {
                   }
                   return (
                     <TaskList
-                      tasks={categoryTasksForDate}
+                      tasks={
+                        getFilteredTasks()
+                          .filter((task) => formatDateToYMD(new Date(task.dueDate)) === formatDateToYMD(calendarDate)) 
+                          .filter((task) => selectedCategory === 'all' || task.category === selectedCategory) 
+                      }
                       categories={categories}
                       selectedCategory={selectedCategory}
-                      onEditTask={(taskId, updatedTask) => editTask(taskId, updatedTask)}
+                      onEditTask={editTask}
                       onDeleteTask={deleteTask}
+                      filterStatus={filterStatus}
                     />
                   );
                 })()}
@@ -491,7 +517,6 @@ function App() {
               
             </>
           )}
-          {/* --- Если выбраны заметки --- */}
           {selectedNoteCategory !== null && (
             <>
               <NotesForm
@@ -719,7 +744,6 @@ const NotesForm = ({ onAddNote, noteCategories, selectedNoteCategory, onNoteCate
   const addNote = async () => {
     if (noteText.trim() === '') return;
     let categoryToSave = selectedCategory;
-    // Если выбран фильтр по категории, используем его
     if (selectedNoteCategory && selectedNoteCategory !== 'all') {
       categoryToSave = selectedNoteCategory;
     }
@@ -855,7 +879,11 @@ const NotesList = ({ notes, onEditNote, onDeleteNote, noteCategories, selectedNo
 
   const saveEdit = async (id) => {
     if (editedText.trim() === '') return; 
-    await onEditNote(id, editedText); 
+  
+    const currentNote = notes.find((note) => note.id === id);
+    if (!currentNote) return;
+  
+    await onEditNote(id, editedText, currentNote.category); 
     setEditingNoteId(null); 
   };
 

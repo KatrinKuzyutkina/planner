@@ -20,7 +20,6 @@ const TaskHistogram = ({ tasks, categories }) => {
     };
   };
 
-
   return (
     <div className="histogram-container" style={{ position: 'relative', height: '480px' }}>
       {/* Шкала времени */}
@@ -42,16 +41,15 @@ const TaskHistogram = ({ tasks, categories }) => {
               ...getTimeSlotStyle(startHour, startMinute, endHour, endMinute),
               backgroundColor: category?.color || '#ccc',
               color: 'white',
-
               padding: '10px',
               borderRadius: '4px',
               zIndex: 1,
+              overflow: 'hidden',
+              whiteSpace: 'nowrap',
+              textOverflow: 'ellipsis', 
             }}
           >
             {task.title}
-            <div style={{fontSize: '10px', marginTop: '2px'}}>
-              {task.startTime} - {task.endTime}
-            </div>
           </div>
         );
       })}

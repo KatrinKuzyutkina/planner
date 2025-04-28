@@ -181,3 +181,6 @@
   text-decoration: line-through;
   color: gray;
 }
+.react-calendar__tile.neighboringMonth {
+  color: #aaa;
+}
