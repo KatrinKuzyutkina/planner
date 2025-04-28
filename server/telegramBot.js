@@ -42,12 +42,12 @@ bot.onText(/\/start/, async (msg) => {
 });
 
 // === 2. Напоминания о дедлайнах (за X минут до конца задачи) ===
-// Проверяем задачи каждые 5 минут
 const DEADLINE_MINUTES_BEFORE = 30; // За сколько минут до дедлайна напоминать
 cron.schedule('* * * * *', async () => {
   console.log('cron.schedule сработал!');
-  const now = new Date();
-  const soon = new Date(now.getTime() + DEADLINE_MINUTES_BEFORE * 60 * 1000);
+  const now = new Date(); // Текущее локальное время
+  const soon = new Date(now.getTime() + DEADLINE_MINUTES_BEFORE * 60 * 1000); // "Скоро" (текущее время + DEADLINE_MINUTES_BEFORE)
+
   try {
     // Получаем все невыполненные задачи, у которых есть end_time и due_date, и есть chat_id
     const [tasks] = await db.query(
@@ -56,23 +56,39 @@ cron.schedule('* * * * *', async () => {
        JOIN users u ON t.user_id = u.id
        WHERE t.completed = 0 AND t.due_date IS NOT NULL AND t.end_time IS NOT NULL AND u.chat_id IS NOT NULL`
     );
-    for (const task of tasks) {
-        // Берём только дату из due_date как строку (например, '2025-04-21')
-        const dateOnly = typeof task.due_date === 'string'
-          ? task.due_date.slice(0, 10)
-          : task.due_date.toISOString().slice(0, 10);
-        // Формируем дедлайн с end_time и смещением +03:00
-        const deadlineStr = `${dateOnly}T${task.end_time}+03:00`;
-        const deadline = new Date(deadlineStr);
 
-        console.log('Проверка задачи:', task, 'deadline:', deadline, 'now:', now, 'soon:', soon);
-        if (!isNaN(deadline) && deadline > now && deadline <= soon) {
-          console.log('Отправляем уведомление по задаче:', task.title);
-          bot.sendMessage(
-            task.chat_id,
-            `⏰ Напоминание! Задача "${task.title}" заканчивается в ${task.end_time} (${datePart})`
-          );
-        }
+    for (const task of tasks) {
+      // Берём только дату из due_date как строку (например, '2025-04-21')
+      const dateOnly = typeof task.due_date === 'string'
+        ? task.due_date.slice(0, 10)
+        : task.due_date.toISOString().slice(0, 10);
+
+      // Формируем дедлайн с end_time и смещением временного пояса
+      const deadlineStr = `${dateOnly}T${task.end_time}`;
+      const deadlineUTC = new Date(deadlineStr + 'Z'); // Добавляем 'Z' для UTC
+      const deadlineLocal = new Date(deadlineUTC.getTime() - (now.getTimezoneOffset() * 60 * 1000)); // Преобразуем в локальное время
+
+      // Проверяем, что задача относится к текущему дню
+      const todayStart = new Date(now);
+      todayStart.setHours(0, 0, 0, 0); // Начало текущего дня
+      const todayEnd = new Date(todayStart);
+      todayEnd.setDate(todayStart.getDate() + 1); // Конец текущего дня
+
+      console.log('Проверка задачи:', task, 'deadlineLocal:', deadlineLocal, 'now:', now, 'soon:', soon);
+
+      if (
+        !isNaN(deadlineLocal) && // Проверяем, что дата корректна
+        deadlineLocal >= todayStart && // Задача должна быть сегодня
+        deadlineLocal < todayEnd && // И не позже конца текущего дня
+        deadlineLocal > now && // Дедлайн должен быть в будущем
+        deadlineLocal <= soon // Но не позже "скоро" (DEADLINE_MINUTES_BEFORE)
+      ) {
+        console.log('Отправляем уведомление по задаче:', task.title);
+        bot.sendMessage(
+          task.chat_id,
+          `⏰ Напоминание! Задача "${task.title}" заканчивается в ${task.end_time}`
+        );
+      }
     }
   } catch (err) {
     console.error('Ошибка при отправке напоминаний о дедлайне:', err.message);
