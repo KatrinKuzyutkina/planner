@@ -26,20 +26,20 @@
   border-radius: 4px;
   background: #fff;
   font-size: 18px;
-  color: #8e44ad;
+  color: #d1b8d9;
   cursor: pointer;
   user-select: none;
   transition: border 0.2s;
   position: relative;
 }
 .custom-checkbox:checked + .custom-checkbox-label {
-  border-color: #8e44ad;
+  border-color: #d1b8d9;
   background: #f3e6fa;
 }
 .custom-checkbox-label::after {
   display: none;
   content: '\2714';
-  color: #8e44ad;
+  color: #a382ae;
   font-size: 17px;
   position: absolute;
   left: 3px;
@@ -58,13 +58,13 @@
   border-radius: 4px;
   background: #fff;
   font-size: 18px;
-  color: #8e44ad;
+  color: #d1b8d9;
   cursor: pointer;
   user-select: none;
   transition: border 0.2s;
 }
 .custom-checkbox:checked + .custom-checkbox-label {
-  border-color: #8e44ad;
+  border-color: #d1b8d9;
   background: #f3e6fa;
 }
 .task-title.completed, .task-date.completed, .task-time.completed {
