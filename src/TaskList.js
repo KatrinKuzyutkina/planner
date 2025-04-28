@@ -113,7 +113,7 @@ const TaskList = ({
                         border: '1px solid #ccc',
                         borderRadius: '4px',
                         flex: 1,
-                        minWidth: '150px',
+                        minWidth: '400px',
                       }}
                     />
                     <input
@@ -158,13 +158,14 @@ const TaskList = ({
                     <button
                       onClick={saveEdit}
                       style={{
-                        padding: '10px 20px',
+                        padding: '6px 12px',
                         border: '1px solid #ced4da',
                         borderRadius: '5px',
                         backgroundColor: 'white',
                         color: '#212529',
                         cursor: 'pointer',
                         fontSize: '14px',
+                        marginLeft: '240px'
                       }}
                     >
                       Сохранить
@@ -172,7 +173,7 @@ const TaskList = ({
                     <button
                       onClick={() => setEditIndex(null)}
                       style={{
-                        padding: '10px 20px',
+                        padding: '6px 12px',
                         border: '1px solid #d1b8d9',
                         borderRadius: '5px',
                         backgroundColor: '#e6d6ea',
@@ -186,76 +187,73 @@ const TaskList = ({
                   </div>
                 </div>
               ) : (
-                <div className='task-item-content'>
-                  <div style={{ display: 'flex', flex: 1, minWidth: '0', alignItems: 'center' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1 }}>
-                      <span className="custom-checkbox-wrapper">
-                        <input
-                          type="checkbox"
-                          checked={!!task.completed}
-                          onChange={() => {
-                            onEditTask(task.id, {
-                              ...task,
-                              completed: !task.completed,
-                            });
-                          }}
-                          className="custom-checkbox"
-                          id={`checkbox-${task.id}`}
-                        />
-                        <label htmlFor={`checkbox-${task.id}`} className="custom-checkbox-label"></label>
-                      </span>
-                      <span className={task.completed ? 'task-title completed' : 'task-title'}>{task.title}</span>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', width: '100%' }}>
-                      <span className={task.completed ? 'task-date completed' : 'task-date'} style={{ display: 'flex', alignItems: 'center', gap: '10px', whiteSpace: 'nowrap' }}>
-                        Дата: {new Date(task.dueDate).toLocaleDateString('ru-RU')}
-                        {(() => {
-                          const start = (task.startTime || '').slice(0, 5);
-                          const end = (task.endTime || '').slice(0, 5);
-                          const hasStart = start && start !== '00:00';
-                          const hasEnd = end && end !== '00:00';
-                          if (!hasStart && !hasEnd) return null;
-                          return (
-                            <>
-                              {hasStart && <span>С: {start}</span>}
-                              {hasEnd && <span>До: {end}</span>}
-                            </>
-                          );
-                        })()}
-                      </span>
-                      <div style={{ display: 'flex', gap: '10px', marginLeft: 'auto', flex: 1, justifyContent: 'flex-end' }}>
-                        <button
-                          onClick={() => openEditDialog(index, task)}
-                          style={{
-                            padding: '10px 20px',
-                            border: '1px solid #ced4da',
-                            borderRadius: '5px',
-                            backgroundColor: 'white',
-                            color: '#212529',
-                            cursor: 'pointer',
-                            fontSize: '14px',
-                          }}
-                        >
-                          Редактировать
-                        </button>
-                        <button
-                          onClick={() => onDeleteTask(task.id)}
-                          style={{
-                            padding: '10px 20px',
-                            border: '1px solid #d1b8d9',
-                            borderRadius: '5px',
-                            backgroundColor: '#e6d6ea',
-                            color: '#5a2c63',
-                            cursor: 'pointer',
-                            fontSize: '14px',
-                          }}
-                        >
-                          Удалить
-                        </button>
-                      </div>
-                    </div>
+                <div className="task-item-content" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', width: '100%' }}>
+                  {/* Левая часть: чекбокс и название */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
+                    <span className="custom-checkbox-wrapper">
+                      <input
+                        type="checkbox"
+                        checked={!!task.completed}
+                        onChange={() => {
+                          onEditTask(task.id, { ...task, completed: !task.completed });
+                        }}
+                        className="custom-checkbox"
+                        id={`checkbox-${task.id}`}
+                      />
+                      <label htmlFor={`checkbox-${task.id}`} className="custom-checkbox-label"></label>
+                    </span>
+                    <span className={task.completed ? 'task-title completed' : 'task-title'}>{task.title}</span>
+                  </div>
+
+                  {/* Правая часть: дата и кнопки */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginLeft: 'auto', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                    <span className={task.completed ? 'task-date completed' : 'task-date'} style={{ whiteSpace: 'nowrap' }}>
+                      Дата: {new Date(task.dueDate).toLocaleDateString('ru-RU')}
+                      {(() => {
+                        const start = (task.startTime || '').slice(0, 5);
+                        const end = (task.endTime || '').slice(0, 5);
+                        const hasStart = start && start !== '00:00';
+                        const hasEnd = end && end !== '00:00';
+                        if (!hasStart && !hasEnd) return null;
+                        return (
+                          <>
+                            {hasStart && <span> С: {start}</span>}
+                            {hasEnd && <span> До: {end}</span>}
+                          </>
+                        );
+                      })()}
+                    </span>
+                    <button
+                      onClick={() => openEditDialog(index, task)}
+                      style={{
+                        padding: '6px 12px',
+                        border: '1px solid #ced4da',
+                        borderRadius: '5px',
+                        backgroundColor: 'white',
+                        color: '#212529',
+                        cursor: 'pointer',
+                        fontSize: '14px',
+                      }}
+                    >
+                      Редактировать
+                    </button>
+                    <button
+                      onClick={() => onDeleteTask(task.id)}
+                      style={{
+                        padding: '6px 12px',
+                        border: '1px solid #d1b8d9',
+                        borderRadius: '5px',
+                        backgroundColor: '#e6d6ea',
+                        color: '#5a2c63',
+                        cursor: 'pointer',
+                        fontSize: '14px',
+                      }}
+                    >
+                      Удалить
+                    </button>
                   </div>
                 </div>
+
               )}
             </li>
           );

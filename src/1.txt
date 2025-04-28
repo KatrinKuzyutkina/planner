@@ -1,277 +1,3 @@
-Файл TaskList.js
-import React, { useState } from 'react';
-
-function formatDateToYMD(date) {
-  if (!date) return '';
-  if (date instanceof Date) {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  }
-  if (typeof date === 'string' && date.includes('T')) {
-    const d = new Date(date);
-    const year = d.getFullYear();
-    const month = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  }
-  return date;
-}
-
-const TaskList = ({
-  tasks,
-  categories,
-  selectedCategory,
-  onEditTask,
-  onDeleteTask,
-}) => {
-  const [editIndex, setEditIndex] = useState(null);
-  const [editData, setEditData] = useState({});
-
-  const lightenColor = (hex, amount) => {
-    hex = hex.replace('#', '');
-    let r = parseInt(hex.substring(0, 2), 16);
-    let g = parseInt(hex.substring(2, 4), 16);
-    let b = parseInt(hex.substring(4, 6), 16);
-    r = Math.min(255, r + amount);
-    g = Math.min(255, g + amount);
-    b = Math.min(255, b + amount);
-    const toHex = (value) => value.toString(16).padStart(2, '0');
-    return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
-  };
-
-  const openEditDialog = (index, task) => {
-    setEditIndex(index);
-    setEditData({
-      id: task.id,
-      title: task.title,
-      dueDate: task.dueDate,
-      startTime: task.startTime,
-      endTime: task.endTime,
-      category: task.category,
-      completed: task.completed,
-    });
-  };
-
-  const saveEdit = async () => {
-    if (!editData.title || !editData.dueDate) {
-      alert('Пожалуйста, укажите название задачи и её срок.');
-      return;
-    }
-    const today = new Date();
-    const selectedDateStart = new Date(`${editData.dueDate}T${editData.startTime || '00:00'}`);
-    const todayStartOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-    if (selectedDateStart < todayStartOfDay) {
-      alert('Нельзя указать задачу на прошедшую дату.');
-      return;
-    }
-    const selectedDateEnd = new Date(`${editData.dueDate}T${editData.endTime || '23:59'}`);
-    if (selectedDateStart > selectedDateEnd) {
-      alert('Время начала должно быть раньше времени окончания.');
-      return;
-    }
-    const updatedTask = { ...editData };
-    try {
-      await onEditTask(updatedTask.id, updatedTask);
-      setEditIndex(null);
-    } catch (error) {
-      console.error('Ошибка при редактировании задачи:', error);
-      alert('Не удалось сохранить изменения. Попробуйте еще раз.');
-    }
-  };
-
-  return (
-    <div>
-      <h3>{selectedCategory === 'all' ? 'Все задачи' : `Категория: ${selectedCategory}`}</h3>
-      <ul className="task-list">
-        {tasks.map((task, index) => {
-          const categoryColor = categories.find((cat) => cat.name === task.category)?.color;
-          const style = task.category && categoryColor
-            ? {
-                borderColor: categoryColor,
-                backgroundColor: lightenColor(categoryColor, 120),
-              }
-            : {
-                borderColor: '#ccc',
-                backgroundColor: '#fff',
-              };
-          return (
-            <li
-              key={index}
-              className={`task-item ${task.completed ? 'completed' : ''}`}
-              style={style}
-            >
-              {editIndex === index ? (
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                  <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', flex: 1, minWidth: '0' }}>
-                    <input
-                      type="text"
-                      value={editData.title || ''}
-                      onChange={(e) => setEditData({ ...editData, title: e.target.value })}
-                      placeholder="Название задачи"
-                      style={{
-                        padding: '8px',
-                        border: '1px solid #ccc',
-                        borderRadius: '4px',
-                        flex: 1,
-                        minWidth: '150px',
-                      }}
-                    />
-                    <input
-                      type="date"
-                      value={
-                        editData.dueDate
-                          ? new Date(editData.dueDate).toLocaleDateString('sv-SE')
-                          : ''
-                      }
-                      onChange={(e) => setEditData({ ...editData, dueDate: e.target.value })}
-                      style={{
-                        padding: '8px',
-                        border: '1px solid #ccc',
-                        borderRadius: '4px',
-                        width: '120px',
-                      }}
-                    />
-                    <input
-                      type="time"
-                      value={editData.startTime || ''}
-                      onChange={(e) => setEditData({ ...editData, startTime: e.target.value })}
-                      style={{
-                        padding: '8px',
-                        border: '1px solid #ccc',
-                        borderRadius: '4px',
-                        width: '80px',
-                      }}
-                    />
-                    <input
-                      type="time"
-                      value={editData.endTime || ''}
-                      onChange={(e) => setEditData({ ...editData, endTime: e.target.value })}
-                      style={{
-                        padding: '8px',
-                        border: '1px solid #ccc',
-                        borderRadius: '4px',
-                        width: '80px',
-                      }}
-                    />
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '10px', minWidth: '180px', marginLeft: 'auto' }}>
-                    <button
-                      onClick={saveEdit}
-                      style={{
-                        padding: '10px 20px',
-                        border: '1px solid #ced4da',
-                        borderRadius: '5px',
-                        backgroundColor: 'white',
-                        color: '#212529',
-                        cursor: 'pointer',
-                        fontSize: '14px',
-                      }}
-                    >
-                      Сохранить
-                    </button>
-                    <button
-                      onClick={() => setEditIndex(null)}
-                      style={{
-                        padding: '10px 20px',
-                        border: '1px solid #d1b8d9',
-                        borderRadius: '5px',
-                        backgroundColor: '#e6d6ea',
-                        color: '#5a2c63',
-                        cursor: 'pointer',
-                        fontSize: '14px',
-                      }}
-                    >
-                      Отменить
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div className='task-item-content'>
-                  <div style={{ display: 'flex', flex: 1, minWidth: '0', alignItems: 'center' }}>
-                    {/* Левый блок: чекбокс и название */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1 }}>
-                      <span className="custom-checkbox-wrapper">
-                        <input
-                          type="checkbox"
-                          checked={!!task.completed}
-                          onChange={() => {
-                            onEditTask(task.id, {
-                              ...task,
-                              completed: !task.completed,
-                            });
-                          }}
-                          className="custom-checkbox"
-                          id={`checkbox-${task.id}`}
-                        />
-                        <label htmlFor={`checkbox-${task.id}`} className="custom-checkbox-label"></label>
-                      </span>
-                      <span className={task.completed ? 'task-title completed' : 'task-title'}>{task.title}</span>
-                    </div>
-                    {/* Правый блок: дата, срок и кнопки */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', width: '100%' }}>
-                      <span className={task.completed ? 'task-date completed' : 'task-date'} style={{ display: 'flex', alignItems: 'center', gap: '10px', whiteSpace: 'nowrap' }}>
-                        Дата: {new Date(task.dueDate).toLocaleDateString('ru-RU')}
-                        {(() => {
-                          const start = (task.startTime || '').slice(0, 5);
-                          const end = (task.endTime || '').slice(0, 5);
-                          const hasStart = start && start !== '00:00';
-                          const hasEnd = end && end !== '00:00';
-                          if (!hasStart && !hasEnd) return null;
-                          return (
-                            <>
-                              {hasStart && <span>С: {start}</span>}
-                              {hasEnd && <span>До: {end}</span>}
-                            </>
-                          );
-                        })()}
-                      </span>
-                      <div style={{ display: 'flex', gap: '10px', marginLeft: 'auto', flex: 1, justifyContent: 'flex-end' }}>
-                        <button
-                          onClick={() => openEditDialog(index, task)}
-                          style={{
-                            padding: '10px 20px',
-                            border: '1px solid #ced4da',
-                            borderRadius: '5px',
-                            backgroundColor: 'white',
-                            color: '#212529',
-                            cursor: 'pointer',
-                            fontSize: '14px',
-                          }}
-                        >
-                          Редактировать
-                        </button>
-                        <button
-                          onClick={() => onDeleteTask(task.id)}
-                          style={{
-                            padding: '10px 20px',
-                            border: '1px solid #d1b8d9',
-                            borderRadius: '5px',
-                            backgroundColor: '#e6d6ea',
-                            color: '#5a2c63',
-                            cursor: 'pointer',
-                            fontSize: '14px',
-                          }}
-                        >
-                          Удалить
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
-};
-
-export default TaskList;
-
-Файл App.js
 import React, { useState, useEffect } from 'react';
 import './App.css';
 import './calendar-overrides.css';
@@ -281,7 +7,6 @@ import Calendar from 'react-calendar';
 import { SketchPicker } from 'react-color';
 import TaskHistogram from './TaskHistogram';
 import ProductivityChartSection from './ProductivityChartSection';
-
 
 import {
   getTasks, addTask as apiAddTask, updateTask as apiUpdateTask, deleteTask as apiDeleteTask,
@@ -520,10 +245,10 @@ function App() {
       alert('Ошибка при удалении заметки.');
     }
   };
-  const editNote = async (id, newText) => {
+  const editNote = async (id, newText, category) => {
     try {
-      await apiUpdateNote(id, { text: newText });
-      await fetchAllData();
+      await apiUpdateNote(id, { text: newText, category }); 
+      await fetchAllData(); 
     } catch (error) {
       alert('Ошибка при редактировании заметки.');
     }
@@ -531,7 +256,6 @@ function App() {
 
   const editTask = async (taskId, updatedTask) => {
     try {
-      // Преобразуем дату в правильный формат
       const formattedTask = {
         ...updatedTask,
         dueDate: formatDateISO(new Date(updatedTask.dueDate)),
@@ -582,7 +306,6 @@ function App() {
     const getTasksByDate = () => {
       const tasksByDate = {};
       
-      // Фильтруем задачи по дате
       tasks.forEach((task) => {
         const formattedDueDate = formatDateToYMD(new Date(task.dueDate));
         if (!tasksByDate[formattedDueDate]) {
@@ -622,7 +345,6 @@ function App() {
   return (
     <div className="App" style={{ backgroundColor: showBgPicker ? tempBgColor : appBackgroundColor }}>
       <div className="container">
-        {/* Кнопка-гамбургер для мобильных устройств */}
         <button
           className="hamburger-menu"
           onClick={toggleSidebar}
@@ -644,13 +366,12 @@ function App() {
           <span style={{ display: 'block', width: 30, height: 4, background: '#333', margin: '6px 0', borderRadius: 2 }}></span>
           <span style={{ display: 'block', width: 30, height: 4, background: '#333', margin: '6px 0', borderRadius: 2 }}></span>
         </button>
-        {/* Sidebar с адаптивным поведением */}
         <div className={`sidebar-responsive${isSidebarOpen ? ' open' : ''}`}>
           <Sidebar
             categories={categories}
             onCategoryClick={(cat) => {
               setSelectedCategory(cat);
-              setSelectedNoteCategory(null); // Показываем задачи
+              setSelectedNoteCategory(null); 
               setIsSidebarOpen(false);
             }}
             onAddCategory={addCategory}
@@ -658,7 +379,7 @@ function App() {
             noteCategories={noteCategories}
             onNoteCategoryClick={(cat) => {
               setSelectedNoteCategory(cat);
-              setSelectedCategory(null); // Показываем заметки
+              setSelectedCategory(null); 
               setIsSidebarOpen(false);
             }}
             onAddNoteCategory={addNoteCategory}
@@ -666,7 +387,6 @@ function App() {
           />
         </div>
         <div className="content">
-          {/* Кнопка и палитра для смены фона */}
           <button className="bg-color-picker" onClick={() => setShowBgPicker(!showBgPicker)}>
             Изменить фон
           </button>
@@ -690,7 +410,6 @@ function App() {
           {/* --- Если выбраны задачи --- */}
           {selectedNoteCategory === null && selectedCategory !== 'productivity' && (
             <>
-              {/* --- TaskForm теперь сразу после кнопки-гамбургера --- */}
               <TaskForm
                 newTask={newTask}
                 newDueDate={newDueDate}
@@ -715,7 +434,6 @@ function App() {
                 isFormVisible={isFormVisible}
                 setIsFormVisible={setIsFormVisible}
               />
-              {/* --- Далее календарь, гистограмма и списки --- */}
               <div style={{ display: 'flex', gap: '20px', marginTop: '20px', flexWrap: 'wrap' }} className="calendar-histogram-row">
                 <div className="calendar-container" style={{ flex: 1 }}>
                   <Calendar
@@ -782,9 +500,9 @@ function App() {
                   return (
                     <TaskList
                       tasks={
-                        getFilteredTasks() // Применяем фильтр по статусу
-                          .filter((task) => formatDateToYMD(new Date(task.dueDate)) === formatDateToYMD(calendarDate)) // Фильтруем по дате
-                          .filter((task) => selectedCategory === 'all' || task.category === selectedCategory) // Фильтруем по категории
+                        getFilteredTasks()
+                          .filter((task) => formatDateToYMD(new Date(task.dueDate)) === formatDateToYMD(calendarDate)) 
+                          .filter((task) => selectedCategory === 'all' || task.category === selectedCategory) 
                       }
                       categories={categories}
                       selectedCategory={selectedCategory}
@@ -799,7 +517,6 @@ function App() {
               
             </>
           )}
-          {/* --- Если выбраны заметки --- */}
           {selectedNoteCategory !== null && (
             <>
               <NotesForm
@@ -1027,7 +744,6 @@ const NotesForm = ({ onAddNote, noteCategories, selectedNoteCategory, onNoteCate
   const addNote = async () => {
     if (noteText.trim() === '') return;
     let categoryToSave = selectedCategory;
-    // Если выбран фильтр по категории, используем его
     if (selectedNoteCategory && selectedNoteCategory !== 'all') {
       categoryToSave = selectedNoteCategory;
     }
@@ -1163,7 +879,11 @@ const NotesList = ({ notes, onEditNote, onDeleteNote, noteCategories, selectedNo
 
   const saveEdit = async (id) => {
     if (editedText.trim() === '') return; 
-    await onEditNote(id, editedText); 
+  
+    const currentNote = notes.find((note) => note.id === id);
+    if (!currentNote) return;
+  
+    await onEditNote(id, editedText, currentNote.category); 
     setEditingNoteId(null); 
   };
 
