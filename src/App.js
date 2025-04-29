@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import './App.css';
-import './calendar-overrides.css';
+import './style/App.css';
+import './style/calendar-overrides.css';
 import Sidebar from './Sidebar';
 import TaskList from './TaskList';
 import Calendar from 'react-calendar';
 import { SketchPicker } from 'react-color';
 import TaskHistogram from './TaskHistogram';
 import ProductivityChartSection from './ProductivityChartSection';
+import './style/Notes.css';
 
 import {
   getTasks, addTask as apiAddTask, updateTask as apiUpdateTask, deleteTask as apiDeleteTask,

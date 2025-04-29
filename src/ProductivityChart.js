@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { SketchPicker } from 'react-color';
-import './ProductivityChart.css';
+import './style/ProductivityChart.css';
 import { getSettings, updateSettings } from './api';
 
 function getWeekDates(offset = 0) {

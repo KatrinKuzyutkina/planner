@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { SketchPicker } from 'react-color';
-import './Sidebar.css';
+import './style/Sidebar.css';
 
 const Sidebar = ({
   categories,
