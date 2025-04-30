@@ -9,12 +9,15 @@ const TaskHistogram = ({ tasks, categories }) => {
     const heightPerHour = rowHeight;
 
     const startPixels = ((startHour - 6) + startMinute / 60) * heightPerHour;
-    const endPixels = ((endHour - 6) + endMinute / 60) * heightPerHour;
+    let endPixels = ((endHour - 6) + endMinute / 60) * heightPerHour;
+    if (endMinute === 0) {
+      endPixels += heightPerHour;
+    }
 
     return {
       position: 'absolute',
       top: `${startPixels}px`,
-      height: `${Math.max(endPixels - startPixels + 7, 2)}px`, 
+      height: `${Math.max(endPixels - startPixels, 2)}px`, 
       width: '50px',
       marginLeft: '50px',
     };
@@ -47,6 +50,8 @@ const TaskHistogram = ({ tasks, categories }) => {
               overflow: 'hidden',
               whiteSpace: 'nowrap',
               textOverflow: 'ellipsis', 
+              border: `2px solid ${category?.color || '#888'}`,
+              boxSizing: 'border-box',
             }}
           >
             {task.title}

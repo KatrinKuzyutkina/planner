@@ -39,6 +39,8 @@
   transition: height 0.3s;
   display: flex;
   align-items: flex-end;
+  border: 2px solid #888;
+  box-sizing: border-box;
 }
 .bar-label {
   text-align: center;

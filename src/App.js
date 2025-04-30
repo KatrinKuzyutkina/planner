@@ -158,7 +158,9 @@ function App() {
     }
     try {
       let categoryForTask = '';
-      if (newCategory !== '') {
+      if (selectedCategory === 'no-category') {
+        categoryForTask = '';
+      } else if (newCategory !== '') {
         categoryForTask = newCategory;
       } else if (selectedCategory !== 'all') {
         categoryForTask = selectedCategory;
@@ -298,6 +300,8 @@ function App() {
   const filteredTasks =
     selectedCategory === 'all'
       ? tasks
+      : selectedCategory === 'no-category'
+      ? tasks.filter((task) => !task.category)
       : selectedCategory === 'today'
       ? tasks.filter((task) => task.dueDate === todayFormatted)
       : selectedCategory === 'tomorrow'
@@ -502,8 +506,14 @@ function App() {
                     <TaskList
                       tasks={
                         getFilteredTasks()
-                          .filter((task) => formatDateToYMD(new Date(task.dueDate)) === formatDateToYMD(calendarDate)) 
-                          .filter((task) => selectedCategory === 'all' || task.category === selectedCategory) 
+                          .filter((task) => formatDateToYMD(new Date(task.dueDate)) === formatDateToYMD(calendarDate))
+                          .filter((task) =>
+                            selectedCategory === 'all'
+                              ? true
+                              : selectedCategory === 'no-category'
+                              ? !task.category
+                              : task.category === selectedCategory
+                          )
                       }
                       categories={categories}
                       selectedCategory={selectedCategory}
@@ -528,8 +538,10 @@ function App() {
               />
               <NotesList
                 notes={selectedNoteCategory === 'all'
-                  ? notes.filter(note => !note.category)
-                  : notes.filter(note => note.category === selectedNoteCategory)}
+                  ? notes
+                  : selectedNoteCategory === 'no-category'
+                    ? notes.filter(note => !note.category)
+                    : notes.filter(note => note.category === selectedNoteCategory)}
                 onEditNote={editNote}
                 onDeleteNote={deleteNote}
                 noteCategories={noteCategories}
@@ -581,7 +593,7 @@ const TaskForm = ({
     if (e) e.preventDefault();
     const result = await onAddTask();
     if (result === 'empty') {
-      setDateError('Пожалуйста, укажите название задачи и её срок.');
+      setDateError('Пожалуйста, укажите название задачи и её дату.');
       return;
     }
     if (result === 'past_date') {
@@ -745,7 +757,9 @@ const NotesForm = ({ onAddNote, noteCategories, selectedNoteCategory, onNoteCate
   const addNote = async () => {
     if (noteText.trim() === '') return;
     let categoryToSave = selectedCategory;
-    if (selectedNoteCategory && selectedNoteCategory !== 'all') {
+    if (selectedNoteCategory === 'no-category') {
+      categoryToSave = '';
+    } else if (selectedNoteCategory && selectedNoteCategory !== 'all') {
       categoryToSave = selectedNoteCategory;
     }
     await onAddNote(noteText, categoryToSave || '');

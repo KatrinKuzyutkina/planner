@@ -80,6 +80,10 @@ const Sidebar = ({
             title="Добавить категорию задач"
           >+</button>
         </li>
+        <li className="sidebar-main-item" style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+          <span style={{ color: '#bbb', fontSize: '18px', marginRight: '4px' }}>●</span>
+          <span onClick={() => onCategoryClick('no-category')} style={{ cursor: 'pointer' }}>Задачи без категории</span>
+        </li>
         {categories.map((category) => (
           <li
             key={category.id || category.name}
@@ -183,6 +187,10 @@ const Sidebar = ({
             }}
             title="Добавить категорию заметок"
           >+</button>
+        </li>
+        <li className="sidebar-main-item" style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+          <span style={{ color: '#bbb', fontSize: '18px', marginRight: '4px' }}>●</span>
+          <span onClick={() => onNoteCategoryClick('no-category')} style={{ cursor: 'pointer' }}>Заметки без категории</span>
         </li>
         {noteCategories.map((category) => (
           <li

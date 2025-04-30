@@ -84,15 +84,32 @@ const TaskList = ({
     <div>
       <h3>{selectedCategory === 'all' ? 'Все задачи' : `Категория: ${selectedCategory}`}</h3>
       <ul className="task-list">
-        {tasks.map((task, index) => {
+        {[...tasks]
+          .sort((a, b) => {
+            const aHasDue = !!a.dueDate;
+            const bHasDue = !!b.dueDate;
+            if (aHasDue && !bHasDue) return -1;
+            if (!aHasDue && bHasDue) return 1;
+            if (!aHasDue && !bHasDue) return 0;
+            // оба с dueDate, сортируем по dueDate и startTime
+            const dateA = new Date(a.dueDate + (a.startTime ? 'T' + a.startTime : 'T00:00'));
+            const dateB = new Date(b.dueDate + (b.startTime ? 'T' + b.startTime : 'T00:00'));
+            return dateA - dateB;
+          })
+          .map((task, index) => {
           const category = categories.find((cat) => cat.name === task.category);
           const categoryColor = category ? category.color : '#ccc'; 
           const lightenedColor = lightenColor(categoryColor, 120); 
 
-          const style = {
-            borderColor: categoryColor, 
-            backgroundColor: lightenedColor, 
-          };
+          const style = task.category
+            ? {
+                borderColor: categoryColor,
+                backgroundColor: lightenedColor,
+              }
+            : {
+                borderColor: '#ccc',
+                backgroundColor: '#fff',
+              };
 
           return (
             <li
