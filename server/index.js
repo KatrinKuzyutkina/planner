@@ -12,6 +12,7 @@ const db = mysql.createConnection({
   user: 'root',
   password: 'zie8Ri3u', 
   database: 'task_planner',
+  dateStrings: true,
 });
 
 // Проверка подключения к базе данных
@@ -110,7 +111,7 @@ app.put('/tasks/:id', (req, res) => {
 
   console.log(`Обновление задачи с ID ${id}:`, { title, dueDate, startTime, endTime, category, completed });
 
-  const query = 'UPDATE tasks SET title = ?, due_date = ?, start_time = ?, end_time = ?, category = ?, completed = ? WHERE id = ?';
+  const query = 'UPDATE tasks SET title = ?, due_date = ?, start_time = ?, end_time = ?, category = ?, completed = ?, notified = 0 WHERE id = ?';
 
   db.query(query, [title, dueDate, startTime, endTime, category, completed, id], (err, result) => {
     if (err) {

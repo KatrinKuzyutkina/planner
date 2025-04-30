@@ -15,8 +15,10 @@ const db = mysql.createPool({
   password: 'zie8Ri3u',
   waitForConnections: true,
   connectionLimit: 10,
-  queueLimit: 0
+  queueLimit: 0,
+  dateStrings: true 
 });
+
 
 console.log('Перед запуском cron.schedule');
 // === 1. Сохраняем chat_id пользователя при /start ===
@@ -42,58 +44,63 @@ bot.onText(/\/start/, async (msg) => {
 });
 
 // === 2. Напоминания о дедлайнах (за X минут до конца задачи) ===
-const DEADLINE_MINUTES_BEFORE = 30; // За сколько минут до дедлайна напоминать
+// === 2. Напоминания о дедлайнах (за X минут до конца задачи) ===
+const DEADLINE_MINUTES_BEFORE = 30;
+
 cron.schedule('* * * * *', async () => {
   console.log('cron.schedule сработал!');
-  const now = new Date(); // Текущее локальное время
-  const soon = new Date(now.getTime() + DEADLINE_MINUTES_BEFORE * 60 * 1000); // "Скоро" (текущее время + DEADLINE_MINUTES_BEFORE)
+  const now = new Date();
+  const soon = new Date(now.getTime() + DEADLINE_MINUTES_BEFORE * 60 * 1000);
 
   try {
-    // Получаем все невыполненные задачи, у которых есть end_time и due_date, и есть chat_id
-    const [tasks] = await db.query(
-      `SELECT t.id, t.title, t.due_date, t.end_time, u.chat_id
-       FROM tasks t
-       JOIN users u ON t.user_id = u.id
-       WHERE t.completed = 0 AND t.due_date IS NOT NULL AND t.end_time IS NOT NULL AND u.chat_id IS NOT NULL`
-    );
+    // Получаем задачи, для которых ещё не было отправлено уведомление
+    const [tasks] = await db.query(`
+      SELECT t.id, t.title, t.due_date, t.end_time, u.chat_id
+      FROM tasks t
+      JOIN users u ON t.user_id = u.id
+      WHERE t.completed = 0 
+        AND t.due_date IS NOT NULL 
+        AND t.end_time IS NOT NULL 
+        AND u.chat_id IS NOT NULL
+        AND t.notified = 0
+    `);
 
     for (const task of tasks) {
-      // Берём только дату из due_date как строку (например, '2025-04-21')
-      const dateOnly = typeof task.due_date === 'string'
-        ? task.due_date.slice(0, 10)
-        : task.due_date.toISOString().slice(0, 10);
+      const deadlineLocal = new Date(`${task.due_date}T${task.end_time}`);
 
-      // Формируем дедлайн с end_time и смещением временного пояса
-      const deadlineStr = `${dateOnly}T${task.end_time}`;
-      const deadlineUTC = new Date(deadlineStr + 'Z'); // Добавляем 'Z' для UTC
-      const deadlineLocal = new Date(deadlineUTC.getTime() - (now.getTimezoneOffset() * 60 * 1000)); // Преобразуем в локальное время
-
-      // Проверяем, что задача относится к текущему дню
+      // Проверяем, что задача сегодня и её дедлайн в пределах [now, soon]
       const todayStart = new Date(now);
-      todayStart.setHours(0, 0, 0, 0); // Начало текущего дня
+      todayStart.setHours(0, 0, 0, 0);
+
       const todayEnd = new Date(todayStart);
-      todayEnd.setDate(todayStart.getDate() + 1); // Конец текущего дня
+      todayEnd.setDate(todayStart.getDate() + 1);
 
       console.log('Проверка задачи:', task, 'deadlineLocal:', deadlineLocal, 'now:', now, 'soon:', soon);
 
       if (
-        !isNaN(deadlineLocal) && // Проверяем, что дата корректна
-        deadlineLocal >= todayStart && // Задача должна быть сегодня
-        deadlineLocal < todayEnd && // И не позже конца текущего дня
-        deadlineLocal > now && // Дедлайн должен быть в будущем
-        deadlineLocal <= soon // Но не позже "скоро" (DEADLINE_MINUTES_BEFORE)
+        !isNaN(deadlineLocal) &&
+        deadlineLocal >= todayStart &&
+        deadlineLocal < todayEnd &&
+        deadlineLocal > now &&
+        deadlineLocal <= soon
       ) {
         console.log('Отправляем уведомление по задаче:', task.title);
+        const timeFormatted = task.end_time.toString().split(':').slice(0, 2).join(':');
         bot.sendMessage(
           task.chat_id,
-          `⏰ Напоминание! Задача "${task.title}" заканчивается в ${task.end_time}`
+          `⏰ Напоминание! Задача "${task.title}" заканчивается в ${timeFormatted}`
         );
+
+
+        // Помечаем задачу как уведомлённую
+        await db.query('UPDATE tasks SET notified = 1 WHERE id = ?', [task.id]);
       }
     }
   } catch (err) {
     console.error('Ошибка при отправке напоминаний о дедлайне:', err.message);
   }
 });
+
 
 // === 3. Напоминания о бездействии (раз в день) ===
 cron.schedule('0 10 * * *', async () => {

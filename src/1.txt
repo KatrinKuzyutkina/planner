@@ -1,12 +1,14 @@
+У меня есть файл App.js
 import React, { useState, useEffect } from 'react';
-import './App.css';
-import './calendar-overrides.css';
+import './style/App.css';
+import './style/calendar-overrides.css';
 import Sidebar from './Sidebar';
 import TaskList from './TaskList';
 import Calendar from 'react-calendar';
 import { SketchPicker } from 'react-color';
 import TaskHistogram from './TaskHistogram';
 import ProductivityChartSection from './ProductivityChartSection';
+import './style/Notes.css';
 
 import {
   getTasks, addTask as apiAddTask, updateTask as apiUpdateTask, deleteTask as apiDeleteTask,
@@ -157,7 +159,9 @@ function App() {
     }
     try {
       let categoryForTask = '';
-      if (newCategory !== '') {
+      if (selectedCategory === 'no-category') {
+        categoryForTask = '';
+      } else if (newCategory !== '') {
         categoryForTask = newCategory;
       } else if (selectedCategory !== 'all') {
         categoryForTask = selectedCategory;
@@ -297,6 +301,8 @@ function App() {
   const filteredTasks =
     selectedCategory === 'all'
       ? tasks
+      : selectedCategory === 'no-category'
+      ? tasks.filter((task) => !task.category)
       : selectedCategory === 'today'
       ? tasks.filter((task) => task.dueDate === todayFormatted)
       : selectedCategory === 'tomorrow'
@@ -501,8 +507,14 @@ function App() {
                     <TaskList
                       tasks={
                         getFilteredTasks()
-                          .filter((task) => formatDateToYMD(new Date(task.dueDate)) === formatDateToYMD(calendarDate)) 
-                          .filter((task) => selectedCategory === 'all' || task.category === selectedCategory) 
+                          .filter((task) => formatDateToYMD(new Date(task.dueDate)) === formatDateToYMD(calendarDate))
+                          .filter((task) =>
+                            selectedCategory === 'all'
+                              ? true
+                              : selectedCategory === 'no-category'
+                              ? !task.category
+                              : task.category === selectedCategory
+                          )
                       }
                       categories={categories}
                       selectedCategory={selectedCategory}
@@ -527,8 +539,10 @@ function App() {
               />
               <NotesList
                 notes={selectedNoteCategory === 'all'
-                  ? notes.filter(note => !note.category)
-                  : notes.filter(note => note.category === selectedNoteCategory)}
+                  ? notes
+                  : selectedNoteCategory === 'no-category'
+                    ? notes.filter(note => !note.category)
+                    : notes.filter(note => note.category === selectedNoteCategory)}
                 onEditNote={editNote}
                 onDeleteNote={deleteNote}
                 noteCategories={noteCategories}
@@ -580,7 +594,7 @@ const TaskForm = ({
     if (e) e.preventDefault();
     const result = await onAddTask();
     if (result === 'empty') {
-      setDateError('Пожалуйста, укажите название задачи и её срок.');
+      setDateError('Пожалуйста, укажите название задачи и её дату.');
       return;
     }
     if (result === 'past_date') {
@@ -744,7 +758,9 @@ const NotesForm = ({ onAddNote, noteCategories, selectedNoteCategory, onNoteCate
   const addNote = async () => {
     if (noteText.trim() === '') return;
     let categoryToSave = selectedCategory;
-    if (selectedNoteCategory && selectedNoteCategory !== 'all') {
+    if (selectedNoteCategory === 'no-category') {
+      categoryToSave = '';
+    } else if (selectedNoteCategory && selectedNoteCategory !== 'all') {
       categoryToSave = selectedNoteCategory;
     }
     await onAddNote(noteText, categoryToSave || '');
@@ -1010,3 +1026,594 @@ const getNoteCategoryColor = (categoryName, categories) => {
 };
 
 export default App;
+
+Есть файл TaskList.js
+import React, { useState } from 'react';
+
+function formatDateToYMD(date) {
+  if (!date) return '';
+  if (date instanceof Date) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+  if (typeof date === 'string' && date.includes('T')) {
+    const d = new Date(date);
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+  return date;
+}
+
+const TaskList = ({
+  tasks,
+  categories,
+  selectedCategory,
+  onEditTask,
+  onDeleteTask,
+}) => {
+  const [editIndex, setEditIndex] = useState(null);
+  const [editData, setEditData] = useState({});
+
+  const lightenColor = (hex, amount) => {
+    hex = hex.replace('#', '');
+    let r = parseInt(hex.substring(0, 2), 16);
+    let g = parseInt(hex.substring(2, 4), 16);
+    let b = parseInt(hex.substring(4, 6), 16);
+    r = Math.min(255, r + amount);
+    g = Math.min(255, g + amount);
+    b = Math.min(255, b + amount);
+    const toHex = (value) => value.toString(16).padStart(2, '0');
+    return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+  };
+
+  const openEditDialog = (index, task) => {
+    setEditIndex(index);
+    setEditData({
+      id: task.id,
+      title: task.title,
+      dueDate: task.dueDate,
+      startTime: task.startTime,
+      endTime: task.endTime,
+      category: task.category,
+      completed: task.completed,
+    });
+  };
+
+  const saveEdit = async () => {
+    if (!editData.title || !editData.dueDate) {
+      alert('Пожалуйста, укажите название задачи и её срок.');
+      return;
+    }
+    const today = new Date();
+    const selectedDateStart = new Date(`${editData.dueDate}T${editData.startTime || '00:00'}`);
+    const todayStartOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    if (selectedDateStart < todayStartOfDay) {
+      alert('Нельзя указать задачу на прошедшую дату.');
+      return;
+    }
+    const selectedDateEnd = new Date(`${editData.dueDate}T${editData.endTime || '23:59'}`);
+    if (selectedDateStart > selectedDateEnd) {
+      alert('Время начала должно быть раньше времени окончания.');
+      return;
+    }
+    const updatedTask = { ...editData };
+    try {
+      await onEditTask(updatedTask.id, updatedTask);
+      setEditIndex(null);
+    } catch (error) {
+      console.error('Ошибка при редактировании задачи:', error);
+      alert('Не удалось сохранить изменения. Попробуйте еще раз.');
+    }
+  };
+
+  return (
+    <div>
+      <h3>{selectedCategory === 'all' ? 'Все задачи' : `Категория: ${selectedCategory}`}</h3>
+      <ul className="task-list">
+        {[...tasks]
+          .sort((a, b) => {
+            const aHasDue = !!a.dueDate;
+            const bHasDue = !!b.dueDate;
+            if (aHasDue && !bHasDue) return -1;
+            if (!aHasDue && bHasDue) return 1;
+            if (!aHasDue && !bHasDue) return 0;
+            // оба с dueDate, сортируем по dueDate и startTime
+            const dateA = new Date(a.dueDate + (a.startTime ? 'T' + a.startTime : 'T00:00'));
+            const dateB = new Date(b.dueDate + (b.startTime ? 'T' + b.startTime : 'T00:00'));
+            return dateA - dateB;
+          })
+          .map((task, index) => {
+          const category = categories.find((cat) => cat.name === task.category);
+          const categoryColor = category ? category.color : '#ccc'; 
+          const lightenedColor = lightenColor(categoryColor, 120); 
+
+          const style = task.category
+            ? {
+                borderColor: categoryColor,
+                backgroundColor: lightenedColor,
+              }
+            : {
+                borderColor: '#ccc',
+                backgroundColor: '#fff',
+              };
+
+          return (
+            <li
+              key={index}
+              className={`task-item ${task.completed ? 'completed' : ''}`}
+              style={style}
+            >
+              {editIndex === index ? (
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                  <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', flex: 1, minWidth: '0' }}>
+                    <input
+                      type="text"
+                      value={editData.title || ''}
+                      onChange={(e) => setEditData({ ...editData, title: e.target.value })}
+                      placeholder="Название задачи"
+                      style={{
+                        padding: '8px',
+                        border: '1px solid #ccc',
+                        borderRadius: '4px',
+                        flex: 1,
+                        minWidth: '400px',
+                      }}
+                    />
+                    <input
+                      type="date"
+                      value={
+                        editData.dueDate
+                          ? new Date(editData.dueDate).toLocaleDateString('sv-SE')
+                          : ''
+                      }
+                      onChange={(e) => setEditData({ ...editData, dueDate: e.target.value })}
+                      style={{
+                        padding: '8px',
+                        border: '1px solid #ccc',
+                        borderRadius: '4px',
+                        width: '120px',
+                      }}
+                    />
+                    <input
+                      type="time"
+                      value={editData.startTime || ''}
+                      onChange={(e) => setEditData({ ...editData, startTime: e.target.value })}
+                      style={{
+                        padding: '8px',
+                        border: '1px solid #ccc',
+                        borderRadius: '4px',
+                        width: '80px',
+                      }}
+                    />
+                    <input
+                      type="time"
+                      value={editData.endTime || ''}
+                      onChange={(e) => setEditData({ ...editData, endTime: e.target.value })}
+                      style={{
+                        padding: '8px',
+                        border: '1px solid #ccc',
+                        borderRadius: '4px',
+                        width: '80px',
+                      }}
+                    />
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '10px', minWidth: '180px', marginLeft: 'auto' }}>
+                    <button
+                      onClick={saveEdit}
+                      style={{
+                        padding: '6px 12px',
+                        border: '1px solid #ced4da',
+                        borderRadius: '5px',
+                        backgroundColor: 'white',
+                        color: '#212529',
+                        cursor: 'pointer',
+                        fontSize: '14px',
+                        marginLeft: '240px'
+                      }}
+                    >
+                      Сохранить
+                    </button>
+                    <button
+                      onClick={() => setEditIndex(null)}
+                      style={{
+                        padding: '6px 12px',
+                        border: '1px solid #d1b8d9',
+                        borderRadius: '5px',
+                        backgroundColor: '#e6d6ea',
+                        color: '#5a2c63',
+                        cursor: 'pointer',
+                        fontSize: '14px',
+                      }}
+                    >
+                      Отменить
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="task-item-content" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', width: '100%' }}>
+                  {/* Левая часть: чекбокс и название */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
+                    <span className="custom-checkbox-wrapper">
+                      <input
+                        type="checkbox"
+                        checked={!!task.completed}
+                        onChange={() => {
+                          onEditTask(task.id, { ...task, completed: !task.completed });
+                        }}
+                        className="custom-checkbox"
+                        id={`checkbox-${task.id}`}
+                      />
+                      <label htmlFor={`checkbox-${task.id}`} className="custom-checkbox-label"></label>
+                    </span>
+                    <span className={task.completed ? 'task-title completed' : 'task-title'}>{task.title}</span>
+                  </div>
+
+                  {/* Правая часть: дата и кнопки */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginLeft: 'auto', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                    <span className={task.completed ? 'task-date completed' : 'task-date'} style={{ whiteSpace: 'nowrap' }}>
+                      Дата: {new Date(task.dueDate).toLocaleDateString('ru-RU')}
+                      {(() => {
+                        const start = (task.startTime || '').slice(0, 5);
+                        const end = (task.endTime || '').slice(0, 5);
+                        const hasStart = start && start !== '00:00';
+                        const hasEnd = end && end !== '00:00';
+                        if (!hasStart && !hasEnd) return null;
+                        return (
+                          <>
+                            {hasStart && <span> С: {start}</span>}
+                            {hasEnd && <span> До: {end}</span>}
+                          </>
+                        );
+                      })()}
+                    </span>
+                    <button
+                      onClick={() => openEditDialog(index, task)}
+                      style={{
+                        padding: '6px 12px',
+                        border: '1px solid #ced4da',
+                        borderRadius: '5px',
+                        backgroundColor: 'white',
+                        color: '#212529',
+                        cursor: 'pointer',
+                        fontSize: '14px',
+                      }}
+                    >
+                      Редактировать
+                    </button>
+                    <button
+                      onClick={() => onDeleteTask(task.id)}
+                      style={{
+                        padding: '6px 12px',
+                        border: '1px solid #d1b8d9',
+                        borderRadius: '5px',
+                        backgroundColor: '#e6d6ea',
+                        color: '#5a2c63',
+                        cursor: 'pointer',
+                        fontSize: '14px',
+                      }}
+                    >
+                      Удалить
+                    </button>
+                  </div>
+                </div>
+
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+};
+
+export default TaskList;
+
+И есть в папке server файл index.js
+const express = require('express');
+const mysql = require('mysql2');
+const cors = require('cors');
+
+const app = express();
+app.use(cors());
+app.use(express.json());
+
+// Настройка подключения к базе данных MySQL
+const db = mysql.createConnection({
+  host: 'localhost',
+  user: 'root',
+  password: 'zie8Ri3u', 
+  database: 'task_planner',
+});
+
+// Проверка подключения к базе данных
+db.connect((err) => {
+  if (err) {
+    console.error('Ошибка подключения к MySQL:', err.message);
+    process.exit(1); 
+  }
+  console.log('Подключено к MySQL');
+});
+
+app.get('/tasks', (req, res) => {
+  const query = 'SELECT * FROM tasks';
+  db.query(query, (err, results) => {
+    if (err) return res.status(500).send('Ошибка сервера');
+
+    console.log("Сырые данные из БД:", results);
+
+    const formattedResults = results.map((task) => ({
+      id: task.id,
+      title: task.title,
+      dueDate: task.due_date,
+      startTime: task.start_time,
+      endTime: task.end_time,
+      category: task.category,
+      completed: !!task.completed,
+    }));
+
+    console.log("Отправляем клиенту:", formattedResults);
+    res.json(formattedResults);
+  });
+});
+
+app.post('/tasks', (req, res) => {
+  const { title, dueDate, startTime, endTime, category } = req.body;
+
+  // Всегда используем user_id = 1
+  const userId = 1;
+  const query = `
+    INSERT INTO tasks 
+    (title, due_date, start_time, end_time, category, user_id) 
+    VALUES (?, ?, ?, ?, ?, ?)
+  `;
+
+  const dbCategory = category && category.trim() !== '' ? category : null;
+  db.query(query, [title, dueDate, startTime, endTime, dbCategory, userId], (err, result) => {
+    if (err) {
+      console.error('Ошибка при добавлении задачи:', err);
+      return res.status(500).send('Ошибка сервера');
+    }
+
+    res.status(201).json({
+      id: result.insertId,
+      title,
+      dueDate,
+      startTime,
+      endTime,
+      category: dbCategory,
+      completed: false
+    });
+  });
+});
+
+app.delete('/tasks/:id', (req, res) => {
+  const id = Number(req.params.id);
+  if (isNaN(id)) {
+    console.error('Некорректный id задачи:', req.params.id);
+    return res.status(400).json({ message: 'Некорректный id задачи' });
+  }
+  console.log('DELETE /tasks/:id', id);
+  const query = 'DELETE FROM tasks WHERE id = ?';
+  db.query(query, [id], (err, result) => {
+    if (err) {
+      console.error('Ошибка при удалении задачи:', err);
+      return res.status(500).json({ message: 'Ошибка сервера' });
+    }
+    if (result.affectedRows === 0) {
+      console.warn('Задача не найдена для удаления. id:', id);
+      return res.status(404).json({ message: 'Задача не найдена' });
+    }
+    res.json({ message: 'Задача успешно удалена' });
+  });
+});
+
+app.put('/tasks/:id', (req, res) => {
+  const { id } = req.params;
+  let { title, dueDate, startTime, endTime, category, completed } = req.body;
+
+  // Гарантируем, что обязательные поля не null и не undefined
+  if (!title) title = '';
+  if (!dueDate) dueDate = '1970-01-01';
+  if (typeof startTime === 'undefined') startTime = null;
+  if (typeof endTime === 'undefined') endTime = null;
+  if (typeof category === 'undefined') category = null;
+  if (typeof completed === 'undefined' || completed === null) completed = 0;
+
+  console.log(`Обновление задачи с ID ${id}:`, { title, dueDate, startTime, endTime, category, completed });
+
+  const query = 'UPDATE tasks SET title = ?, due_date = ?, start_time = ?, end_time = ?, category = ?, completed = ? WHERE id = ?';
+
+  db.query(query, [title, dueDate, startTime, endTime, category, completed, id], (err, result) => {
+    if (err) {
+      console.error('Ошибка при обновлении задачи:', err);
+      return res.status(500).json({ message: 'Ошибка сервера', error: err.sqlMessage });
+    }
+
+    if (result.affectedRows === 0) {
+      console.log(`Задача с ID ${id} не найдена`);
+      return res.status(404).json({ message: 'Задача не найдена' });
+    }
+
+    console.log(`Задача с ID ${id} успешно обновлена`);
+    res.json({ 
+      message: 'Задача успешно обновлена',
+      updatedTask: {
+        id: parseInt(id),
+        title,
+        dueDate,
+        startTime,
+        endTime,
+        category,
+        completed
+      }
+    });
+  });
+});
+
+app.patch('/tasks/:id', (req, res) => {
+  const { id } = req.params;
+  let { title, dueDate, startTime, endTime, category, completed } = req.body;
+
+  // Гарантируем, что обязательные поля не null и не undefined
+  if (!title) title = '';
+  if (!dueDate) dueDate = '1970-01-01';
+  if (typeof startTime === 'undefined') startTime = null;
+  if (typeof endTime === 'undefined') endTime = null;
+  if (typeof category === 'undefined') category = null;
+  if (typeof completed === 'undefined' || completed === null) completed = 0;
+
+  console.log(`PATCH задачи с ID ${id}:`, { title, dueDate, startTime, endTime, category, completed });
+
+  const query = 'UPDATE tasks SET title = ?, due_date = ?, start_time = ?, end_time = ?, category = ?, completed = ? WHERE id = ?';
+
+  db.query(query, [title, dueDate, startTime, endTime, category, completed, id], (err, result) => {
+    if (err) {
+      console.error('Ошибка при обновлении задачи:', err);
+      return res.status(500).json({ message: 'Ошибка сервера', error: err.sqlMessage });
+    }
+
+    if (result.affectedRows === 0) {
+      console.log(`Задача с ID ${id} не найдена`);
+      return res.status(404).json({ message: 'Задача не найдена' });
+    }
+
+    console.log(`Задача с ID ${id} успешно обновлена`);
+    res.json({
+      message: 'Задача успешно обновлена',
+      updatedTask: {
+        id: parseInt(id),
+        title,
+        dueDate,
+        startTime,
+        endTime,
+        category,
+        completed
+      }
+    });
+  });
+});
+
+// --- Категории задач ---
+app.get('/categories', (req, res) => {
+  db.query('SELECT * FROM categories', (err, results) => {
+    if (err) return res.status(500).send('Ошибка сервера');
+    res.json(results);
+  });
+});
+
+app.post('/categories', (req, res) => {
+  const { name, color } = req.body;
+  db.query('INSERT INTO categories (name, color) VALUES (?, ?)', [name, color], (err, result) => {
+    if (err) return res.status(500).send('Ошибка сервера');
+    res.status(201).json({ id: result.insertId, name, color });
+  });
+});
+
+app.delete('/categories/:id', (req, res) => {
+  const { id } = req.params;
+  db.query('SELECT name FROM categories WHERE id = ?', [id], (err, results) => {
+    if (err) return res.status(500).send('Ошибка сервера');
+    if (!results.length) return res.status(404).send('Категория не найдена');
+    const catName = results[0].name;
+    db.query('DELETE FROM tasks WHERE category = ?', [catName], (err) => {
+      if (err) return res.status(500).send('Ошибка при удалении задач этой категории');
+      db.query('DELETE FROM categories WHERE id = ?', [id], (err) => {
+        if (err) return res.status(500).send('Ошибка сервера');
+        res.json({ message: 'Категория и все её задачи удалены' });
+      });
+    });
+  });
+})
+
+// --- Категории заметок ---
+app.get('/note-categories', (req, res) => {
+  db.query('SELECT * FROM note_categories', (err, results) => {
+    if (err) return res.status(500).send('Ошибка сервера');
+    res.json(results);
+  });
+});
+
+app.post('/note-categories', (req, res) => {
+  const { name, color } = req.body;
+  db.query('INSERT INTO note_categories (name, color) VALUES (?, ?)', [name, color], (err, result) => {
+    if (err) return res.status(500).send('Ошибка сервера');
+    res.status(201).json({ id: result.insertId, name, color });
+  });
+});
+
+app.delete('/note-categories/:id', (req, res) => {
+  const { id } = req.params;
+  db.query('DELETE FROM note_categories WHERE id = ?', [id], (err) => {
+    if (err) return res.status(500).send('Ошибка сервера');
+    res.json({ message: 'Категория заметок удалена' });
+  });
+});
+
+// --- Заметки ---
+app.get('/notes', (req, res) => {
+  db.query('SELECT * FROM notes', (err, results) => {
+    if (err) return res.status(500).send('Ошибка сервера');
+    res.json(results);
+  });
+});
+
+app.post('/notes', (req, res) => {
+  const { text, category } = req.body;
+  db.query('INSERT INTO notes (text, category) VALUES (?, ?)', [text, category], (err, result) => {
+    if (err) return res.status(500).send('Ошибка сервера');
+    res.status(201).json({ id: result.insertId, text, category });
+  });
+});
+
+app.put('/notes/:id', (req, res) => {
+  const { id } = req.params;
+  const { text, category } = req.body;
+  db.query('UPDATE notes SET text = ?, category = ? WHERE id = ?', [text, category, id], (err) => {
+    if (err) return res.status(500).send('Ошибка сервера');
+    res.json({ message: 'Заметка обновлена' });
+  });
+});
+
+app.delete('/notes/:id', (req, res) => {
+  const { id } = req.params;
+  db.query('DELETE FROM notes WHERE id = ?', [id], (err) => {
+    if (err) return res.status(500).send('Ошибка сервера');
+    res.json({ message: 'Заметка удалена' });
+  });
+});
+
+// --- Настройки (цвет фона) ---
+app.get('/settings', (req, res) => {
+  db.query('SELECT * FROM settings LIMIT 1', (err, results) => {
+    if (err) return res.status(500).send('Ошибка сервера');
+    res.json(results[0] || {});
+  });
+});
+
+app.put('/settings', (req, res) => {
+  const { backgroundColor, productivityBarColor } = req.body;
+  db.query('SELECT * FROM settings WHERE id = 1', (err, results) => {
+    if (err) return res.status(500).send('Ошибка сервера');
+    const current = results[0] || {};
+    const newBackground = typeof backgroundColor !== 'undefined' ? backgroundColor : current.backgroundColor;
+    const newBarColor = typeof productivityBarColor !== 'undefined' ? productivityBarColor : current.productivityBarColor;
+    db.query(
+      'UPDATE settings SET backgroundColor = ?, productivityBarColor = ? WHERE id = 1',
+      [newBackground, newBarColor],
+      (err) => {
+        if (err) return res.status(500).send('Ошибка сервера');
+        res.json({ message: 'Настройки обновлены' });
+      }
+    );
+  });
+});
+
+// Запуск сервера на порту 3001
+const PORT = 3001;
+app.listen(PORT, () => {
+  console.log(`Сервер запущен на порту ${PORT}`);
+});
