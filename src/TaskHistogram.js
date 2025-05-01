@@ -18,7 +18,7 @@ const TaskHistogram = ({ tasks, categories }) => {
       position: 'absolute',
       top: `${startPixels}px`,
       height: `${Math.max(endPixels - startPixels, 2)}px`, 
-      width: '50px',
+      width: '200px',
       marginLeft: '50px',
     };
   };
@@ -48,8 +48,8 @@ const TaskHistogram = ({ tasks, categories }) => {
               borderRadius: '4px',
               zIndex: 1,
               overflow: 'hidden',
-              whiteSpace: 'nowrap',
-              textOverflow: 'ellipsis', 
+              whiteSpace: 'normal',
+              wordBreak: 'break-word', 
               border: `2px solid ${category?.color || '#888'}`,
               boxSizing: 'border-box',
             }}
