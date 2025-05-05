@@ -39,6 +39,78 @@
   max-width: 40px;
   overflow: hidden;
 }
+
+.histogram-task-bar {
+  width: 200px;
+  margin-left: 50px;
+  transition: width 0.2s, margin 0.2s;
+}
+@media (max-width: 900px) {
+  .histogram-task-bar {
+    width: 60px !important;
+    margin-left: 45px !important;
+    padding-left: 4px !important;
+    padding-right: 4px !important;
+  }
+  .histogram-container {
+    max-width: 170px !important;
+    width: 100% !important;
+    padding: 8px !important;
+  }
+  .histogram-container .histogram-column {
+    width: 18px !important;
+    min-width: 12px !important;
+    max-width: 24px !important;
+    margin-right: 2px !important;
+    margin-left: 2px !important;
+    padding: 0 !important;
+  }
+}
+.histogram-modal-overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.25);
+  z-index: 3000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.histogram-modal {
+  background: #fff;
+  padding: 24px 28px;
+  border-radius: 12px;
+  box-shadow: 0 4px 32px rgba(0,0,0,0.18);
+  max-width: 320px;
+  min-width: 180px;
+  text-align: center;
+  position: relative;
+}
+.histogram-modal-text {
+  font-size: 16px;
+  color: #333;
+  margin: 18px 0 8px 0;
+  word-break: break-word;
+}
+.histogram-modal-time {
+  font-size: 15px;
+  color: #5a2c63;
+  margin-bottom: 18px;
+}
+
+.histogram-modal-close {
+  background: #e9ecef;
+  color: #212529;
+  border: none;
+  padding: 8px 18px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 15px;
+  transition: background 0.2s;
+}
+.histogram-modal-close:hover {
+  background: #d1d1d1;
+}
+
 .react-calendar {
   max-width: 700px;
   margin: 0 auto;

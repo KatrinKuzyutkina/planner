@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useState } from 'react';
+import TaskHistogramModal from './TaskHistogramModal';
 
 const TaskHistogram = ({ tasks, categories }) => {
   const rowHeight = 30; 
@@ -19,8 +20,23 @@ const TaskHistogram = ({ tasks, categories }) => {
       top: `${startPixels}px`,
       height: `${Math.max(endPixels - startPixels, 2)}px`, 
       width: '200px',
-      marginLeft: '50px',
     };
+  };
+
+  const [modalTask, setModalTask] = useState(null);
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 900);
+
+  React.useEffect(() => {
+    const handleResize = () => setIsMobile(window.innerWidth < 900);
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  const getShortTitle = (title) => {
+    if (title.length > 3) {
+      return title.slice(0, 2) + '..';
+    }
+    return title;
   };
 
   return (
@@ -40,6 +56,7 @@ const TaskHistogram = ({ tasks, categories }) => {
         return (
           <div
             key={index}
+            className="histogram-task-bar"
             style={{
               ...getTimeSlotStyle(startHour, startMinute, endHour, endMinute),
               backgroundColor: category?.color || '#ccc',
@@ -52,12 +69,16 @@ const TaskHistogram = ({ tasks, categories }) => {
               wordBreak: 'break-word', 
               border: `2px solid ${category?.color || '#888'}`,
               boxSizing: 'border-box',
+              cursor: isMobile ? 'pointer' : 'default',
             }}
+            onClick={isMobile ? () => setModalTask(task) : undefined}
+            title={!isMobile ? task.title : ''}
           >
-            {task.title}
+            {isMobile ? getShortTitle(task.title) : task.title}
           </div>
         );
       })}
+      <TaskHistogramModal open={!!modalTask} onClose={() => setModalTask(null)} task={modalTask || {}} />
     </div>
   );
 };
