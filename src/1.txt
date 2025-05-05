@@ -1,4 +1,4 @@
-У меня есть файл App.js
+Файл App.js
 import React, { useState, useEffect } from 'react';
 import './style/App.css';
 import './style/calendar-overrides.css';
@@ -1027,7 +1027,651 @@ const getNoteCategoryColor = (categoryName, categories) => {
 
 export default App;
 
-Есть файл TaskList.js
+Файл ProductivityChart.js
+import React, { useState, useEffect } from 'react';
+import { SketchPicker } from 'react-color';
+import './style/ProductivityChart.css';
+import { getSettings, updateSettings } from './api';
+
+function getWeekDates(offset = 0) {
+  const now = new Date();
+  const startOfWeek = new Date(now);
+  startOfWeek.setDate(now.getDate() - ((now.getDay() + 6) % 7) + offset * 7);
+  startOfWeek.setHours(0, 0, 0, 0);
+  const week = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(startOfWeek);
+    d.setDate(startOfWeek.getDate() + i);
+    week.push(d);
+  }
+  return week;
+}
+
+function formatYMD(date) {
+  const d = new Date(date);
+  return d.getFullYear() + '-' +
+    String(d.getMonth() + 1).padStart(2, '0') + '-' +
+    String(d.getDate()).padStart(2, '0');
+}
+
+function getDayLabel(date) {
+  const labels = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+  return labels[date.getDay()];
+}
+
+function getMonthDates(offset = 0) {
+  const now = new Date();
+  const month = now.getMonth() + offset;
+  const year = now.getFullYear() + Math.floor(month / 12);
+  const realMonth = ((month % 12) + 12) % 12;
+  const daysInMonth = new Date(year, realMonth + 1, 0).getDate();
+  return Array.from({ length: daysInMonth }, (_, i) => new Date(year, realMonth, i + 1));
+}
+
+export default function ProductivityChart({ tasks }) {
+  const [weekOffset, setWeekOffset] = useState(0);
+  const [monthOffset, setMonthOffset] = useState(0);
+  const [mode, setMode] = useState('week'); 
+
+  const weekDates = getWeekDates(weekOffset);
+  const monthDates = getMonthDates(monthOffset);
+
+  const weekTasksPerDay = weekDates.map((date) => {
+    const dateStr = formatYMD(date);
+    return tasks.filter(
+      (task) =>
+        task.completed &&
+        task.dueDate &&
+        formatYMD(task.dueDate) === dateStr
+    ).length;
+  });
+
+  const daysInMonth = monthDates.length;
+  const monthTasksPerDay = monthDates.map((date) => {
+    const dateStr = formatYMD(date);
+    return tasks.filter(
+      (task) =>
+        task.completed &&
+        task.dueDate &&
+        formatYMD(task.dueDate) === dateStr
+    ).length;
+  });
+
+  const maxBarHeight = 240;
+  let maxTasks;
+  if (mode === 'week') {
+    const allMonthTasks = monthTasksPerDay;
+    maxTasks = Math.max(...allMonthTasks, 1);
+  } else {
+    maxTasks = Math.max(...monthTasksPerDay, 1);
+  }
+  const getBarHeight = (count) => (count === 0 ? 2 : Math.round((count / maxTasks) * maxBarHeight));
+
+  const handlePrev = () => {
+    if (mode === 'week') setWeekOffset((prev) => prev - 1);
+    else setMonthOffset((prev) => prev - 1);
+  };
+  const handleNext = () => {
+    if (mode === 'week') setWeekOffset((prev) => prev + 1);
+    else setMonthOffset((prev) => prev + 1);
+  };
+  const handleSetWeek = () => { setMode('week'); setWeekOffset(0); };
+  const handleSetMonth = () => { setMode('month'); setMonthOffset(0); };
+
+  const weekStart = weekDates[0];
+  const weekEnd = weekDates[6];
+  const weekRange = `${weekStart.getDate().toString().padStart(2, '0')}.${(weekStart.getMonth()+1).toString().padStart(2, '0')}.${weekStart.getFullYear()} - ${weekEnd.getDate().toString().padStart(2, '0')}.${(weekEnd.getMonth()+1).toString().padStart(2, '0')}.${weekEnd.getFullYear()}`;
+  function getMonthName(date) {
+  const months = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+  return months[date.getMonth()] + ' ' + date.getFullYear();
+}
+const monthRange = getMonthName(monthDates[0]);
+
+  const [barColor, setBarColor] = useState('#a3c8f7');
+  const [tempColor, setTempColor] = useState('#a3c8f7');
+  const [showColorPicker, setShowColorPicker] = useState(false);
+
+  useEffect(() => {
+    async function fetchBarColor() {
+      try {
+        const settings = await getSettings();
+        if (settings && settings.productivityBarColor) {
+          setBarColor(settings.productivityBarColor);
+          setTempColor(settings.productivityBarColor);
+        }
+      } catch (e) {
+      }
+    }
+    fetchBarColor();
+  }, []);
+
+  return (
+    <div className="productivity-chart">
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10, width: '100%', position: 'relative', }}>
+        <button onClick={handlePrev} className="week-nav-btn" style={{marginRight: 0, marginLeft: 24}}>
+        <svg width="22" height="22" viewBox="0 0 22 22" style={{display:'block'}}>
+          <circle cx="11" cy="11" r="10" fill="#fff" stroke={barColor} strokeWidth="2"/>
+          <polyline points="13,7 9,11 13,15" fill="none" stroke={barColor} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+      </button>
+        <div style={{ textAlign: 'center', flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
+          <h3 style={{ marginLeft: 50, whiteSpace: 'nowrap' }}>Диаграмма продуктивности</h3>
+          <button
+            className="palette-btn"
+            style={{
+              marginLeft: 10,
+              width: 32,
+              height: 32,
+              borderRadius: '50%',
+              background: barColor,
+              border: 'none',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+              boxShadow: '0 1px 4px #bbb',
+              transition: 'background 0.2s',
+              position: 'relative'
+            }}
+            title="Изменить цвет столбцов"
+            onClick={() => { setTempColor(barColor); setShowColorPicker((s) => !s); }}>
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+              <circle cx="10" cy="10" r="9" stroke="#fff" strokeWidth="2"/>
+              <rect x="9" y="5" width="2" height="10" rx="1" fill="#fff"/>
+              <rect x="5" y="9" width="10" height="2" rx="1" fill="#fff"/>
+            </svg>
+          </button>
+          <button onClick={handleNext} className="week-nav-btn" style={{marginLeft: 32}}>
+            <svg width="22" height="22" viewBox="0 0 22 22" style={{display:'block'}}>
+              <circle cx="11" cy="11" r="10" fill="#fff" stroke={barColor} strokeWidth="2"/>
+              <polyline points="9,7 13,11 9,15" fill="none" stroke={barColor} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+          </button>
+          {showColorPicker && (
+            <div style={{ position: 'absolute', top: 40, right: 0, zIndex: 10, background: '#fff', borderRadius: 8, boxShadow: '0 2px 12px #bbb', padding: 12 }}>
+              <SketchPicker
+                color={tempColor}
+                onChange={color => setTempColor(color.hex)}
+                presetColors={['#a3c8f7','#7eb6ff','#4d7ea8','#219653','#f7b267','#f76e6e','#b47aea','#888','#222']}
+                disableAlpha
+              />
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 10 }}>
+                <button
+                  style={{
+                    backgroundColor: 'white',
+                    color: '#212529',
+                    border: '1px solid #ced4da',
+                    borderRadius: 6,
+                    fontSize: 15,
+                    padding: '6px 18px',
+                    cursor: 'pointer',
+                    fontWeight: 500
+                  }}
+                  onClick={async () => {
+                    setShowColorPicker(false);
+                    try {
+                      const settings = await getSettings();
+                      await updateSettings({
+                        productivityBarColor: tempColor,
+                        backgroundColor: settings.backgroundColor || '#ffffff'
+                      });
+                      setBarColor(tempColor);
+                      setTempColor(tempColor);
+                    } catch (e) {
+                    }
+                  }}
+                >
+                  Сохранить
+                </button>
+                <button
+                  style={{
+                    backgroundColor: '#e6d6ea',
+                    color: '#5a2c63',
+                    border: '1px solid #d1b8d9',
+                    borderRadius: 6,
+                    fontSize: 15,
+                    padding: '6px 18px',
+                    cursor: 'pointer',
+                    fontWeight: 500
+                  }}
+                  onClick={() => { setShowColorPicker(false); }}
+                >
+                  Отменить
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+      </div>
+      <div style={{fontSize: 15, fontWeight: 400, color: '#888', marginBottom: 24, marginTop: -14, textAlign: 'center', width: '100%'}}>
+        {mode === 'week' ? weekRange : monthRange}
+      </div>
+      <div style={{ marginBottom: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
+           <button
+             className="mode-btn"
+             style={{
+               background: barColor + (mode === 'week' ? '' : '22'),
+               color: mode === 'week' ? '#fff' : '#222',
+               border: `1.5px solid ${barColor}`,
+               opacity: mode === 'week' ? 1 : 0.7,
+               fontWeight: mode === 'week' ? 'bold' : 'normal'
+             }}
+             onClick={handleSetWeek}>Неделя</button>
+           <button
+             className="mode-btn"
+             style={{
+               background: barColor + (mode === 'month' ? '' : '22'),
+               color: mode === 'month' ? '#fff' : '#222',
+               border: `1.5px solid ${barColor}`,
+               opacity: mode === 'month' ? 1 : 0.7,
+               fontWeight: mode === 'month' ? 'bold' : 'normal'
+             }}
+             onClick={handleSetMonth}>Месяц</button>
+      </div>
+      <div className="chart-bars">
+        {mode === 'week'
+          ? weekDates.map((date, idx) => (
+              <div className="chart-bar" key={idx}>
+                <div
+                  className="bar"
+                  style={{ height: `${getBarHeight(weekTasksPerDay[idx])}px`, background: barColor }}
+                  title={`Выполнено задач: ${weekTasksPerDay[idx]}`}
+                ></div>
+                <div className="bar-label">{getDayLabel(date)}</div>
+                <div className="bar-count" style={{ color: barColor }}>{weekTasksPerDay[idx]}</div>
+              </div>
+            ))
+          : monthDates.map((date, idx) => (
+              <div className="chart-bar" key={idx}>
+                <div
+                  className="bar"
+                  style={{ height: `${getBarHeight(monthTasksPerDay[idx])}px`, width: '12px', minWidth: '6px', background: barColor }}
+                  title={`Выполнено задач: ${monthTasksPerDay[idx]}`}
+                ></div>
+                <div className="bar-label" style={{ fontSize: 10 }}>{date.getDate()}</div>
+                <div className="bar-count" style={{ color: barColor }}>{monthTasksPerDay[idx]}</div>
+              </div>
+            ))}
+      </div>
+      <div className="chart-legend">* Высота столбца = количество выполненных задач</div>
+    </div>
+  );
+}
+
+Файл ProductivityChartSection.js
+import React from 'react';
+import ProductivityChart from './ProductivityChart';
+
+export default function ProductivityChartSection({ tasks }) {
+  return (
+    <div style={{ padding: 24 }}>
+      <ProductivityChart tasks={tasks} />
+    </div>
+  );
+}
+
+Файл Sidebar.js
+import React, { useState } from 'react';
+import { SketchPicker } from 'react-color';
+import './style/Sidebar.css';
+
+const Sidebar = ({
+  categories,
+  onCategoryClick,
+  onAddCategory,
+  onDeleteCategory,
+  noteCategories,
+  onNoteCategoryClick,
+  onAddNoteCategory,
+  onDeleteNoteCategory,
+}) => {
+  const [showTaskColorPicker, setShowTaskColorPicker] = useState(false);
+  const [newTaskCategoryName, setNewTaskCategoryName] = useState('');
+  const [newTaskCategoryColor, setNewTaskCategoryColor] = useState('#ffffff');
+  const [showNoteColorPicker, setShowNoteColorPicker] = useState(false);
+  const [newNoteCategoryName, setNewNoteCategoryName] = useState('');
+  const [newNoteCategoryColor, setNewNoteCategoryColor] = useState('#ffffff');
+
+  const pastelStyle = {
+    borderRadius: '6px',
+    padding: '0.4rem 0.8rem',
+    fontSize: '14px',
+    cursor: 'pointer',
+  };
+
+  const handleAddTaskCategory = () => {
+    if (newTaskCategoryName && !categories.some((cat) => cat.name === newTaskCategoryName)) {
+      onAddCategory({ name: newTaskCategoryName, color: newTaskCategoryColor });
+    }
+    setShowTaskColorPicker(false);
+    setNewTaskCategoryName('');
+    setNewTaskCategoryColor('#ffffff');
+  };
+
+  const handleTaskCancel = () => {
+    setShowTaskColorPicker(false);
+    setNewTaskCategoryName('');
+    setNewTaskCategoryColor('#ffffff');
+  };
+
+  const handleAddNoteCategory = () => {
+    if (newNoteCategoryName && !noteCategories.some((cat) => cat.name === newNoteCategoryName)) {
+      onAddNoteCategory({ name: newNoteCategoryName, color: newNoteCategoryColor });
+    }
+    setShowNoteColorPicker(false);
+    setNewNoteCategoryName('');
+    setNewNoteCategoryColor('#ffffff');
+  };
+
+  const handleNoteCancel = () => {
+    setShowNoteColorPicker(false);
+    setNewNoteCategoryName('');
+    setNewNoteCategoryColor('#ffffff');
+  };
+
+  return (
+    <div className="sidebar">
+      <div className="sidebar-header">
+        <h2>TakeWave</h2>
+      </div>
+
+      {/* Задачи */}
+      <ul className="sidebar-main-list">
+        <li className="sidebar-main-item">
+          <span onClick={() => onCategoryClick('all')} style={{ cursor: 'pointer' }}>Все задачи</span>
+          <button
+            className="add-category-inline-btn"
+            onClick={() => setShowTaskColorPicker(true)}
+            style={{
+              color: '#5a2c63',
+              width: '24px',
+              height: '24px',
+              fontSize: '16px',
+              cursor: 'pointer',
+              fontWeight: 'bold'
+            }}
+            title="Добавить категорию задач"
+          >+</button>
+        </li>
+        <li className="sidebar-main-item" style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+          <span style={{ color: '#bbb', fontSize: '18px', marginRight: '4px' }}>●</span>
+          <span onClick={() => onCategoryClick('no-category')} style={{ cursor: 'pointer' }}>Задачи без категории</span>
+        </li>
+        {categories.map((category) => (
+          <li
+            key={category.id || category.name}
+            onClick={() => onCategoryClick(category.name)}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              cursor: 'pointer'
+            }}
+          >
+            <span style={{ color: category.color }}>●</span> {category.name}
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onDeleteCategory(category.id);
+              }}
+              style={{
+                background: 'none',
+                border: 'none',
+                color: '#5a2c63',
+                fontWeight: 'bold',
+                cursor: 'pointer'
+              }}
+              title="Удалить категорию"
+            >×</button>
+          </li>
+        ))}
+      </ul>
+
+      {showTaskColorPicker && (
+        <div className="color-picker-left" style={{ marginBottom: '0.5rem', padding: '8px', width: '220px' }}>
+          <SketchPicker
+            color={newTaskCategoryColor}
+            onChangeComplete={(color) => setNewTaskCategoryColor(color.hex)}
+            width={180}
+            presetColors={['#f28b82', '#fbbc04', '#fff475', '#ccff90', '#a7ffeb', '#cbf0f8', '#aecbfa', '#d7aefb', '#fdcfe8']}
+          />
+          <input
+            type="text"
+            value={newTaskCategoryName}
+            onChange={(e) => setNewTaskCategoryName(e.target.value)}
+            placeholder="Название категории задач"
+            style={{
+              marginTop: '0.4rem',
+              padding: '0.25rem 0.5rem',
+              borderRadius: '5px',
+              border: '1px solid #ccc',
+              width: '100%',
+              fontSize: '13px',
+              boxSizing: 'border-box',
+            }}
+          />
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.4rem', gap: '8px' }}>
+            <button
+              style={{
+                ...pastelStyle,
+                backgroundColor: 'white',
+                color: '#212529',
+                border: '1px solid #ced4da',
+                padding: '0.3rem 0.7rem',
+                fontSize: '13px',
+                order: 1
+              }}
+              onClick={handleAddTaskCategory}
+            >
+              Добавить категорию
+            </button>
+            <button
+              style={{
+                ...pastelStyle,
+                backgroundColor: '#e6d6ea',
+                color: '#5a2c63',
+                border: '1px solid #d1b8d9',
+                padding: '0.3rem 0.7rem',
+                fontSize: '13px',
+                order: 2
+              }}
+              onClick={handleTaskCancel}
+            >
+              Отмена
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Заметки */}
+      <ul className="sidebar-main-list">
+        <li className="sidebar-main-item">
+          <span onClick={() => onNoteCategoryClick('all')} style={{ cursor: 'pointer' }}>Все заметки</span>
+          <button
+            className="add-category-inline-btn"
+            onClick={() => setShowNoteColorPicker(true)}
+            style={{
+              color: '#5a2c63',
+              width: '24px',
+              height: '24px',
+              fontSize: '16px',
+              cursor: 'pointer',
+              fontWeight: 'bold'
+            }}
+            title="Добавить категорию заметок"
+          >+</button>
+        </li>
+        <li className="sidebar-main-item" style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+          <span style={{ color: '#bbb', fontSize: '18px', marginRight: '4px' }}>●</span>
+          <span onClick={() => onNoteCategoryClick('no-category')} style={{ cursor: 'pointer' }}>Заметки без категории</span>
+        </li>
+        {noteCategories.map((category) => (
+          <li
+            key={category.id || category.name}
+            onClick={() => onNoteCategoryClick(category.name)}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              cursor: 'pointer'
+            }}
+          >
+            <span style={{ color: category.color }}>●</span> {category.name}
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onDeleteNoteCategory(category.id);
+              }}
+              style={{
+                color: '#5a2c63',
+                fontWeight: 'bold',
+                cursor: 'pointer'
+              }}
+              title="Удалить категорию"
+            >×</button>
+          </li>
+        ))}
+      </ul>
+
+      {showNoteColorPicker && (
+        <div className="color-picker-left" style={{ marginBottom: '0.5rem', padding: '8px', width: '220px' }}>
+          <SketchPicker
+            color={newNoteCategoryColor}
+            onChangeComplete={(color) => setNewNoteCategoryColor(color.hex)}
+            width={180}
+            presetColors={['#f28b82', '#fbbc04', '#fff475', '#ccff90', '#a7ffeb', '#cbf0f8', '#aecbfa', '#d7aefb', '#fdcfe8']}
+          />
+          <input
+            type="text"
+            value={newNoteCategoryName}
+            onChange={(e) => setNewNoteCategoryName(e.target.value)}
+            placeholder="Название категории заметок"
+            style={{
+              marginTop: '0.4rem',
+              padding: '0.25rem 0.5rem',
+              borderRadius: '5px',
+              border: '1px solid #ccc',
+              width: '100%',
+              fontSize: '13px',
+              boxSizing: 'border-box',
+            }}
+          />
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.4rem', gap: '8px' }}>
+            <button
+              style={{
+                ...pastelStyle,
+                backgroundColor: 'white',
+                color: '#212529',
+                border: '1px solid #ced4da',
+                padding: '0.3rem 0.7rem',
+                fontSize: '13px',
+                order: 1
+              }}
+              onClick={handleAddNoteCategory}
+            >
+              Добавить категорию
+            </button>
+            <button
+              style={{
+                ...pastelStyle,
+                backgroundColor: '#e6d6ea',
+                color: '#5a2c63',
+                border: '1px solid #d1b8d9',
+                padding: '0.3rem 0.7rem',
+                fontSize: '13px',
+                order: 2
+              }}
+              onClick={handleNoteCancel}
+            >
+              Отмена
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Диаграмма продуктивности */}
+      <div>
+        <ul>
+          <li className="sidebar-main-item" onClick={() => onCategoryClick('productivity')} style={{ cursor: 'pointer' }}>
+            Диаграмма продуктивности
+          </li>
+        </ul>
+      </div>
+    </div>
+  );
+};
+
+export default Sidebar;
+
+Файл TaskHistogram.js
+import React from 'react';
+
+const TaskHistogram = ({ tasks, categories }) => {
+  const rowHeight = 30; 
+  const timeSlots = Array.from({ length: 17 }, (_, i) => 6 + i);
+
+  const getTimeSlotStyle = (startHour, startMinute, endHour, endMinute) => {
+    const totalHeight = rowHeight * 16; 
+    const heightPerHour = rowHeight;
+
+    const startPixels = ((startHour - 6) + startMinute / 60) * heightPerHour;
+    let endPixels = ((endHour - 6) + endMinute / 60) * heightPerHour;
+    if (endMinute === 0) {
+      endPixels += heightPerHour;
+    }
+
+    return {
+      position: 'absolute',
+      top: `${startPixels}px`,
+      height: `${Math.max(endPixels - startPixels, 2)}px`, 
+      width: '200px',
+      marginLeft: '50px',
+    };
+  };
+
+  return (
+    <div className="histogram-container" style={{ position: 'relative', height: '480px' }}>
+      {/* Шкала времени */}
+      {timeSlots.map((hour) => (
+        <div key={hour} style={{ height: `${rowHeight}px`, borderBottom: '1px solid #ddd', padding: '0' }}>
+          {`${hour}:00`}
+        </div>
+      ))}
+      {/* Задачи */}
+      {tasks.filter(task => task.dueDate && task.startTime && task.endTime).map((task, index) => {
+        const category = categories.find((cat) => cat.name === task.category);
+        const [startHour, startMinute] = task.startTime.split(':').map(Number);
+        const [endHour, endMinute] = task.endTime.split(':').map(Number);
+        
+        return (
+          <div
+            key={index}
+            style={{
+              ...getTimeSlotStyle(startHour, startMinute, endHour, endMinute),
+              backgroundColor: category?.color || '#ccc',
+              color: 'white',
+              padding: '10px',
+              borderRadius: '4px',
+              zIndex: 1,
+              overflow: 'hidden',
+              whiteSpace: 'normal',
+              wordBreak: 'break-word', 
+              border: `2px solid ${category?.color || '#888'}`,
+              boxSizing: 'border-box',
+            }}
+          >
+            {task.title}
+          </div>
+        );
+      })}
+    </div>
+  );
+};
+
+export default TaskHistogram;
+
+Файл TaskList.js
 import React, { useState } from 'react';
 
 function formatDateToYMD(date) {
@@ -1312,7 +1956,8 @@ const TaskList = ({
 
 export default TaskList;
 
-И есть в папке server файл index.js
+В папке server у меня есть два важных файла
+Файл index.js
 const express = require('express');
 const mysql = require('mysql2');
 const cors = require('cors');
@@ -1327,6 +1972,7 @@ const db = mysql.createConnection({
   user: 'root',
   password: 'zie8Ri3u', 
   database: 'task_planner',
+  dateStrings: true,
 });
 
 // Проверка подключения к базе данных
@@ -1425,7 +2071,7 @@ app.put('/tasks/:id', (req, res) => {
 
   console.log(`Обновление задачи с ID ${id}:`, { title, dueDate, startTime, endTime, category, completed });
 
-  const query = 'UPDATE tasks SET title = ?, due_date = ?, start_time = ?, end_time = ?, category = ?, completed = ? WHERE id = ?';
+  const query = 'UPDATE tasks SET title = ?, due_date = ?, start_time = ?, end_time = ?, category = ?, completed = ?, notified = 0 WHERE id = ?';
 
   db.query(query, [title, dueDate, startTime, endTime, category, completed, id], (err, result) => {
     if (err) {
@@ -1617,3 +2263,134 @@ const PORT = 3001;
 app.listen(PORT, () => {
   console.log(`Сервер запущен на порту ${PORT}`);
 });
+
+Файл telegramBot.js
+const TelegramBot = require('node-telegram-bot-api');
+const { Client } = require('pg');
+const cron = require('node-cron');
+
+// === Настройки подключения (оставьте свои значения) ===
+const token = '8069649873:AAHTT7kPfFsD4LS29LQ60T-eVx5VcnXUnt0';
+const bot = new TelegramBot(token, { polling: true });
+
+const mysql = require('mysql2/promise');
+
+const db = mysql.createPool({
+  host: 'localhost',
+  user: 'root',
+  database: 'task_planner',
+  password: 'zie8Ri3u',
+  waitForConnections: true,
+  connectionLimit: 10,
+  queueLimit: 0,
+  dateStrings: true 
+});
+
+
+console.log('Перед запуском cron.schedule');
+// === 1. Сохраняем chat_id пользователя при /start ===
+bot.onText(/\/start/, async (msg) => {
+  const chatId = msg.chat.id;
+  const username = msg.from.username || msg.from.first_name || '';
+  try {
+    // Проверяем, есть ли пользователь с таким chat_id
+    const [rows] = await db.query('SELECT id FROM users WHERE chat_id = ?', [chatId]);
+    if (rows.length === 0) {
+      // Добавляем пользователя, если его не было
+      await db.query(
+        `INSERT INTO users (username, chat_id) VALUES (?, ?)`,
+        [username, chatId]
+      );
+      bot.sendMessage(chatId, 'Привет! Теперь ты будешь получать уведомления о задачах.');
+    } else {
+      bot.sendMessage(chatId, 'Ты уже подписан на уведомления!');
+    }
+  } catch (err) {
+    bot.sendMessage(chatId, 'Ошибка при сохранении chat_id: ' + err.message);
+  }
+});
+
+// === 2. Напоминания о дедлайнах (за X минут до конца задачи) ===
+// === 2. Напоминания о дедлайнах (за X минут до конца задачи) ===
+const DEADLINE_MINUTES_BEFORE = 30;
+
+cron.schedule('* * * * *', async () => {
+  console.log('cron.schedule сработал!');
+  const now = new Date();
+  const soon = new Date(now.getTime() + DEADLINE_MINUTES_BEFORE * 60 * 1000);
+
+  try {
+    // Получаем задачи, для которых ещё не было отправлено уведомление
+    const [tasks] = await db.query(`
+      SELECT t.id, t.title, t.due_date, t.end_time, u.chat_id
+      FROM tasks t
+      JOIN users u ON t.user_id = u.id
+      WHERE t.completed = 0 
+        AND t.due_date IS NOT NULL 
+        AND t.end_time IS NOT NULL 
+        AND u.chat_id IS NOT NULL
+        AND t.notified = 0
+    `);
+
+    for (const task of tasks) {
+      const deadlineLocal = new Date(`${task.due_date}T${task.end_time}`);
+
+      // Проверяем, что задача сегодня и её дедлайн в пределах [now, soon]
+      const todayStart = new Date(now);
+      todayStart.setHours(0, 0, 0, 0);
+
+      const todayEnd = new Date(todayStart);
+      todayEnd.setDate(todayStart.getDate() + 1);
+
+      console.log('Проверка задачи:', task, 'deadlineLocal:', deadlineLocal, 'now:', now, 'soon:', soon);
+
+      if (
+        !isNaN(deadlineLocal) &&
+        deadlineLocal >= todayStart &&
+        deadlineLocal < todayEnd &&
+        deadlineLocal > now &&
+        deadlineLocal <= soon
+      ) {
+        console.log('Отправляем уведомление по задаче:', task.title);
+        const timeFormatted = task.end_time.toString().split(':').slice(0, 2).join(':');
+        bot.sendMessage(
+          task.chat_id,
+          `⏰ Напоминание! Задача "${task.title}" заканчивается в ${timeFormatted}`
+        );
+
+
+        // Помечаем задачу как уведомлённую
+        await db.query('UPDATE tasks SET notified = 1 WHERE id = ?', [task.id]);
+      }
+    }
+  } catch (err) {
+    console.error('Ошибка при отправке напоминаний о дедлайне:', err.message);
+  }
+});
+
+
+// === 3. Напоминания о бездействии (раз в день) ===
+cron.schedule('0 10 * * *', async () => {
+  try {
+    // Пользователь получит напоминание, если у него нет незавершённых задач
+    // или если последняя активность по задаче была более 3 дней назад
+    const [users] = await db.query(`
+      SELECT u.chat_id
+      FROM users u
+      LEFT JOIN tasks t ON u.id = t.user_id AND t.completed = 0
+      WHERE t.id IS NULL OR t.updated_at < NOW() - INTERVAL 3 DAY
+    `);
+    for (const user of users) {
+      if (user.chat_id) {
+        bot.sendMessage(
+          user.chat_id,
+          '🤔 Вы не забыли про свои дела? Самое время выполнить задачу!'
+        );
+      }
+    }
+  } catch (err) {
+    console.error('Ошибка при отправке уведомлений о бездействии:', err.message);
+  }
+});
+
+console.log('Telegram bot (MySQL) started!');
