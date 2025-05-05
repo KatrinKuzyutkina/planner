@@ -18,8 +18,7 @@ const TaskHistogram = ({ tasks, categories }) => {
     return {
       position: 'absolute',
       top: `${startPixels}px`,
-      height: `${Math.max(endPixels - startPixels, 2)}px`, 
-      width: '200px',
+      height: `${Math.max(endPixels - startPixels, 2)}px`,
     };
   };
 

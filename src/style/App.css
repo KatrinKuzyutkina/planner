@@ -68,7 +68,7 @@
   background: #f3e6fa;
 }
 .task-title.completed, .task-date.completed, .task-time.completed {
-  color: #aaa;
+  color: #111;
   text-decoration: line-through;
 }
 .App {
