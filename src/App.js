@@ -672,7 +672,7 @@ const TaskForm = ({
               value={newTask}
               onChange={onChangeTask}
               placeholder="Введите название задачи"
-              style={{ ...pastelStyle, width: '400px' }}
+              style={{ ...pastelStyle, width: '465px' }}
             />
             <div style={{ display: 'flex', gap: '10px' }}>
               <input
@@ -699,7 +699,7 @@ const TaskForm = ({
               <select
                 value={newCategory}
                 onChange={onChangeCategory}
-                style={{ ...pastelStyle, width: '400px' }}
+                style={{ ...pastelStyle, width: '485px' }}
               >
                 <option value="">Выберите категорию (необязательно)</option>
                 {categories.map((category) => (

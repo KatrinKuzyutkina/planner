@@ -266,8 +266,11 @@
   }
   .task-form {
     margin-bottom: 0;
-    margin-top: 20px;
+    margin-top: -160px;
     order: 2;
+  }
+  .add-button {
+    margin-top: -160px;
   }
 }
 .task-form form {
@@ -309,7 +312,6 @@
   transition: background-color 0.3s, transform 0.3s; 
 }
 .task-item span {
-  
   margin-right: 10px;
 }
 .task-item button {
@@ -416,7 +418,6 @@
   transition: background-color 0.3s, transform 0.3s; 
 }
 .selected-date-tasks .task-item span {
-  
   margin-right: 10px;
 }
 .selected-date-tasks .task-item button {

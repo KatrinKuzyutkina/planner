@@ -1,4 +1,4 @@
-Файл App.js
+У меня есть файл App.js
 import React, { useState, useEffect } from 'react';
 import './style/App.css';
 import './style/calendar-overrides.css';
@@ -1027,7 +1027,7 @@ const getNoteCategoryColor = (categoryName, categories) => {
 
 export default App;
 
-Файл ProductivityChart.js
+Есть файл ProductivityChart.js
 import React, { useState, useEffect } from 'react';
 import { SketchPicker } from 'react-color';
 import './style/ProductivityChart.css';
@@ -1299,7 +1299,7 @@ const monthRange = getMonthName(monthDates[0]);
   );
 }
 
-Файл ProductivityChartSection.js
+Есть файл ProductivityChartSection.js
 import React from 'react';
 import ProductivityChart from './ProductivityChart';
 
@@ -1311,7 +1311,7 @@ export default function ProductivityChartSection({ tasks }) {
   );
 }
 
-Файл Sidebar.js
+Есть файл Sidebar.js
 import React, { useState } from 'react';
 import { SketchPicker } from 'react-color';
 import './style/Sidebar.css';
@@ -1604,8 +1604,9 @@ const Sidebar = ({
 
 export default Sidebar;
 
-Файл TaskHistogram.js
-import React from 'react';
+Есть файл TaskHistogram.js
+import React, { useState } from 'react';
+import TaskHistogramModal from './TaskHistogramModal';
 
 const TaskHistogram = ({ tasks, categories }) => {
   const rowHeight = 30; 
@@ -1624,10 +1625,24 @@ const TaskHistogram = ({ tasks, categories }) => {
     return {
       position: 'absolute',
       top: `${startPixels}px`,
-      height: `${Math.max(endPixels - startPixels, 2)}px`, 
-      width: '200px',
-      marginLeft: '50px',
+      height: `${Math.max(endPixels - startPixels, 2)}px`,
     };
+  };
+
+  const [modalTask, setModalTask] = useState(null);
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 900);
+
+  React.useEffect(() => {
+    const handleResize = () => setIsMobile(window.innerWidth < 900);
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  const getShortTitle = (title) => {
+    if (title.length > 3) {
+      return title.slice(0, 2) + '..';
+    }
+    return title;
   };
 
   return (
@@ -1647,6 +1662,7 @@ const TaskHistogram = ({ tasks, categories }) => {
         return (
           <div
             key={index}
+            className="histogram-task-bar"
             style={{
               ...getTimeSlotStyle(startHour, startMinute, endHour, endMinute),
               backgroundColor: category?.color || '#ccc',
@@ -1659,19 +1675,53 @@ const TaskHistogram = ({ tasks, categories }) => {
               wordBreak: 'break-word', 
               border: `2px solid ${category?.color || '#888'}`,
               boxSizing: 'border-box',
+              cursor: isMobile ? 'pointer' : 'default',
             }}
+            onClick={isMobile ? () => setModalTask(task) : undefined}
+            title={!isMobile ? task.title : ''}
           >
-            {task.title}
+            {isMobile ? getShortTitle(task.title) : task.title}
           </div>
         );
       })}
+      <TaskHistogramModal open={!!modalTask} onClose={() => setModalTask(null)} task={modalTask || {}} />
     </div>
   );
 };
 
 export default TaskHistogram;
 
-Файл TaskList.js
+Есть файл TaskHistogramModal.js
+import React from "react";
+import './style/calendar-overrides.css';
+
+function formatTime(time) {
+  if (!time) return '';
+  // Оставляем только часы и минуты
+  return time.split(':').slice(0,2).join(':');
+}
+
+const TaskHistogramModal = ({ open, onClose, task }) => {
+  if (!open) return null;
+  return (
+    <div className="histogram-modal-overlay" onClick={onClose}>
+      <div className="histogram-modal" onClick={e => e.stopPropagation()}>
+        <div className="histogram-modal-text">{task.title}</div>
+        {task.startTime && task.endTime && (
+          <div className="histogram-modal-time">
+            Срок: {formatTime(task.startTime)} - {formatTime(task.endTime)}
+          </div>
+        )}
+
+        <button className="histogram-modal-close" onClick={onClose}>Закрыть</button>
+      </div>
+    </div>
+  );
+};
+
+export default TaskHistogramModal;
+
+Есть файл TaskList.js
 import React, { useState } from 'react';
 
 function formatDateToYMD(date) {
@@ -1956,8 +2006,7 @@ const TaskList = ({
 
 export default TaskList;
 
-В папке server у меня есть два важных файла
-Файл index.js
+В папке server есть файл index.js
 const express = require('express');
 const mysql = require('mysql2');
 const cors = require('cors');
@@ -2264,7 +2313,7 @@ app.listen(PORT, () => {
   console.log(`Сервер запущен на порту ${PORT}`);
 });
 
-Файл telegramBot.js
+В папке server есть файл telegramBot.js
 const TelegramBot = require('node-telegram-bot-api');
 const { Client } = require('pg');
 const cron = require('node-cron');

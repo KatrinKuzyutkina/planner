@@ -59,7 +59,7 @@ const Sidebar = ({
   return (
     <div className="sidebar">
       <div className="sidebar-header">
-        <h2>TakeWave</h2>
+        <h2>TaskFlow</h2>
       </div>
 
       {/* Задачи */}

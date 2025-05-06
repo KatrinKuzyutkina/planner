@@ -91,7 +91,6 @@ const TaskList = ({
             if (aHasDue && !bHasDue) return -1;
             if (!aHasDue && bHasDue) return 1;
             if (!aHasDue && !bHasDue) return 0;
-            // оба с dueDate, сортируем по dueDate и startTime
             const dateA = new Date(a.dueDate + (a.startTime ? 'T' + a.startTime : 'T00:00'));
             const dateB = new Date(b.dueDate + (b.startTime ? 'T' + b.startTime : 'T00:00'));
             return dateA - dateB;
