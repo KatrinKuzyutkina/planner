@@ -93,27 +93,4 @@ cron.schedule('* * * * *', async () => {
   }
 });
 
-
-// === 3. Напоминания о бездействии (раз в день) ===
-cron.schedule('0 10 * * *', async () => {
-  try {
-    const [users] = await db.query(`
-      SELECT u.chat_id
-      FROM users u
-      LEFT JOIN tasks t ON u.id = t.user_id AND t.completed = 0
-      WHERE t.id IS NULL OR t.updated_at < NOW() - INTERVAL 3 DAY
-    `);
-    for (const user of users) {
-      if (user.chat_id) {
-        bot.sendMessage(
-          user.chat_id,
-          '🤔 Вы не забыли про свои дела? Самое время выполнить задачу!'
-        );
-      }
-    }
-  } catch (err) {
-    console.error('Ошибка при отправке уведомлений о бездействии:', err.message);
-  }
-});
-
 console.log('Telegram bot (MySQL) started!');

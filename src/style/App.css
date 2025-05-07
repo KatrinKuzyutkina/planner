@@ -255,6 +255,7 @@
   gap: 20px;
   width: 100%;
 }
+
 @media (max-width: 900px) {
   .main-flex-row {
     flex-direction: column;
@@ -265,12 +266,19 @@
     gap: 20px;
   }
   .task-form {
-    margin-bottom: 0;
-    margin-top: -160px;
-    order: 2;
+    order: 1; 
+    margin-top: -620px !important;
   }
-  .add-button {
-    margin-top: -160px;
+  .notes-form {
+    order: 1;
+    margin-top: -620px !important;
+  }
+  .productivity-chart {
+    margin-top: -650px !important;
+  }
+  .sidebar-header h2 {
+    margin: 0; 
+    padding: 0; 
   }
 }
 .task-form form {
