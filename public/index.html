@@ -1,41 +1,13 @@
 <!DOCTYPE html>
 <html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#000000" />
     <title>Планировщик задач</title>
-    <link rel="stylesheet" href="scr/style/App.css">
-</head>
-<body>
+  </head>
+  <body>
+    <noscript>Для работы этого приложения необходим включенный JavaScript.</noscript>
     <div id="root"></div>
-    <script src="scr/App.js"></script>
-    <script>
-        // Запуск серверной части
-        const { spawn } = require('child_process');
-        
-        // Запускаем основной сервер
-        const server = spawn('node', ['server/index.js']);
-        
-        // Запускаем телеграм-бота
-        const bot = spawn('node', ['server/telegramBot.js']);
-
-        // Логируем вывод в консоль
-        server.stdout.on('data', (data) => {
-            console.log(`Сервер: ${data}`);
-        });
-
-        bot.stdout.on('data', (data) => {
-            console.log(`Телеграм-бот: ${data}`);
-        });
-
-        // Обработка ошибок
-        server.stderr.on('data', (data) => {
-            console.error(`Ошибка сервера: ${data}`);
-        });
-
-        bot.stderr.on('data', (data) => {
-            console.error(`Ошибка бота: ${data}`);
-        });
-    </script>
-</body>
-</html>
+  </body>
+  </html>

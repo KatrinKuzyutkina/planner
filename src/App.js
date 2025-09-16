@@ -23,6 +23,7 @@ function App() {
     if (filterStatus === 'incomplete') return tasks.filter(t => !t.completed);
     return tasks;
   };
+
   const handleCategoryClick = (cat) => {
     setSelectedCategory(cat);
     setSelectedNoteCategory(null);

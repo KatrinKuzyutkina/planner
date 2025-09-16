@@ -100,3 +100,5 @@ export async function updateSettings(settings) {
     body: JSON.stringify(settings)
   });
 }
+
+// (Блок аутентификации удалён по запросу)
