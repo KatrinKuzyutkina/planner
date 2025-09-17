@@ -57,10 +57,13 @@ app.post('/auth/register', async (req, res) => {
     if (!username || !password) {
       return res.status(400).json({ message: 'Укажите username и password' });
     }
+    if (String(password).length < 8) {
+      return res.status(400).json({ message: 'Пароль должен быть не менее 8 символов' });
+    }
     // Проверим, что пользователя с таким username нет
     db.query('SELECT id FROM users WHERE username = ?', [username], async (err, rows) => {
       if (err) return res.status(500).json({ message: 'Ошибка сервера' });
-      if (rows.length > 0) return res.status(409).json({ message: 'Пользователь уже существует' });
+      if (rows.length > 0) return res.status(409).json({ message: 'Пользователь с таким логином уже зарегистрирован' });
 
       const hash = await bcrypt.hash(password, 10);
       db.query('INSERT INTO users (username, password) VALUES (?, ?)', [username, hash], (err, result) => {

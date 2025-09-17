@@ -20,9 +20,18 @@ export async function register(username, password) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ username, password })
   });
-  if (!res.ok) throw new Error(await res.text());
+  if (!res.ok) {
+    let msg = 'Ошибка регистрации';
+    try {
+      const err = await res.json();
+      msg = err?.message || msg;
+    } catch (_) {
+      msg = await res.text();
+    }
+    throw new Error(msg);
+  }
   const data = await res.json();
-  setToken(data.token);
+  if (data.token) setToken(data.token);
   return data;
 }
 
@@ -32,9 +41,18 @@ export async function login(username, password) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ username, password })
   });
-  if (!res.ok) throw new Error(await res.text());
+  if (!res.ok) {
+    let msg = 'Ошибка входа';
+    try {
+      const err = await res.json();
+      msg = err?.message || msg;
+    } catch (_) {
+      msg = await res.text();
+    }
+    throw new Error(msg);
+  }
   const data = await res.json();
-  setToken(data.token);
+  if (data.token) setToken(data.token);
   return data;
 }
 

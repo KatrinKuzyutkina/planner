@@ -159,6 +159,10 @@ function App() {
     if (e) e.preventDefault();
     setAuthError('');
     try {
+      if (authMode === 'register' && (!authPassword || authPassword.length < 8)) {
+        setAuthError('Пароль должен быть не менее 8 символов');
+        return;
+      }
       if (authMode === 'login') {
         const { user } = await apiLogin(authUsername, authPassword);
         setCurrentUser(user);
@@ -173,7 +177,7 @@ function App() {
       setAuthPassword('');
       await fetchAllData();
     } catch (err) {
-      setAuthError('Не удалось выполнить ' + (authMode === 'login' ? 'вход' : 'регистрацию'));
+      setAuthError(err?.message || ('Не удалось выполнить ' + (authMode === 'login' ? 'вход' : 'регистрацию')));
     }
   };
 
