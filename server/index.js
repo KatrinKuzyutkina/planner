@@ -354,28 +354,42 @@ app.delete('/notes/:id', authenticateToken, (req, res) => {
 });
 
 // --- Настройки (цвет фона) ---
-app.get('/settings', (req, res) => {
-  db.query('SELECT * FROM settings LIMIT 1', (err, results) => {
+app.get('/settings', authenticateToken, (req, res) => {
+  db.query('SELECT * FROM settings WHERE user_id = ? LIMIT 1', [req.user.id], (err, results) => {
     if (err) return res.status(500).send('Ошибка сервера');
-    res.json(results[0] || {});
+    if (results && results.length > 0) {
+      return res.json(results[0]);
+    }
+    // Если настроек нет — создаём дефолтные и возвращаем
+    const defaultBg = '#ffffff';
+    db.query(
+      'INSERT INTO settings (user_id, backgroundColor, productivityBarColor) VALUES (?, ?, ?)',
+      [req.user.id, defaultBg, null],
+      (err2, result2) => {
+        if (err2) return res.status(500).send('Ошибка сервера');
+        res.json({ id: result2.insertId, user_id: req.user.id, backgroundColor: defaultBg, productivityBarColor: null });
+      }
+    );
   });
 });
 
-app.put('/settings', (req, res) => {
+app.put('/settings', authenticateToken, (req, res) => {
   const { backgroundColor, productivityBarColor } = req.body;
-  db.query('SELECT * FROM settings WHERE id = 1', (err, results) => {
-    if (err) return res.status(500).send('Ошибка сервера');
-    const current = results[0] || {};
-    const newBackground = typeof backgroundColor !== 'undefined' ? backgroundColor : current.backgroundColor;
-    const newBarColor = typeof productivityBarColor !== 'undefined' ? productivityBarColor : current.productivityBarColor;
-    db.query(
-      'UPDATE settings SET backgroundColor = ?, productivityBarColor = ? WHERE id = 1',
-      [newBackground, newBarColor],
-      (err) => {
-        if (err) return res.status(500).send('Ошибка сервера');
-        res.json({ message: 'Настройки обновлены' });
-      }
-    );
+  const bg = typeof backgroundColor !== 'undefined' ? backgroundColor : '#ffffff';
+  const bar = typeof productivityBarColor !== 'undefined' ? productivityBarColor : null;
+  const sql = `
+    INSERT INTO settings (user_id, backgroundColor, productivityBarColor)
+    VALUES (?, ?, ?)
+    ON DUPLICATE KEY UPDATE
+      backgroundColor = VALUES(backgroundColor),
+      productivityBarColor = VALUES(productivityBarColor)
+  `;
+  db.query(sql, [req.user.id, bg, bar], (err) => {
+    if (err) {
+      console.error('Ошибка при сохранении настроек:', err.sqlMessage || err.message);
+      return res.status(500).send('Ошибка сервера');
+    }
+    res.json({ message: 'Настройки обновлены' });
   });
 });
 

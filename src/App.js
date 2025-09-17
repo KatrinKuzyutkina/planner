@@ -129,7 +129,8 @@ function App() {
       setCategories(categoriesData);
       setNoteCategories(noteCategoriesData);
       setNotes(notesData);
-      if (settingsData.backgroundColor) setAppBackgroundColor(settingsData.backgroundColor);
+      // Важно: если у пользователя нет сохранённого цвета, сбрасываем в белый по умолчанию
+      setAppBackgroundColor(settingsData.backgroundColor || '#ffffff');
     } catch (error) {
       console.error('Ошибка при загрузке данных:', error);
     }
@@ -165,6 +166,9 @@ function App() {
         const { user } = await apiRegister(authUsername, authPassword);
         setCurrentUser(user);
       }
+      // Сбрасываем фон перед загрузкой настроек нового пользователя,
+      // чтобы не отображался цвет предыдущего аккаунта
+      setAppBackgroundColor('#ffffff');
       setAuthUsername('');
       setAuthPassword('');
       await fetchAllData();
@@ -178,6 +182,8 @@ function App() {
     setCurrentUser(null);
     setTasks([]);
     setNotes([]);
+    // Сбрасываем фон в белый для следующего входа
+    setAppBackgroundColor('#ffffff');
   };
 
   useEffect(() => {
