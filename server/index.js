@@ -1,9 +1,17 @@
 const express = require('express');
 const mysql = require('mysql2');
 const cors = require('cors');
+const bcrypt = require('bcrypt');
+const jwt = require('jsonwebtoken');
+require('dotenv').config();
 
 const app = express();
-app.use(cors());
+app.use(cors({
+  origin: true, // отражать запрашиваемый Origin
+  methods: ['GET','POST','PUT','PATCH','DELETE','OPTIONS'],
+  allowedHeaders: ['Content-Type','Authorization'],
+  credentials: true
+}));
 app.use(express.json());
 
 // Настройка подключения к базе данных MySQL
@@ -24,9 +32,75 @@ db.connect((err) => {
   console.log('Подключено к MySQL');
 });
 
-app.get('/tasks', (req, res) => {
-  const query = 'SELECT * FROM tasks';
-  db.query(query, (err, results) => {
+// --- Аутентификация ---
+const JWT_SECRET = process.env.JWT_SECRET || 'dev_secret_change_me';
+
+function generateToken(user) {
+  return jwt.sign({ id: user.id, username: user.username }, JWT_SECRET, { expiresIn: '7d' });
+}
+
+function authenticateToken(req, res, next) {
+  const authHeader = req.headers['authorization'] || '';
+  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : null;
+  if (!token) return res.status(401).json({ message: 'Токен не предоставлен' });
+  jwt.verify(token, JWT_SECRET, (err, payload) => {
+    if (err) return res.status(401).json({ message: 'Недействительный токен' });
+    req.user = { id: payload.id, username: payload.username };
+    next();
+  });
+}
+
+// Регистрация
+app.post('/auth/register', async (req, res) => {
+  try {
+    const { username, password } = req.body;
+    if (!username || !password) {
+      return res.status(400).json({ message: 'Укажите username и password' });
+    }
+    // Проверим, что пользователя с таким username нет
+    db.query('SELECT id FROM users WHERE username = ?', [username], async (err, rows) => {
+      if (err) return res.status(500).json({ message: 'Ошибка сервера' });
+      if (rows.length > 0) return res.status(409).json({ message: 'Пользователь уже существует' });
+
+      const hash = await bcrypt.hash(password, 10);
+      db.query('INSERT INTO users (username, password) VALUES (?, ?)', [username, hash], (err, result) => {
+        if (err) return res.status(500).json({ message: 'Ошибка сервера' });
+        const user = { id: result.insertId, username };
+        const token = generateToken(user);
+        res.status(201).json({ user, token });
+      });
+    });
+  } catch (e) {
+    res.status(500).json({ message: 'Ошибка сервера' });
+  }
+});
+
+// Вход
+app.post('/auth/login', (req, res) => {
+  const { username, password } = req.body;
+  if (!username || !password) {
+    return res.status(400).json({ message: 'Укажите username и password' });
+  }
+  db.query('SELECT id, username, password FROM users WHERE username = ?', [username], async (err, rows) => {
+    if (err) return res.status(500).json({ message: 'Ошибка сервера' });
+    if (rows.length === 0) return res.status(401).json({ message: 'Неверные данные' });
+    const userRow = rows[0];
+    const ok = await bcrypt.compare(password, userRow.password);
+    if (!ok) return res.status(401).json({ message: 'Неверные данные' });
+    const user = { id: userRow.id, username: userRow.username };
+    const token = generateToken(user);
+    res.json({ user, token });
+  });
+});
+
+// Текущий пользователь
+app.get('/auth/me', authenticateToken, (req, res) => {
+  res.json({ id: req.user.id, username: req.user.username });
+});
+
+app.get('/tasks', authenticateToken, (req, res) => {
+  const query = 'SELECT * FROM tasks WHERE user_id = ?';
+  db.query(query, [req.user.id], (err, results) => {
     if (err) return res.status(500).send('Ошибка сервера');
 
     console.log("Сырые данные из БД:", results);
@@ -46,19 +120,20 @@ app.get('/tasks', (req, res) => {
   });
 });
 
-app.post('/tasks', (req, res) => {
+app.post('/tasks', authenticateToken, (req, res) => {
   const { title, dueDate, startTime, endTime, category } = req.body;
 
-  // Всегда используем user_id = 1
-  const userId = 1;
+  const userId = req.user.id;
   const query = `
     INSERT INTO tasks 
     (title, due_date, start_time, end_time, category, user_id) 
     VALUES (?, ?, ?, ?, ?, ?)
   `;
 
-  const dbCategory = category && category.trim() !== '' ? category : null;
-  db.query(query, [title, dueDate, startTime, endTime, dbCategory, userId], (err, result) => {
+  const dbCategory = category && String(category).trim() !== '' ? category : null;
+  const dbStart = startTime && String(startTime).trim() !== '' ? startTime : '00:00:00';
+  const dbEnd = endTime && String(endTime).trim() !== '' ? endTime : '00:00:00';
+  db.query(query, [title, dueDate, dbStart, dbEnd, dbCategory, userId], (err, result) => {
     if (err) {
       console.error('Ошибка при добавлении задачи:', err);
       return res.status(500).send('Ошибка сервера');
@@ -68,23 +143,23 @@ app.post('/tasks', (req, res) => {
       id: result.insertId,
       title,
       dueDate,
-      startTime,
-      endTime,
+      startTime: dbStart,
+      endTime: dbEnd,
       category: dbCategory,
       completed: false
     });
   });
 });
 
-app.delete('/tasks/:id', (req, res) => {
+app.delete('/tasks/:id', authenticateToken, (req, res) => {
   const id = Number(req.params.id);
   if (isNaN(id)) {
     console.error('Некорректный id задачи:', req.params.id);
     return res.status(400).json({ message: 'Некорректный id задачи' });
   }
   console.log('DELETE /tasks/:id', id);
-  const query = 'DELETE FROM tasks WHERE id = ?';
-  db.query(query, [id], (err, result) => {
+  const query = 'DELETE FROM tasks WHERE id = ? AND user_id = ?';
+  db.query(query, [id, req.user.id], (err, result) => {
     if (err) {
       console.error('Ошибка при удалении задачи:', err);
       return res.status(500).json({ message: 'Ошибка сервера' });
@@ -97,7 +172,7 @@ app.delete('/tasks/:id', (req, res) => {
   });
 });
 
-app.put('/tasks/:id', (req, res) => {
+app.put('/tasks/:id', authenticateToken, (req, res) => {
   const { id } = req.params;
   let { title, dueDate, startTime, endTime, category, completed } = req.body;
 
@@ -111,9 +186,9 @@ app.put('/tasks/:id', (req, res) => {
 
   console.log(`Обновление задачи с ID ${id}:`, { title, dueDate, startTime, endTime, category, completed });
 
-  const query = 'UPDATE tasks SET title = ?, due_date = ?, start_time = ?, end_time = ?, category = ?, completed = ?, notified = 0 WHERE id = ?';
+  const query = 'UPDATE tasks SET title = ?, due_date = ?, start_time = ?, end_time = ?, category = ?, completed = ?, notified = 0 WHERE id = ? AND user_id = ?';
 
-  db.query(query, [title, dueDate, startTime, endTime, category, completed, id], (err, result) => {
+  db.query(query, [title, dueDate, startTime, endTime, category, completed, id, req.user.id], (err, result) => {
     if (err) {
       console.error('Ошибка при обновлении задачи:', err);
       return res.status(500).json({ message: 'Ошибка сервера', error: err.sqlMessage });
@@ -140,7 +215,7 @@ app.put('/tasks/:id', (req, res) => {
   });
 });
 
-app.patch('/tasks/:id', (req, res) => {
+app.patch('/tasks/:id', authenticateToken, (req, res) => {
   const { id } = req.params;
   let { title, dueDate, startTime, endTime, category, completed } = req.body;
 
@@ -154,9 +229,9 @@ app.patch('/tasks/:id', (req, res) => {
 
   console.log(`PATCH задачи с ID ${id}:`, { title, dueDate, startTime, endTime, category, completed });
 
-  const query = 'UPDATE tasks SET title = ?, due_date = ?, start_time = ?, end_time = ?, category = ?, completed = ? WHERE id = ?';
+  const query = 'UPDATE tasks SET title = ?, due_date = ?, start_time = ?, end_time = ?, category = ?, completed = ? WHERE id = ? AND user_id = ?';
 
-  db.query(query, [title, dueDate, startTime, endTime, category, completed, id], (err, result) => {
+  db.query(query, [title, dueDate, startTime, endTime, category, completed, id, req.user.id], (err, result) => {
     if (err) {
       console.error('Ошибка при обновлении задачи:', err);
       return res.status(500).json({ message: 'Ошибка сервера', error: err.sqlMessage });
@@ -184,30 +259,32 @@ app.patch('/tasks/:id', (req, res) => {
 });
 
 // --- Категории задач ---
-app.get('/categories', (req, res) => {
-  db.query('SELECT * FROM categories', (err, results) => {
+app.get('/categories', authenticateToken, (req, res) => {
+  db.query('SELECT * FROM categories WHERE user_id = ?', [req.user.id], (err, results) => {
     if (err) return res.status(500).send('Ошибка сервера');
     res.json(results);
   });
 });
 
-app.post('/categories', (req, res) => {
+app.post('/categories', authenticateToken, (req, res) => {
   const { name, color } = req.body;
-  db.query('INSERT INTO categories (name, color) VALUES (?, ?)', [name, color], (err, result) => {
+  db.query('INSERT INTO categories (name, color, user_id) VALUES (?, ?, ?)', [name, color, req.user.id], (err, result) => {
     if (err) return res.status(500).send('Ошибка сервера');
     res.status(201).json({ id: result.insertId, name, color });
   });
 });
 
-app.delete('/categories/:id', (req, res) => {
+app.delete('/categories/:id', authenticateToken, (req, res) => {
   const { id } = req.params;
-  db.query('SELECT name FROM categories WHERE id = ?', [id], (err, results) => {
+  // Проверяем, что категория принадлежит пользователю
+  db.query('SELECT name FROM categories WHERE id = ? AND user_id = ?', [id, req.user.id], (err, results) => {
     if (err) return res.status(500).send('Ошибка сервера');
     if (!results.length) return res.status(404).send('Категория не найдена');
     const catName = results[0].name;
-    db.query('DELETE FROM tasks WHERE category = ?', [catName], (err) => {
+    // Удаляем задачи этой категории только текущего пользователя
+    db.query('DELETE FROM tasks WHERE category = ? AND user_id = ?', [catName, req.user.id], (err) => {
       if (err) return res.status(500).send('Ошибка при удалении задач этой категории');
-      db.query('DELETE FROM categories WHERE id = ?', [id], (err) => {
+      db.query('DELETE FROM categories WHERE id = ? AND user_id = ?', [id, req.user.id], (err) => {
         if (err) return res.status(500).send('Ошибка сервера');
         res.json({ message: 'Категория и все её задачи удалены' });
       });
@@ -216,58 +293,62 @@ app.delete('/categories/:id', (req, res) => {
 })
 
 // --- Категории заметок ---
-app.get('/note-categories', (req, res) => {
-  db.query('SELECT * FROM note_categories', (err, results) => {
+app.get('/note-categories', authenticateToken, (req, res) => {
+  db.query('SELECT * FROM note_categories WHERE user_id = ?', [req.user.id], (err, results) => {
     if (err) return res.status(500).send('Ошибка сервера');
     res.json(results);
   });
 });
 
-app.post('/note-categories', (req, res) => {
+app.post('/note-categories', authenticateToken, (req, res) => {
   const { name, color } = req.body;
-  db.query('INSERT INTO note_categories (name, color) VALUES (?, ?)', [name, color], (err, result) => {
+  db.query('INSERT INTO note_categories (name, color, user_id) VALUES (?, ?, ?)', [name, color, req.user.id], (err, result) => {
     if (err) return res.status(500).send('Ошибка сервера');
     res.status(201).json({ id: result.insertId, name, color });
   });
 });
 
-app.delete('/note-categories/:id', (req, res) => {
+app.delete('/note-categories/:id', authenticateToken, (req, res) => {
   const { id } = req.params;
-  db.query('DELETE FROM note_categories WHERE id = ?', [id], (err) => {
+  db.query('DELETE FROM note_categories WHERE id = ? AND user_id = ?', [id, req.user.id], (err, result) => {
     if (err) return res.status(500).send('Ошибка сервера');
+    if (result.affectedRows === 0) return res.status(404).json({ message: 'Категория заметок не найдена' });
     res.json({ message: 'Категория заметок удалена' });
   });
 });
 
 // --- Заметки ---
-app.get('/notes', (req, res) => {
-  db.query('SELECT * FROM notes', (err, results) => {
+app.get('/notes', authenticateToken, (req, res) => {
+  db.query('SELECT * FROM notes WHERE user_id = ?', [req.user.id], (err, results) => {
     if (err) return res.status(500).send('Ошибка сервера');
     res.json(results);
   });
 });
 
-app.post('/notes', (req, res) => {
+app.post('/notes', authenticateToken, (req, res) => {
   const { text, category } = req.body;
-  db.query('INSERT INTO notes (text, category) VALUES (?, ?)', [text, category], (err, result) => {
+  const dbCategory = category && String(category).trim() !== '' ? category : null;
+  db.query('INSERT INTO notes (text, category, user_id) VALUES (?, ?, ?)', [text, dbCategory, req.user.id], (err, result) => {
     if (err) return res.status(500).send('Ошибка сервера');
-    res.status(201).json({ id: result.insertId, text, category });
+    res.status(201).json({ id: result.insertId, text, category: dbCategory });
   });
 });
 
-app.put('/notes/:id', (req, res) => {
+app.put('/notes/:id', authenticateToken, (req, res) => {
   const { id } = req.params;
   const { text, category } = req.body;
-  db.query('UPDATE notes SET text = ?, category = ? WHERE id = ?', [text, category, id], (err) => {
+  db.query('UPDATE notes SET text = ?, category = ? WHERE id = ? AND user_id = ?', [text, category, id, req.user.id], (err, result) => {
     if (err) return res.status(500).send('Ошибка сервера');
+    if (result.affectedRows === 0) return res.status(404).json({ message: 'Заметка не найдена' });
     res.json({ message: 'Заметка обновлена' });
   });
 });
 
-app.delete('/notes/:id', (req, res) => {
+app.delete('/notes/:id', authenticateToken, (req, res) => {
   const { id } = req.params;
-  db.query('DELETE FROM notes WHERE id = ?', [id], (err) => {
+  db.query('DELETE FROM notes WHERE id = ? AND user_id = ?', [id, req.user.id], (err, result) => {
     if (err) return res.status(500).send('Ошибка сервера');
+    if (result.affectedRows === 0) return res.status(404).json({ message: 'Заметка не найдена' });
     res.json({ message: 'Заметка удалена' });
   });
 });

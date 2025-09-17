@@ -14,7 +14,8 @@ import {
   getCategories, addCategory as apiAddCategory, deleteCategory as apiDeleteCategory,
   getNoteCategories, addNoteCategory as apiAddNoteCategory, deleteNoteCategory as apiDeleteNoteCategory,
   getNotes, addNote as apiAddNote, updateNote as apiUpdateNote, deleteNote as apiDeleteNote,
-  getSettings, updateSettings
+  getSettings, updateSettings,
+  login as apiLogin, register as apiRegister, getMe as apiGetMe, logout as apiLogout
 } from './api';
 
 function App() {
@@ -49,6 +50,11 @@ function App() {
   };
   const [tasks, setTasks] = useState([]);
   const [notes, setNotes] = useState([]);
+  const [currentUser, setCurrentUser] = useState(null);
+  const [authMode, setAuthMode] = useState('login'); // 'login' | 'register'
+  const [authUsername, setAuthUsername] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
+  const [authError, setAuthError] = useState('');
   const [newTask, setNewTask] = useState('');
   const [newDueDate, setNewDueDate] = useState('');
   const [newStartTime, setNewStartTime] = useState('');
@@ -130,12 +136,49 @@ function App() {
   };
 
   useEffect(() => {
+    // Сброс выбора при старте
     setSelectedCategory('all');
     setSelectedNoteCategory(null);
     localStorage.setItem('selectedCategory', 'all');
     localStorage.setItem('selectedNoteCategory', 'null');
-    fetchAllData();
+
+    // Проверяем, авторизован ли пользователь по токену
+    (async () => {
+      try {
+        const me = await apiGetMe();
+        setCurrentUser(me);
+        await fetchAllData();
+      } catch (_) {
+        setCurrentUser(null);
+      }
+    })();
   }, []);
+
+  const handleAuthSubmit = async (e) => {
+    if (e) e.preventDefault();
+    setAuthError('');
+    try {
+      if (authMode === 'login') {
+        const { user } = await apiLogin(authUsername, authPassword);
+        setCurrentUser(user);
+      } else {
+        const { user } = await apiRegister(authUsername, authPassword);
+        setCurrentUser(user);
+      }
+      setAuthUsername('');
+      setAuthPassword('');
+      await fetchAllData();
+    } catch (err) {
+      setAuthError('Не удалось выполнить ' + (authMode === 'login' ? 'вход' : 'регистрацию'));
+    }
+  };
+
+  const handleLogout = async () => {
+    apiLogout();
+    setCurrentUser(null);
+    setTasks([]);
+    setNotes([]);
+  };
 
   useEffect(() => {
     const formattedDate = formatDateISO(calendarDate);
@@ -348,9 +391,48 @@ function App() {
 
   const tasksForHistogram = tasks.filter(task => task.dueDate && task.startTime && task.endTime);
 
+  if (!currentUser) {
+    return (
+      <div className="App" style={{ backgroundColor: '#ffffff', minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <form onSubmit={handleAuthSubmit} style={{ background: '#fff', padding: 24, borderRadius: 12, boxShadow: '0 6px 24px rgba(0,0,0,0.08)', width: 360 }}>
+          <h2 style={{ marginTop: 0, marginBottom: 16 }}>{authMode === 'login' ? 'Вход' : 'Регистрация'}</h2>
+          <input
+            type="text"
+            placeholder="Логин"
+            value={authUsername}
+            onChange={(e) => setAuthUsername(e.target.value)}
+            style={{ width: '100%', padding: 10, marginBottom: 10, borderRadius: 8, border: '1px solid #ccc' }}
+          />
+          <input
+            type="password"
+            placeholder="Пароль"
+            value={authPassword}
+            onChange={(e) => setAuthPassword(e.target.value)}
+            style={{ width: '100%', padding: 10, marginBottom: 10, borderRadius: 8, border: '1px solid #ccc' }}
+          />
+          {authError && <div style={{ color: '#c00', marginBottom: 10 }}>{authError}</div>}
+          <button type="submit" style={{ width: '100%', padding: 10, borderRadius: 8, border: '1px solid #aaa', background: '#c7c3dc', fontWeight: 'bold' }}>
+            {authMode === 'login' ? 'Войти' : 'Зарегистрироваться'}
+          </button>
+          <div style={{ marginTop: 12, textAlign: 'center' }}>
+            <button type="button" onClick={() => setAuthMode(authMode === 'login' ? 'register' : 'login')} style={{ background: 'transparent', border: 'none', color: '#5a2c63', cursor: 'pointer' }}>
+              {authMode === 'login' ? 'Нет аккаунта? Регистрация' : 'Уже есть аккаунт? Войти'}
+            </button>
+          </div>
+        </form>
+      </div>
+    );
+  }
+
   return (
     <div className="App" style={{ backgroundColor: showBgPicker ? tempBgColor : appBackgroundColor }}>
       <div className="container">
+        <div style={{ position: 'absolute', top: 20, right: 20, display: 'flex', gap: 8 }}>
+          <div style={{ alignSelf: 'center', color: '#333' }}>👤 {currentUser?.username}</div>
+          <button onClick={handleLogout} style={{ padding: '6px 10px', borderRadius: 8, border: '1px solid #ccc', background: '#f5f5f5', cursor: 'pointer' }}>Выйти</button>
+        </div>
+        {/* Отступ сверху, чтобы избежать наложения элементов */}
+        <div style={{ height: 60 }} />
         <button
           className="hamburger-menu"
           onClick={toggleSidebar}

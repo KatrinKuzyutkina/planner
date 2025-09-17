@@ -1,46 +1,94 @@
 const API_URL = 'http://localhost:3001';
 
+function getToken() {
+  try { return localStorage.getItem('token'); } catch (_) { return null; }
+}
+
+function authHeaders() {
+  const token = getToken();
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+export function setToken(token) {
+  localStorage.setItem('token', token || '');
+}
+
+// --- Аутентификация ---
+export async function register(username, password) {
+  const res = await fetch(`${API_URL}/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password })
+  });
+  if (!res.ok) throw new Error(await res.text());
+  const data = await res.json();
+  setToken(data.token);
+  return data;
+}
+
+export async function login(username, password) {
+  const res = await fetch(`${API_URL}/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password })
+  });
+  if (!res.ok) throw new Error(await res.text());
+  const data = await res.json();
+  setToken(data.token);
+  return data;
+}
+
+export async function getMe() {
+  const res = await fetch(`${API_URL}/auth/me`, { headers: { ...authHeaders() } });
+  if (!res.ok) throw new Error('unauthorized');
+  return res.json();
+}
+
+export function logout() {
+  setToken('');
+}
+
 // --- Категории задач ---
 export async function getCategories() {
-  const res = await fetch(`${API_URL}/categories`);
+  const res = await fetch(`${API_URL}/categories`, { headers: { ...authHeaders() } });
   return res.json();
 }
 export async function addCategory(category) {
   await fetch(`${API_URL}/categories`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
     body: JSON.stringify(category)
   });
 }
 export async function deleteCategory(id) {
-  await fetch(`${API_URL}/categories/${id}`, { method: 'DELETE' });
+  await fetch(`${API_URL}/categories/${id}`, { method: 'DELETE', headers: { ...authHeaders() } });
 }
 
 // --- Категории заметок ---
 export async function getNoteCategories() {
-  const res = await fetch(`${API_URL}/note-categories`);
+  const res = await fetch(`${API_URL}/note-categories`, { headers: { ...authHeaders() } });
   return res.json();
 }
 export async function addNoteCategory(category) {
   await fetch(`${API_URL}/note-categories`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
     body: JSON.stringify(category)
   });
 }
 export async function deleteNoteCategory(id) {
-  await fetch(`${API_URL}/note-categories/${id}`, { method: 'DELETE' });
+  await fetch(`${API_URL}/note-categories/${id}`, { method: 'DELETE', headers: { ...authHeaders() } });
 }
 
 // --- Задачи ---
 export async function getTasks() {
-  const res = await fetch(`${API_URL}/tasks`);
+  const res = await fetch(`${API_URL}/tasks`, { headers: { ...authHeaders() } });
   return res.json();
 }
 export async function addTask(task) {
   await fetch(`${API_URL}/tasks`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
     body: JSON.stringify(task)
   });
 }
@@ -49,7 +97,7 @@ export async function updateTask(id, task) {
   const safeTask = { ...task, completed: typeof task.completed === 'undefined' ? false : !!task.completed };
   const res = await fetch(`${API_URL}/tasks/${id}`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
     body: JSON.stringify(safeTask)
   });
   if (!res.ok) {
@@ -59,7 +107,7 @@ export async function updateTask(id, task) {
   return res.json();
 }
 export async function deleteTask(id) {
-  const res = await fetch(`${API_URL}/tasks/${id}`, { method: 'DELETE' });
+  const res = await fetch(`${API_URL}/tasks/${id}`, { method: 'DELETE', headers: { ...authHeaders() } });
   if (!res.ok) {
     throw new Error('Ошибка при удалении задачи на сервере');
   }
@@ -67,38 +115,38 @@ export async function deleteTask(id) {
 
 // --- Заметки ---
 export async function getNotes() {
-  const res = await fetch(`${API_URL}/notes`);
+  const res = await fetch(`${API_URL}/notes`, { headers: { ...authHeaders() } });
   return res.json();
 }
 export async function addNote(note) {
   await fetch(`${API_URL}/notes`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
     body: JSON.stringify(note)
   });
 }
 export async function updateNote(id, note) {
   await fetch(`${API_URL}/notes/${id}`, {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
     body: JSON.stringify(note)
   });
 }
 export async function deleteNote(id) {
-  await fetch(`${API_URL}/notes/${id}`, { method: 'DELETE' });
+  await fetch(`${API_URL}/notes/${id}`, { method: 'DELETE', headers: { ...authHeaders() } });
 }
 
 // --- Настройки ---
 export async function getSettings() {
-  const res = await fetch(`${API_URL}/settings`);
+  const res = await fetch(`${API_URL}/settings`, { headers: { ...authHeaders() } });
   return res.json();
 }
 export async function updateSettings(settings) {
   await fetch(`${API_URL}/settings`, {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
     body: JSON.stringify(settings)
   });
 }
 
-// (Блок аутентификации удалён по запросу)
+// Конец API клиента
