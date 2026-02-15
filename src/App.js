@@ -5,6 +5,8 @@ import Sidebar from './Sidebar';
 import TaskList from './TaskList';
 import Calendar from 'react-calendar';
 import { SketchPicker } from 'react-color';
+import ReactQuill from 'react-quill';
+import 'react-quill/dist/quill.snow.css';
 import TaskHistogram from './TaskHistogram';
 import ProductivityChartSection from './ProductivityChartSection';
 import './style/Notes.css';
@@ -472,8 +474,14 @@ function App() {
     <div className="App" style={{ backgroundColor: showBgPicker ? tempBgColor : appBackgroundColor }}>
       <div className="container">
         <div style={{ position: 'absolute', top: 20, right: 20, display: 'flex', gap: 8, zIndex: 2002 }}>
-          <button onClick={() => { setEditUsername(currentUser?.username || ''); setEditPassword(''); setShowSettings(true); }} style={{ padding: '6px 10px', borderRadius: 8, border: '1px solid #ccc', background: '#fff', cursor: 'pointer' }} title="Настройки">👤 {currentUser?.username}</button>
-          <button onClick={handleLogout} style={{ padding: '6px 10px', borderRadius: 8, border: '1px solid #ccc', background: '#f5f5f5', cursor: 'pointer' }}>Выйти</button>
+          <button onClick={() => { setEditUsername(currentUser?.username || ''); setEditPassword(''); setShowSettings(true); }} style={{ padding: '6px 10px', borderRadius: 8, border: '1px solid #ccc', background: '#e6d6ea', color: '#5a2c63', cursor: 'pointer' }} title="Настройки">👤 {currentUser?.username}</button>
+          <button onClick={handleLogout} style={{ padding: '6px 10px', borderRadius: 8, border: '1px solid #ccc', background: '#e6d6ea', color: '#5a2c63', cursor: 'pointer' }}>Выйти</button>
+        </div>
+
+        <div style={{ position: 'absolute', top: 60, right: 20, zIndex: 2001 }}>
+          <button className="bg-color-picker" onClick={() => setShowBgPicker(!showBgPicker)} style={{ minWidth: 'auto', padding: '6px 32px', background: '#e6d6ea', color: '#5a2c63' }}>
+            Изменить фон
+          </button>
         </div>
 
         {showSettings && (
@@ -566,9 +574,6 @@ function App() {
           />
         </div>
         <div className="content">
-          <button className="bg-color-picker" onClick={() => setShowBgPicker(!showBgPicker)}>
-            Изменить фон
-          </button>
           {showBgPicker && (
             <div className="color-picker-right">
               <SketchPicker color={tempBgColor} onChangeComplete={(color) => setTempBgColor(color.hex)} />
@@ -806,7 +811,7 @@ const TaskForm = ({
   };
 
   return (
-    <div className="task-form" style={{ marginTop: '10px' }}>
+    <div className="task-form" style={{ marginTop: '30px' }}>
       <div style={{ display: 'flex', alignItems: 'flex-start' }}>
         <button
           type="button"
@@ -956,7 +961,7 @@ const NotesForm = ({ onAddNote, noteCategories, selectedNoteCategory, onNoteCate
   };
 
   return (
-    <div className="notes-form" style={{ marginTop: '10px' }}>
+    <div className="notes-form" style={{ marginTop: '30px' }}>
       <button
         className="add-note-button"
         onClick={toggleForm}
@@ -993,11 +998,19 @@ const NotesForm = ({ onAddNote, noteCategories, selectedNoteCategory, onNoteCate
             maxWidth: '1200px',
           }}
         >
-          <textarea
+          <ReactQuill
             value={noteText}
-            onChange={(e) => setNoteText(e.target.value)}
+            onChange={setNoteText}
             placeholder="Введите текст заметки"
-            style={{ ...pastelStyle, width: '98%', height: '100px', resize: 'none' }}
+            modules={{
+              toolbar: [
+                ['bold', 'italic', 'underline', 'strike'],
+                ['blockquote', 'code-block'],
+                [{ list: 'ordered' }, { list: 'bullet' }],
+                ['clean']
+              ]
+            }}
+            style={{ backgroundColor: '#fff', minHeight: '150px' }}
           />
           {(selectedNoteCategory === null || selectedNoteCategory === 'all') ? (
             noteCategories.length > 0 ? (
@@ -1079,9 +1092,9 @@ const NotesList = ({ notes, onEditNote, onDeleteNote, noteCategories, selectedNo
   return (
     <div className="notes-list">
       {selectedNoteCategory === 'all' ? (
-        <h3>Все заметки</h3>
+        <h3 style={{ marginTop: '0px' }}>Все заметки</h3>
       ) : (
-        <h3>Категория: {selectedNoteCategory}</h3>
+        <h3 style={{ marginTop: '-5px' }}>Категория: {selectedNoteCategory}</h3>
       )}
 
       {notes.map((note) => (
@@ -1094,22 +1107,23 @@ const NotesList = ({ notes, onEditNote, onDeleteNote, noteCategories, selectedNo
             padding: '10px',
             borderRadius: '5px',
             marginBottom: '10px',
+            marginTop: '-5px',
           }}
         >
           {editingNoteId === note.id ? (
             <div>
-              <textarea
+              <ReactQuill
                 value={editedText}
-                onChange={(e) => setEditedText(e.target.value)}
-                autoFocus
-                style={{
-                  width: '99%',
-                  padding: '8px',
-                  marginBottom: '10px',
-                  resize: 'none',
-                  border: 'none',
-                  borderRadius: '4px',
+                onChange={setEditedText}
+                modules={{
+                  toolbar: [
+                    ['bold', 'italic', 'underline', 'strike'],
+                    ['blockquote', 'code-block'],
+                    [{ list: 'ordered' }, { list: 'bullet' }],
+                    ['clean']
+                  ]
                 }}
+                style={{ backgroundColor: '#fff', marginBottom: '10px', minHeight: '150px' }}
               />
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: '10px' }}>
                 <button
@@ -1123,7 +1137,7 @@ const NotesList = ({ notes, onEditNote, onDeleteNote, noteCategories, selectedNo
                     cursor: 'pointer',
                     transition: 'background-color 0.3s',
                     marginRight: '100px',
-                    marginTop: '80px',
+                    marginTop: '10px',
                   }}
                 >
                   Сохранить
@@ -1134,7 +1148,7 @@ const NotesList = ({ notes, onEditNote, onDeleteNote, noteCategories, selectedNo
                     padding: '6px 12px',
                     borderRadius: '4px',
                     marginRight: '5px',
-                    marginTop: '80px',
+                    marginTop: '10px',
                     backgroundColor: '#e6d6ea',
                     color: '#5a2c63',
                     border: '1px solid #d1b8d9',
@@ -1148,14 +1162,13 @@ const NotesList = ({ notes, onEditNote, onDeleteNote, noteCategories, selectedNo
             <div>
               <div
                 style={{
-                  whiteSpace: 'pre-wrap',
                   wordBreak: 'break-word',
                   marginBottom: '10px',
+                  lineHeight: '1.6',
                 }}
-              >
-                {note.text}
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: '10px' }}>
+                dangerouslySetInnerHTML={{ __html: note.text }}
+              />
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: '10px', marginTop: '16px' }}>
                 <button
                   onClick={() => startEditing(note)}
                   style={{

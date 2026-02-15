@@ -360,13 +360,12 @@
   border: 1px solid #d1b8d9;
 }
 .bg-color-picker {
-  position: absolute;
-  top: 60px;
-  right: 20px;
+  position: relative;
+  width: 100%;
   background-color: #e9ecef;
   color: #212529;
   border: 1px solid #ced4da;
-  padding: 6px 10px;
+  padding: 10px 20px;
   border-radius: 6px;
   cursor: pointer;
   font-size: 14px;
@@ -472,3 +471,54 @@
   margin-right: 10px;
 }
 
+/* Quill Editor Styles */
+.ql-container {
+  font-size: 16px;
+  border: 1px solid #ccc;
+  border-top: none;
+  font-family: Arial, sans-serif;
+  border-radius: 0 0 6px 6px;
+}
+
+.ql-editor {
+  min-height: 150px;
+  padding: 12px;
+  background-color: #fff;
+}
+
+.ql-editor.ql-blank::before {
+  color: #999;
+  font-style: italic;
+}
+
+.ql-toolbar {
+  border: 1px solid #ccc;
+  border-radius: 6px 6px 0 0;
+  background-color: #f9f9f9;
+}
+
+.ql-toolbar.ql-snow .ql-stroke {
+  stroke: #5a2c63;
+}
+
+.ql-toolbar.ql-snow .ql-fill {
+  fill: #5a2c63;
+}
+
+.ql-toolbar.ql-snow .ql-picker-label {
+  color: #5a2c63;
+}
+
+.ql-toolbar.ql-snow button:hover,
+.ql-toolbar.ql-snow button.ql-active,
+.ql-toolbar.ql-snow button.ql-active.ql-selected {
+  color: #846eaf;
+}
+
+.ql-toolbar.ql-snow button:hover .ql-stroke {
+  stroke: #846eaf;
+}
+
+.ql-toolbar.ql-snow button:hover .ql-fill {
+  fill: #846eaf;
+}
