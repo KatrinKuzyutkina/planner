@@ -101,6 +101,71 @@ app.get('/auth/me', authenticateToken, (req, res) => {
   res.json({ id: req.user.id, username: req.user.username });
 });
 
+// Обновление профиля пользователя (username, password)
+app.put('/auth/me', authenticateToken, async (req, res) => {
+  try {
+    const { username, password } = req.body;
+    const userId = req.user.id;
+
+    if (!username && !password) return res.status(400).json({ message: 'Нечего обновлять' });
+
+    // Если смена username — проверим уникальность
+    if (username) {
+      db.query('SELECT id FROM users WHERE username = ? AND id != ?', [username, userId], async (err, rows) => {
+        if (err) return res.status(500).json({ message: 'Ошибка сервера' });
+        if (rows.length > 0) return res.status(409).json({ message: 'Логин уже занят' });
+        // Обновим username (и пароль ниже, если есть)
+        const finishUpdate = async () => {
+          if (password) {
+            if (String(password).length < 8) return res.status(400).json({ message: 'Пароль должен быть не менее 8 символов' });
+            const hash = await bcrypt.hash(password, 10);
+            db.query('UPDATE users SET username = ?, password = ? WHERE id = ?', [username, hash, userId], (err2) => {
+              if (err2) return res.status(500).json({ message: 'Ошибка сервера' });
+              return res.json({ message: 'Профиль обновлён', username });
+            });
+          } else {
+            db.query('UPDATE users SET username = ? WHERE id = ?', [username, userId], (err2) => {
+              if (err2) return res.status(500).json({ message: 'Ошибка сервера' });
+              return res.json({ message: 'Профиль обновлён', username });
+            });
+          }
+        };
+        finishUpdate();
+      });
+      return;
+    }
+
+    // Только пароль
+    if (password) {
+      if (String(password).length < 8) return res.status(400).json({ message: 'Пароль должен быть не менее 8 символов' });
+      const hash = await bcrypt.hash(password, 10);
+      db.query('UPDATE users SET password = ? WHERE id = ?', [hash, userId], (err) => {
+        if (err) return res.status(500).json({ message: 'Ошибка сервера' });
+        return res.json({ message: 'Пароль обновлён' });
+      });
+      return;
+    }
+  } catch (e) {
+    console.error('Ошибка при обновлении профиля:', e);
+    res.status(500).json({ message: 'Ошибка сервера' });
+  }
+});
+
+// Генерация ссылки для подключения Telegram: возвращает ссылку с токеном пользователя
+app.get('/auth/telegram-link', authenticateToken, (req, res) => {
+  try {
+    const token = (req.headers['authorization'] || '').startsWith('Bearer ') ? req.headers['authorization'].slice(7) : '';
+    const botName = process.env.TELEGRAM_BOT_USERNAME || null;
+    if (!botName) {
+      return res.status(500).json({ message: 'Telegram bot username not configured on server' });
+    }
+    const link = `https://t.me/${botName}?start=${encodeURIComponent(token)}`;
+    res.json({ link });
+  } catch (e) {
+    res.status(500).json({ message: 'Ошибка сервера' });
+  }
+});
+
 app.get('/tasks', authenticateToken, (req, res) => {
   const query = 'SELECT * FROM tasks WHERE user_id = ?';
   db.query(query, [req.user.id], (err, results) => {

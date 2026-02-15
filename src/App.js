@@ -15,7 +15,8 @@ import {
   getNoteCategories, addNoteCategory as apiAddNoteCategory, deleteNoteCategory as apiDeleteNoteCategory,
   getNotes, addNote as apiAddNote, updateNote as apiUpdateNote, deleteNote as apiDeleteNote,
   getSettings, updateSettings,
-  login as apiLogin, register as apiRegister, getMe as apiGetMe, logout as apiLogout
+  login as apiLogin, register as apiRegister, getMe as apiGetMe, logout as apiLogout,
+  updateUser as apiUpdateUser, getTelegramLink as apiGetTelegramLink
 } from './api';
 
 function App() {
@@ -77,6 +78,12 @@ function App() {
   const [appBackgroundColor, setAppBackgroundColor] = useState('#ffffff');
   const [showBgPicker, setShowBgPicker] = useState(false);
   const [tempBgColor, setTempBgColor] = useState(appBackgroundColor);
+  const [tempProdColor, setTempProdColor] = useState('#4caf50');
+  const [showSettings, setShowSettings] = useState(false);
+  const [editUsername, setEditUsername] = useState('');
+  const [editPassword, setEditPassword] = useState('');
+  const [showTelegramModal, setShowTelegramModal] = useState(false);
+  const [telegramCode, setTelegramCode] = useState('');
   const [calendarDate, setCalendarDate] = useState(new Date());
   const [selectedDateTasks, setSelectedDateTasks] = useState([]);
   const [editCalendarTaskIndex, setEditCalendarTaskIndex] = useState(null);
@@ -131,6 +138,8 @@ function App() {
       setNotes(notesData);
       // Важно: если у пользователя нет сохранённого цвета, сбрасываем в белый по умолчанию
       setAppBackgroundColor(settingsData.backgroundColor || '#ffffff');
+      setTempBgColor(settingsData.backgroundColor || '#ffffff');
+      setTempProdColor(settingsData.productivityBarColor || '#4caf50');
     } catch (error) {
       console.error('Ошибка при загрузке данных:', error);
     }
@@ -341,6 +350,31 @@ function App() {
     }
   };
 
+  const saveSettings = async () => {
+    try {
+      // Update username/password via API
+      const payload = {};
+      if (editUsername && editUsername !== currentUser?.username) payload.username = editUsername;
+      if (editPassword) payload.password = editPassword;
+      if (Object.keys(payload).length > 0) {
+        await apiUpdateUser(payload);
+        const me = await apiGetMe();
+        setCurrentUser(me);
+      }
+      setEditPassword('');
+      setShowSettings(false);
+    } catch (error) {
+      alert(error?.message || 'Ошибка при сохранении настроек.');
+    }
+  };
+
+  const connectTelegram = async () => {
+    // Генерируем 6-значный код
+    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    setTelegramCode(code);
+    setShowTelegramModal(true);
+  };
+
 
   const addNote = async (noteText, category) => {
     try {
@@ -437,10 +471,57 @@ function App() {
   return (
     <div className="App" style={{ backgroundColor: showBgPicker ? tempBgColor : appBackgroundColor }}>
       <div className="container">
-        <div style={{ position: 'absolute', top: 20, right: 20, display: 'flex', gap: 8 }}>
-          <div style={{ alignSelf: 'center', color: '#333' }}>👤 {currentUser?.username}</div>
+        <div style={{ position: 'absolute', top: 20, right: 20, display: 'flex', gap: 8, zIndex: 2002 }}>
+          <button onClick={() => { setEditUsername(currentUser?.username || ''); setEditPassword(''); setShowSettings(true); }} style={{ padding: '6px 10px', borderRadius: 8, border: '1px solid #ccc', background: '#fff', cursor: 'pointer' }} title="Настройки">👤 {currentUser?.username}</button>
           <button onClick={handleLogout} style={{ padding: '6px 10px', borderRadius: 8, border: '1px solid #ccc', background: '#f5f5f5', cursor: 'pointer' }}>Выйти</button>
         </div>
+
+        {showSettings && (
+          <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 3000 }}>
+            <div style={{ width: 420, maxWidth: '90%', background: '#fff', borderRadius: 10, padding: 18, boxShadow: '0 10px 30px rgba(0,0,0,0.2)' }}>
+              <h3 style={{ marginTop: 0 }}>Настройки</h3>
+              <div style={{ marginBottom: 8 }}>Текущий пользователь: <strong>{currentUser?.username}</strong></div>
+              <div style={{ marginBottom: 10, marginTop: 28 }}>
+                <label style={{ display: 'block', marginBottom: 6 }}>Никнейм</label>
+                <input value={editUsername} onChange={(e) => setEditUsername(e.target.value)} placeholder="Новый никнейм" style={{ width: '100%', padding: 8, borderRadius: 6, border: '1px solid #ccc' }} />
+              </div>
+              <div style={{ marginBottom: 14 }}>
+                <label style={{ display: 'block', marginBottom: 6 }}>Новый пароль</label>
+                <input value={editPassword} onChange={(e) => setEditPassword(e.target.value)} type="password" placeholder="Оставьте пустым, если не менять" style={{ width: '100%', padding: 8, borderRadius: 6, border: '1px solid #ccc' }} />
+              </div>
+              <div style={{ marginBottom: 14 }}>
+                <button onClick={connectTelegram} style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: 'none', background: '#846eaf', color: '#fff', cursor: 'pointer', fontWeight: '500' }}>Подключиться к Telegram</button>
+              </div>
+              <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+                <button onClick={() => setShowSettings(false)} style={{ padding: '8px 16px', borderRadius: 8, border: '1px solid #ccc', background: '#f5f5f5', cursor: 'pointer' }}>Отменить</button>
+                <button onClick={saveSettings} style={{ padding: '8px 16px', borderRadius: 8, border: 'none', background: '#c7c3dc', color: '#5a2c63', cursor: 'pointer', fontWeight: '500' }}>Сохранить</button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {showTelegramModal && (
+          <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 3001 }}>
+            <div style={{ width: 420, maxWidth: '90%', background: '#fff', borderRadius: 10, padding: 24, boxShadow: '0 10px 30px rgba(0,0,0,0.2)', textAlign: 'center' }}>
+              <h3 style={{ marginTop: 0, marginBottom: 20 }}>Подключение к Telegram</h3>
+              <div style={{ marginBottom: 20 }}>
+                <p style={{ fontSize: 14, color: '#666', marginBottom: 8 }}>Ваш код подключения:</p>
+                <div style={{ fontSize: 48, fontWeight: 'bold', color: '#5a2c63', fontFamily: 'monospace', letterSpacing: 8, marginBottom: 20 }}>
+                  {telegramCode}
+                </div>
+              </div>
+              <div style={{ marginBottom: 20, padding: 12, background: '#f5f5f5', borderRadius: 8 }}>
+                <p style={{ fontSize: 12, color: '#999', marginTop: 0 }}>Перейдите по ссылке и введите код:</p>
+                <a href="https://t.me/FlowTasker_bot" target="_blank" rel="noopener noreferrer" style={{ fontSize: 16, color: '#0088cc', textDecoration: 'none', fontWeight: '500' }}>
+                  https://t.me/FlowTasker_bot
+                </a>
+              </div>
+              <button onClick={() => setShowTelegramModal(false)} style={{ width: '100%', padding: '12px', borderRadius: 8, border: 'none', background: '#c7c3dc', color: '#5a2c63', cursor: 'pointer', fontWeight: '500', fontSize: 16 }}>
+                Готово
+              </button>
+            </div>
+          </div>
+        )}
         {/* Отступ сверху, чтобы избежать наложения элементов */}
         <div style={{ height: 60 }} />
         <button

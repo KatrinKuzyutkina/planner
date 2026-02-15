@@ -1,6 +1,8 @@
 const TelegramBot = require('node-telegram-bot-api');
 const { Client } = require('pg');
 const cron = require('node-cron');
+const jwt = require('jsonwebtoken');
+require('dotenv').config();
 
 // === Настройки подключения (оставьте свои значения) ===
 const token = '8069649873:AAHTT7kPfFsD4LS29LQ60T-eVx5VcnXUnt0';
@@ -20,11 +22,29 @@ const db = mysql.createPool({
 });
 
 console.log('Перед запуском cron.schedule');
-// === 1. Сохраняем chat_id пользователя при /start ===
-bot.onText(/\/start/, async (msg) => {
+// === 1. Обрабатываем /start. Если в /start передан токен — связываем chat_id с пользователем ===
+bot.onText(/\/start(?:\s+(\S+))?/, async (msg, match) => {
   const chatId = msg.chat.id;
   const username = msg.from.username || msg.from.first_name || '';
+  const startParam = match && match[1] ? match[1] : null;
   try {
+    if (startParam) {
+      const JWT_SECRET = process.env.JWT_SECRET || 'dev_secret_change_me';
+      try {
+        const payload = jwt.verify(startParam, JWT_SECRET);
+        const userId = payload.id;
+        // Обновляем существующего пользователя, устанавливая chat_id
+        await db.query('UPDATE users SET chat_id = ? WHERE id = ?', [chatId, userId]);
+        bot.sendMessage(chatId, 'Успешно подключено — вы будете получать уведомления.');
+        return;
+      } catch (err) {
+        // Если не валидный токен — просто проинформируем
+        bot.sendMessage(chatId, 'Невалидный токен подключения. Пожалуйста, запросите новую ссылку в приложении.');
+        return;
+      }
+    }
+
+    // Без параметра — стандартное поведение: если нет записи с таким chat_id, добавим пользователя с username
     const [rows] = await db.query('SELECT id FROM users WHERE chat_id = ?', [chatId]);
     if (rows.length === 0) {
       await db.query(

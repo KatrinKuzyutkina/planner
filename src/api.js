@@ -66,6 +66,28 @@ export function logout() {
   setToken('');
 }
 
+export async function updateUser(data) {
+  const res = await fetch(`${API_URL}/auth/me`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    body: JSON.stringify(data)
+  });
+  if (!res.ok) {
+    const txt = await res.json().catch(() => ({ message: 'Ошибка' }));
+    throw new Error(txt?.message || 'Ошибка');
+  }
+  return res.json();
+}
+
+export async function getTelegramLink() {
+  const res = await fetch(`${API_URL}/auth/telegram-link`, { headers: { ...authHeaders() } });
+  if (!res.ok) {
+    const txt = await res.json().catch(() => ({ message: 'Ошибка' }));
+    throw new Error(txt?.message || 'Ошибка');
+  }
+  return res.json();
+}
+
 // --- Категории задач ---
 export async function getCategories() {
   const res = await fetch(`${API_URL}/categories`, { headers: { ...authHeaders() } });

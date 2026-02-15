@@ -1,2018 +1,18 @@
-У меня есть файл App.js
-import React, { useState, useEffect } from 'react';
-import './style/App.css';
-import './style/calendar-overrides.css';
-import Sidebar from './Sidebar';
-import TaskList from './TaskList';
-import Calendar from 'react-calendar';
-import { SketchPicker } from 'react-color';
-import TaskHistogram from './TaskHistogram';
-import ProductivityChartSection from './ProductivityChartSection';
-import './style/Notes.css';
-
-import {
-  getTasks, addTask as apiAddTask, updateTask as apiUpdateTask, deleteTask as apiDeleteTask,
-  getCategories, addCategory as apiAddCategory, deleteCategory as apiDeleteCategory,
-  getNoteCategories, addNoteCategory as apiAddNoteCategory, deleteNoteCategory as apiDeleteNoteCategory,
-  getNotes, addNote as apiAddNote, updateNote as apiUpdateNote, deleteNote as apiDeleteNote,
-  getSettings, updateSettings
-} from './api';
-
-function App() {
-  const getFilteredTasks = () => {
-    if (filterStatus === 'completed') return tasks.filter(t => t.completed);
-    if (filterStatus === 'incomplete') return tasks.filter(t => !t.completed);
-    return tasks;
-  };
-  const handleCategoryClick = (cat) => {
-    setSelectedCategory(cat);
-    setSelectedNoteCategory(null);
-    localStorage.setItem('selectedCategory', cat);
-    localStorage.setItem('selectedNoteCategory', 'null');
-  };
-  const handleNoteCategoryClick = (cat) => {
-    setSelectedNoteCategory(cat);
-    setSelectedCategory(null);
-    localStorage.setItem('selectedNoteCategory', cat);
-    localStorage.setItem('selectedCategory', '');
-  };
-
-  const [isFormVisible, setIsFormVisible] = useState(false);
-  const [isDueDateTouched, setIsDueDateTouched] = useState(false);
-
-  const handleCalendarDateChange = (date) => {
-    setCalendarDate(date);
-    const formattedDate = formatDateISO(date);
-    const tasksForDate = getTasksByDate()[formattedDate] || [];
-    setSelectedDateTasks(tasksForDate);
-    setNewDueDate(formattedDate); 
-  };
-  const [tasks, setTasks] = useState([]);
-  const [notes, setNotes] = useState([]);
-  const [newTask, setNewTask] = useState('');
-  const [newDueDate, setNewDueDate] = useState('');
-  const [newStartTime, setNewStartTime] = useState('');
-  const [newEndTime, setNewEndTime] = useState('');
-  const [newCategory, setNewCategory] = useState('');
-  const [categories, setCategories] = useState([
-    { name: 'Работа', color: '#ff69b4' },
-    { name: 'Дом', color: '#90ee90' },
-  ]);
-  const [noteCategories, setNoteCategories] = useState([
-    { name: 'Личные', color: '#87cefa' },
-    { name: 'Работа', color: '#ff69b4' },
-  ]);
-  const [selectedCategory, setSelectedCategory] = useState(() => localStorage.getItem('selectedCategory') || 'all');
-  const [selectedNoteCategory, setSelectedNoteCategory] = useState(() => {
-    const val = localStorage.getItem('selectedNoteCategory');
-    if (val === null || val === '' || val === 'null') return null;
-    return val;
-  });
-  const [appBackgroundColor, setAppBackgroundColor] = useState('#ffffff');
-  const [showBgPicker, setShowBgPicker] = useState(false);
-  const [tempBgColor, setTempBgColor] = useState(appBackgroundColor);
-  const [calendarDate, setCalendarDate] = useState(new Date());
-  const [selectedDateTasks, setSelectedDateTasks] = useState([]);
-  const [editCalendarTaskIndex, setEditCalendarTaskIndex] = useState(null);
-  const [editCalendarTaskData, setEditCalendarTaskData] = useState({});
-
-  const formatDateISO = (date) => {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  };
-
-  const today = new Date();
-  const tomorrow = new Date(today);
-  tomorrow.setDate(today.getDate() + 1);
-  const todayFormatted = formatDateISO(today);
-  const tomorrowFormatted = formatDateISO(tomorrow);
-
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-
-  const toggleSidebar = () => {
-    setIsSidebarOpen(!isSidebarOpen);
-  };
-
-  const [editIndex, setEditIndex] = useState(null); 
-  const [editData, setEditData] = useState({});  
-  const [filterStatus, setFilterStatus] = useState('all'); 
-
-  const openEditDialog = (index, task) => {
-    setEditIndex(index);
-    setEditData({
-      id: task.id, 
-      title: task.title,
-      dueDate: task.dueDate,
-      startTime: task.startTime,
-      endTime: task.endTime,
-    });
-  };
-
-  const fetchAllData = async () => {
-    try {
-      const [tasksData, categoriesData, noteCategoriesData, notesData, settingsData] = await Promise.all([
-        getTasks(),
-        getCategories(),
-        getNoteCategories(),
-        getNotes(),
-        getSettings()
-      ]);
-      setTasks(tasksData);
-      setCategories(categoriesData);
-      setNoteCategories(noteCategoriesData);
-      setNotes(notesData);
-      if (settingsData.backgroundColor) setAppBackgroundColor(settingsData.backgroundColor);
-    } catch (error) {
-      console.error('Ошибка при загрузке данных:', error);
-    }
-  };
-
-  useEffect(() => {
-    setSelectedCategory('all');
-    setSelectedNoteCategory(null);
-    localStorage.setItem('selectedCategory', 'all');
-    localStorage.setItem('selectedNoteCategory', 'null');
-    fetchAllData();
-  }, []);
-
-  useEffect(() => {
-    const formattedDate = formatDateISO(calendarDate);
-    const tasksForDate = getTasksByDate()[formattedDate] || [];
-    setSelectedDateTasks(tasksForDate);
-  }, [tasks, calendarDate, selectedCategory]);
-
-  const addTask = async () => {
-    if (newTask.trim() === '' || newDueDate === '') {
-      return 'empty';
-    }
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const selectedDate = new Date(newDueDate);
-    selectedDate.setHours(0, 0, 0, 0);
-    if (selectedDate < today) {
-      return 'past_date';
-    }
-    if (newStartTime && newEndTime && newStartTime > newEndTime) {
-      return 'time_order';
-    }
-    try {
-      let categoryForTask = '';
-      if (selectedCategory === 'no-category') {
-        categoryForTask = '';
-      } else if (newCategory !== '') {
-        categoryForTask = newCategory;
-      } else if (selectedCategory !== 'all') {
-        categoryForTask = selectedCategory;
-      }
-
-      let startTimeToSave = newStartTime === '00:00' ? '' : newStartTime;
-      let endTimeToSave = newEndTime === '00:00' ? '' : newEndTime;
-      await apiAddTask({
-        title: newTask,
-        dueDate: newDueDate,
-        startTime: startTimeToSave,
-        endTime: endTimeToSave,
-        category: categoryForTask
-      });
-      await fetchAllData();
-      setNewTask('');
-      setNewDueDate('');
-      setNewStartTime('');
-      setNewEndTime('');
-      setNewCategory('');
-      return true;
-    } catch (error) {
-      alert('Ошибка при добавлении задачи.');
-      return false;
-    }
-  };
-
-  const deleteTask = async (id) => {
-    try {
-      const res = await apiDeleteTask(id);
-      await fetchAllData();
-      setTasks(prev => prev.filter(task => task.id !== id));
-    } catch (error) {
-      console.error('Ошибка при удалении задачи:', error);
-      alert('Ошибка при удалении задачи.');
-    }
-  };
-
-  const addCategory = async (category) => {
-    try {
-      await apiAddCategory(category);
-      await fetchAllData();
-    } catch (error) {
-      alert('Ошибка при добавлении категории.');
-    }
-  };
-
-  const deleteCategory = async (id) => {
-    try {
-      const deletedCat = categories.find(cat => cat.id === id || cat.name === id);
-      
-      if (deletedCat && selectedCategory === deletedCat.name) {
-        setSelectedCategory('all');
-        setSelectedNoteCategory(null);
-      }
-      await apiDeleteCategory(id);
-      await fetchAllData();
-    } catch (error) {
-      alert('Ошибка при удалении категории.');
-    }
-  };
-
-  const addNoteCategory = async (category) => {
-    try {
-      await apiAddNoteCategory(category);
-      await fetchAllData();
-    } catch (error) {
-      alert('Ошибка при добавлении категории заметок.');
-    }
-  };
-
-  const handleDeleteNoteCategory = async (id) => {
-    await apiDeleteNoteCategory(id);
-    if (selectedNoteCategory && noteCategories.find(cat => cat.id === id && cat.name === selectedNoteCategory)) {
-      setSelectedNoteCategory('all');
-    }
-    await fetchAllData();
-  };
-
-  const deleteNote = async (id) => {
-    try {
-      await apiDeleteNote(id);
-      await fetchAllData();
-    } catch (error) {
-      alert('Ошибка при удалении заметки.');
-    }
-  };
-  const editNote = async (id, newText, category) => {
-    try {
-      await apiUpdateNote(id, { text: newText, category }); 
-      await fetchAllData(); 
-    } catch (error) {
-      alert('Ошибка при редактировании заметки.');
-    }
-  };
-
-  const editTask = async (taskId, updatedTask) => {
-    try {
-      const formattedTask = {
-        ...updatedTask,
-        dueDate: formatDateISO(new Date(updatedTask.dueDate)),
-        startTime: updatedTask.startTime || null,
-        endTime: updatedTask.endTime || null,
-      };
-      
-      await apiUpdateTask(taskId, formattedTask);
-      await fetchAllData();
-    } catch (error) {
-      alert('Ошибка при редактировании задачи.');
-    }
-  };
-
-  const saveBgColor = async () => {
-    try {
-      const settings = await getSettings();
-      await updateSettings({
-        backgroundColor: tempBgColor,
-        productivityBarColor: settings.productivityBarColor
-      });
-      setAppBackgroundColor(tempBgColor);
-      setShowBgPicker(false);
-    } catch (error) {
-      alert('Ошибка при сохранении цвета фона.');
-    }
-  };
-
-
-  const addNote = async (noteText, category) => {
-    try {
-      await apiAddNote({ text: noteText, category });
-      await fetchAllData();
-    } catch (error) {
-      alert('Ошибка при добавлении заметки.');
-    }
-  };
-
-  const filteredTasks =
-    selectedCategory === 'all'
-      ? tasks
-      : selectedCategory === 'no-category'
-      ? tasks.filter((task) => !task.category)
-      : selectedCategory === 'today'
-      ? tasks.filter((task) => task.dueDate === todayFormatted)
-      : selectedCategory === 'tomorrow'
-      ? tasks.filter((task) => task.dueDate === tomorrowFormatted)
-      : tasks.filter((task) => task.category === selectedCategory && task.category);
-
-    const getTasksByDate = () => {
-      const tasksByDate = {};
-      
-      tasks.forEach((task) => {
-        const formattedDueDate = formatDateToYMD(new Date(task.dueDate));
-        if (!tasksByDate[formattedDueDate]) {
-          tasksByDate[formattedDueDate] = [];
-        }
-        tasksByDate[formattedDueDate].push(task);
-      });
-
-      return tasksByDate;
-    };
-
-  function formatDateToYMD(date) {
-    if (!date) return '';
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  }
-  const openEditCalendarDialog = (index, task) => {
-    setEditCalendarTaskIndex(index);
-    setEditCalendarTaskData({
-      title: task.title,
-      dueDate: task.dueDate,
-      startTime: task.startTime,
-      endTime: task.endTime,
-    });
-  };
-  const [isMobile, setIsMobile] = useState(window.innerWidth <= 900);
-  useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth <= 900);
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
-
-  const tasksForHistogram = tasks.filter(task => task.dueDate && task.startTime && task.endTime);
-
-  return (
-    <div className="App" style={{ backgroundColor: showBgPicker ? tempBgColor : appBackgroundColor }}>
-      <div className="container">
-        <button
-          className="hamburger-menu"
-          onClick={toggleSidebar}
-          aria-label="Открыть меню"
-          style={{
-            display: typeof window !== 'undefined' && window.innerWidth <= 900 ? 'block' : 'none',
-            position: 'absolute',
-            top: 20,
-            left: 10,
-            background: 'transparent',
-            border: 'none',
-            zIndex: 2001,
-            width: 40,
-            height: 40,
-            cursor: 'pointer',
-          }}
-        >
-          <span style={{ display: 'block', width: 30, height: 4, background: '#333', margin: '6px 0', borderRadius: 2 }}></span>
-          <span style={{ display: 'block', width: 30, height: 4, background: '#333', margin: '6px 0', borderRadius: 2 }}></span>
-          <span style={{ display: 'block', width: 30, height: 4, background: '#333', margin: '6px 0', borderRadius: 2 }}></span>
-        </button>
-        <div className={`sidebar-responsive${isSidebarOpen ? ' open' : ''}`}>
-          <Sidebar
-            categories={categories}
-            onCategoryClick={(cat) => {
-              setSelectedCategory(cat);
-              setSelectedNoteCategory(null); 
-              setIsSidebarOpen(false);
-            }}
-            onAddCategory={addCategory}
-            onDeleteCategory={deleteCategory}
-            noteCategories={noteCategories}
-            onNoteCategoryClick={(cat) => {
-              setSelectedNoteCategory(cat);
-              setSelectedCategory(null); 
-              setIsSidebarOpen(false);
-            }}
-            onAddNoteCategory={addNoteCategory}
-            onDeleteNoteCategory={handleDeleteNoteCategory}
-          />
-        </div>
-        <div className="content">
-          <button className="bg-color-picker" onClick={() => setShowBgPicker(!showBgPicker)}>
-            Изменить фон
-          </button>
-          {showBgPicker && (
-            <div className="color-picker-right">
-              <SketchPicker color={tempBgColor} onChangeComplete={(color) => setTempBgColor(color.hex)} />
-              <div className="picker-buttons">
-                <button className="save-button" onClick={saveBgColor}>Сохранить</button>
-                <button className="cancel-button" onClick={() => {
-                  setTempBgColor(appBackgroundColor);
-                  setShowBgPicker(false);
-                }}>Отмена</button>
-              </div>
-            </div>
-          )}
-          {/* --- Диаграмма продуктивности --- */}
-          {selectedCategory === 'productivity' && (
-            <ProductivityChartSection tasks={tasks} />
-          )}
-
-          {/* --- Если выбраны задачи --- */}
-          {selectedNoteCategory === null && selectedCategory !== 'productivity' && (
-            <>
-              <TaskForm
-                newTask={newTask}
-                newDueDate={newDueDate}
-                newStartTime={newStartTime}
-                newEndTime={newEndTime}
-                newCategory={newCategory}
-                categories={categories}
-                onAddTask={addTask}
-                onChangeTask={(e) => setNewTask(e.target.value)}
-                onChangeDueDate={(e) => {
-                  setNewDueDate(e.target.value);
-                  setIsDueDateTouched(true);
-                }}
-                onChangeStartTime={(e) => setNewStartTime(e.target.value)}
-                onChangeEndTime={(e) => setNewEndTime(e.target.value)}
-                onChangeCategory={(e) => setNewCategory(e.target.value)}
-                selectedCategory={selectedCategory}
-                calendarDate={calendarDate}
-                formatDateISO={formatDateISO}
-                isDueDateTouched={isDueDateTouched}
-                setIsDueDateTouched={setIsDueDateTouched}
-                isFormVisible={isFormVisible}
-                setIsFormVisible={setIsFormVisible}
-              />
-              <div style={{ display: 'flex', gap: '20px', marginTop: '20px', flexWrap: 'wrap' }} className="calendar-histogram-row">
-                <div className="calendar-container" style={{ flex: 1 }}>
-                  <Calendar
-                    value={calendarDate}
-                    onChange={handleCalendarDateChange}
-                    tileClassName={({ date, view }) => {
-                      if (view === 'month' && date.getMonth() !== calendarDate.getMonth()) {
-                        return 'neighboringMonth';
-                      }
-                      return null;
-                    }}
-                    tileContent={({ date }) => {
-                      const dateStr = formatDateISO(date);
-                      const dayTasks = filteredTasks.filter(task => formatDateISO(new Date(task.dueDate)) === dateStr);
-                      return dayTasks.length > 0 ? (
-                        <div className="calendar-task-count" style={formatDateISO(date) === formatDateISO(calendarDate) ? { color: '#fff' } : {}}>
-                          +{dayTasks.length}
-                        </div>
-                      ) : null;
-                    }}
-                  />
-                </div>
-                <div className="histogram-container" style={{ flex: 1 }}>
-                  <TaskHistogram
-                    tasks={
-                      selectedCategory === 'all'
-                        ? tasks.filter(task => formatDateISO(new Date(task.dueDate)) === formatDateISO(calendarDate))
-                        : filteredTasks.filter(task => formatDateISO(new Date(task.dueDate)) === formatDateISO(calendarDate))
-                    }
-                    categories={categories}
-                  />
-                </div>
-              </div>
-              <div className="selected-date-tasks" style={{ marginTop: '20px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
-                  <h4 style={{ margin: 0 }}>Задачи на {formatDateISO(calendarDate)}</h4>
-                  <select
-                    value={filterStatus}
-                    onChange={(e) => setFilterStatus(e.target.value)}
-                    style={{
-                      padding: '6px 10px',
-                      border: '1px solid #ccc',
-                      borderRadius: '6px',
-                      fontSize: '14px',
-                      backgroundColor: 'white',
-                      cursor: 'pointer'
-                    }}
-                  >
-                    <option value="all">Все задачи</option>
-                    <option value="completed">Только выполненные</option>
-                    <option value="incomplete">Только невыполненные</option>
-                  </select>
-                </div>
-
-                {(() => {
-                  const allTasksForDate = tasks.filter(task => formatDateISO(new Date(task.dueDate)) === formatDateISO(calendarDate));
-                  const categoryTasksForDate = filteredTasks.filter(task => formatDateISO(new Date(task.dueDate)) === formatDateISO(calendarDate));
-                  if (allTasksForDate.length === 0) {
-                    return <div style={{color: '#888', marginTop: 8}}>Нет задач на выбранную дату</div>;
-                  }
-                  if (categoryTasksForDate.length === 0) {
-                    return <div style={{color: '#888', marginTop: 8}}>Нет задач из этой категории на выбранную дату</div>;
-                  }
-                  return (
-                    <TaskList
-                      tasks={
-                        getFilteredTasks()
-                          .filter((task) => formatDateToYMD(new Date(task.dueDate)) === formatDateToYMD(calendarDate))
-                          .filter((task) =>
-                            selectedCategory === 'all'
-                              ? true
-                              : selectedCategory === 'no-category'
-                              ? !task.category
-                              : task.category === selectedCategory
-                          )
-                      }
-                      categories={categories}
-                      selectedCategory={selectedCategory}
-                      onEditTask={editTask}
-                      onDeleteTask={deleteTask}
-                      filterStatus={filterStatus}
-                    />
-                  );
-                })()}
-
-              </div>
-              
-            </>
-          )}
-          {selectedNoteCategory !== null && (
-            <>
-              <NotesForm
-                onAddNote={addNote}
-                noteCategories={noteCategories}
-                selectedNoteCategory={selectedNoteCategory}
-                onNoteCategoryChange={setSelectedNoteCategory}
-              />
-              <NotesList
-                notes={selectedNoteCategory === 'all'
-                  ? notes
-                  : selectedNoteCategory === 'no-category'
-                    ? notes.filter(note => !note.category)
-                    : notes.filter(note => note.category === selectedNoteCategory)}
-                onEditNote={editNote}
-                onDeleteNote={deleteNote}
-                noteCategories={noteCategories}
-                selectedNoteCategory={selectedNoteCategory}
-              />
-            </>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-const TaskForm = ({
-  newTask,
-  newDueDate,
-  newStartTime,
-  newEndTime,
-  newCategory,
-  categories,
-  onAddTask,
-  onChangeTask,
-  onChangeDueDate,
-  onChangeStartTime,
-  onChangeEndTime,
-  onChangeCategory,
-  selectedCategory,
-  calendarDate,
-  formatDateISO,
-  isDueDateTouched,
-  setIsDueDateTouched,
-  isFormVisible,
-  setIsFormVisible,
-}) => {
-  const [dateError, setDateError] = useState('');
-
-  useEffect(() => {
-    if (isFormVisible && (!newDueDate || !isDueDateTouched)) {
-      onChangeDueDate({ target: { value: formatDateISO(calendarDate) } });
-    }
-  }, [isFormVisible, calendarDate, newDueDate, isDueDateTouched]);
-
-  const handleAddButtonClick = () => {
-    setIsFormVisible(true);
-    setDateError('');
-  };
-
-  const handleSave = async (e) => {
-    if (e) e.preventDefault();
-    const result = await onAddTask();
-    if (result === 'empty') {
-      setDateError('Пожалуйста, укажите название задачи и её дату.');
-      return;
-    }
-    if (result === 'past_date') {
-      setDateError('Нельзя добавить задачу на прошедшую дату.');
-      return;
-    }
-    if (result === 'time_order') {
-      setDateError('Время начала не может быть позже времени окончания.');
-      return;
-    }
-    if (result !== false) {
-      setIsFormVisible(false);
-      setDateError('');
-    }
-  };
-
-  const handleCancel = () => {
-    setIsFormVisible(false);
-    onChangeTask({ target: { value: '' } });
-    onChangeDueDate({ target: { value: '' } });
-    onChangeStartTime({ target: { value: '' } });
-    onChangeEndTime({ target: { value: '' } });
-    onChangeCategory({ target: { value: '' } });
-    setDateError('');
-    setIsDueDateTouched(false);
-  };
-
-  const pastelStyle = {
-    backgroundColor: '#f8f9fa',
-    border: '1px solid #dee2e6',
-    borderRadius: '8px',
-    padding: '10px',
-    fontSize: '14px',
-    color: '#495057',
-    fontFamily: 'Arial, sans-serif',
-  };
-
-  return (
-    <div className="task-form" style={{ marginTop: '10px' }}>
-      <div style={{ display: 'flex', alignItems: 'flex-start' }}>
-        <button
-          type="button"
-          onClick={handleAddButtonClick}
-          className="add-button"
-          style={{
-            padding: '8px 14px',
-            border: '2px solid #adb5bd',
-            borderRadius: '8%',
-            cursor: 'pointer',
-            backgroundColor: '#c7c3dc',
-            color: 'black',
-            fontSize: '18px',
-            fontWeight: 'bold',
-          }}
-        >
-          +
-        </button>
-
-        {isFormVisible && (
-          <form
-            onSubmit={handleSave}
-            style={{
-              marginLeft: '15px',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '12px',
-              padding: '16px',
-              backgroundColor: '#fdfdfe',
-              border: '1px solid #d6d8db',
-              borderRadius: '10px',
-              boxShadow: '0 2px 8px rgba(0, 0, 0, 0.05)',
-            }}
-          >
-            <input
-              type="text"
-              value={newTask}
-              onChange={onChangeTask}
-              placeholder="Введите название задачи"
-              style={{ ...pastelStyle, width: '400px' }}
-            />
-            <div style={{ display: 'flex', gap: '10px' }}>
-              <input
-                type="date"
-                value={newDueDate}
-                onChange={onChangeDueDate}
-                style={{ ...pastelStyle, width: '200px' }}
-              />
-              <input
-                type="time"
-                value={newStartTime}
-                onChange={onChangeStartTime}
-                style={{ ...pastelStyle, width: '100px' }}
-              />
-              <input
-                type="time"
-                value={newEndTime}
-                onChange={onChangeEndTime}
-                style={{ ...pastelStyle, width: '100px' }}
-              />
-            </div>
-            {dateError && <p style={{ color: '#d9534f', fontSize: '13px' }}>{dateError}</p>}
-            {(selectedCategory === 'all' || selectedCategory === 'today' || selectedCategory === 'tomorrow') && (
-              <select
-                value={newCategory}
-                onChange={onChangeCategory}
-                style={{ ...pastelStyle, width: '400px' }}
-              >
-                <option value="">Выберите категорию (необязательно)</option>
-                {categories.map((category) => (
-                  <option key={category.name} value={category.name}>
-                    {category.name}
-                  </option>
-                ))}
-              </select>
-            )}
-            <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
-              <button
-                type="submit"
-                className="save-button"
-                style={{
-                  ...pastelStyle,
-                  backgroundColor: 'white',
-                  color: '#212529',
-                  border: '1px solid #ced4da',
-                }}
-              >
-                Сохранить
-              </button>
-              <button
-                type="button"
-                onClick={handleCancel}
-                className="cancel-button"
-                style={{
-                  ...pastelStyle,
-                  backgroundColor: '#e6d6ea',
-                  color: '#5a2c63',
-                  border: '1px solid #d1b8d9',
-                }}
-              >
-                Отменить
-              </button>
-            </div>
-          </form>
-        )}
-      </div>
-    </div>
-  );
-};
-
-const NotesForm = ({ onAddNote, noteCategories, selectedNoteCategory, onNoteCategoryChange }) => {
-  const [noteText, setNoteText] = useState('');
-  const [isFormVisible, setIsFormVisible] = useState(false);
-  const [selectedCategory, setSelectedCategory] = useState('');
-
-  const toggleForm = () => {
-    setIsFormVisible(!isFormVisible);
-    setNoteText('');
-    setSelectedCategory('');
-  };
-
-  const addNote = async () => {
-    if (noteText.trim() === '') return;
-    let categoryToSave = selectedCategory;
-    if (selectedNoteCategory === 'no-category') {
-      categoryToSave = '';
-    } else if (selectedNoteCategory && selectedNoteCategory !== 'all') {
-      categoryToSave = selectedNoteCategory;
-    }
-    await onAddNote(noteText, categoryToSave || '');
-    toggleForm();
-  };
-
-
-  const cancelNote = () => {
-    toggleForm();
-  };
-
-  const pastelStyle = {
-    backgroundColor: '#f8f9fa',
-    border: '1px solid #dee2e6',
-    borderRadius: '8px',
-    padding: '10px',
-    fontSize: '14px',
-    color: '#495057',
-    fontFamily: 'Arial, sans-serif',
-  };
-
-  return (
-    <div className="notes-form" style={{ marginTop: '10px' }}>
-      <button
-        className="add-note-button"
-        onClick={toggleForm}
-        style={{
-          padding: '8px 14px',
-          border: '2px solid #adb5bd',
-          borderRadius: '8%',
-          cursor: 'pointer',
-          backgroundColor: '#c7c3dc',
-          color: 'black',
-          fontSize: '18px',
-          fontWeight: 'bold',
-        }}
-      >
-        +
-      </button>
-      {isFormVisible && (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            addNote();
-          }}
-          style={{
-            marginTop: '15px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '12px',
-            padding: '16px',
-            backgroundColor: '#fdfdfe',
-            border: '1px solid #d6d8db',
-            borderRadius: '10px',
-            boxShadow: '0 2px 8px rgba(0, 0, 0, 0.05)',
-            width: '100%',
-            maxWidth: '1200px',
-          }}
-        >
-          <textarea
-            value={noteText}
-            onChange={(e) => setNoteText(e.target.value)}
-            placeholder="Введите текст заметки"
-            style={{ ...pastelStyle, width: '98%', height: '100px', resize: 'none' }}
-          />
-          {(selectedNoteCategory === null || selectedNoteCategory === 'all') ? (
-            noteCategories.length > 0 ? (
-              <select
-                value={selectedCategory}
-                onChange={(e) => setSelectedCategory(e.target.value)}
-                style={{ ...pastelStyle, width: '30%', zIndex: 1000, position: 'relative' }}
-              >
-                <option value="">Выберите категорию</option>
-                {noteCategories.map((cat) => (
-                  <option key={cat.name} value={cat.name}>
-                    {cat.name}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <div style={{ color: '#888', fontSize: '14px', margin: '8px 0' }}>Нет доступных категорий</div>
-            )
-          ) : null}
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'flex-end', 
-              marginTop: '-50px', 
-            }}
-          >
-            <button
-              type="submit"
-              disabled={!noteText.trim()}
-              style={{
-                ...pastelStyle,
-                backgroundColor: 'white',
-                color: '#212529',
-                border: '1px solid #ced4da',
-                cursor: 'pointer',
-                marginRight: '10px',
-              }}
-            >
-              Сохранить
-            </button>
-            <button
-              type="button"
-              onClick={cancelNote}
-              style={{
-                ...pastelStyle,
-                backgroundColor: '#e6d6ea',
-                color: '#5a2c63',
-                border: '1px solid #d1b8d9',
-                cursor: 'pointer',
-              }}
-            >
-              Отменить
-            </button>
-          </div>
-        </form>
-      )}
-    </div>
-  );
-};
-const NotesList = ({ notes, onEditNote, onDeleteNote, noteCategories, selectedNoteCategory }) => {
-  const [editingNoteId, setEditingNoteId] = useState(null); 
-  const [editedText, setEditedText] = useState(''); 
-
-  const startEditing = (note) => {
-    setEditingNoteId(note.id);
-    setEditedText(note.text);
-  };
-
-  const saveEdit = async (id) => {
-    if (editedText.trim() === '') return; 
-  
-    const currentNote = notes.find((note) => note.id === id);
-    if (!currentNote) return;
-  
-    await onEditNote(id, editedText, currentNote.category); 
-    setEditingNoteId(null); 
-  };
-
-  return (
-    <div className="notes-list">
-      {selectedNoteCategory === 'all' ? (
-        <h3>Все заметки</h3>
-      ) : (
-        <h3>Категория: {selectedNoteCategory}</h3>
-      )}
-
-      {notes.map((note) => (
-        <div
-          key={note.id}
-          className="note-item"
-          style={{
-            border: '2px solid', 
-            borderColor: getNoteCategoryColor(note.category, noteCategories), 
-            padding: '10px',
-            borderRadius: '5px',
-            marginBottom: '10px',
-          }}
-        >
-          {editingNoteId === note.id ? (
-            <div>
-              <textarea
-                value={editedText}
-                onChange={(e) => setEditedText(e.target.value)}
-                autoFocus
-                style={{
-                  width: '99%',
-                  padding: '8px',
-                  marginBottom: '10px',
-                  resize: 'none',
-                  border: 'none',
-                  borderRadius: '4px',
-                }}
-              />
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: '10px' }}>
-                <button
-                  onClick={() => saveEdit(note.id)}
-                  style={{
-                    backgroundColor: 'white',
-                    color: '#212529',
-                    border: '1px solid #ced4da',
-                    padding: '6px 12px',
-                    borderRadius: '4px',
-                    cursor: 'pointer',
-                    transition: 'background-color 0.3s',
-                    marginRight: '100px',
-                    marginTop: '80px',
-                  }}
-                >
-                  Сохранить
-                </button>
-                <button
-                  onClick={() => setEditingNoteId(null)}
-                  style={{
-                    padding: '6px 12px',
-                    borderRadius: '4px',
-                    marginRight: '5px',
-                    marginTop: '80px',
-                    backgroundColor: '#e6d6ea',
-                    color: '#5a2c63',
-                    border: '1px solid #d1b8d9',
-                  }}
-                >
-                  Отменить
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div>
-              <div
-                style={{
-                  whiteSpace: 'pre-wrap',
-                  wordBreak: 'break-word',
-                  marginBottom: '10px',
-                }}
-              >
-                {note.text}
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: '10px' }}>
-                <button
-                  onClick={() => startEditing(note)}
-                  style={{
-                    padding: '6px 12px',
-                    backgroundColor: 'white',
-                    color: '#212529',
-                    border: '1px solid #ced4da',
-                    borderRadius: '4px',
-                    cursor: 'pointer',
-                    transition: 'background-color 0.3s',
-                    marginRight: '85px',
-                  }}
-                >
-                  Редактировать
-                </button>
-                <button
-                  onClick={() => onDeleteNote(note.id)}
-                  style={{
-                    backgroundColor: '#e6d6ea',
-                    color: '#5a2c63',
-                    border: '1px solid #d1b8d9',
-                    padding: '6px 12px',
-                    borderRadius: '4px',
-                    cursor: 'pointer',
-                  }}
-                >
-                  Удалить
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-      ))}
-    </div>
-  );
-};
-
-const getNoteCategoryColor = (categoryName, categories) => {
-  const category = categories.find((cat) => cat.name === categoryName);
-  return category ? category.color : '#ccc'; 
-};
-
-export default App;
-
-Есть файл ProductivityChart.js
-import React, { useState, useEffect } from 'react';
-import { SketchPicker } from 'react-color';
-import './style/ProductivityChart.css';
-import { getSettings, updateSettings } from './api';
-
-function getWeekDates(offset = 0) {
-  const now = new Date();
-  const startOfWeek = new Date(now);
-  startOfWeek.setDate(now.getDate() - ((now.getDay() + 6) % 7) + offset * 7);
-  startOfWeek.setHours(0, 0, 0, 0);
-  const week = [];
-  for (let i = 0; i < 7; i++) {
-    const d = new Date(startOfWeek);
-    d.setDate(startOfWeek.getDate() + i);
-    week.push(d);
-  }
-  return week;
-}
-
-function formatYMD(date) {
-  const d = new Date(date);
-  return d.getFullYear() + '-' +
-    String(d.getMonth() + 1).padStart(2, '0') + '-' +
-    String(d.getDate()).padStart(2, '0');
-}
-
-function getDayLabel(date) {
-  const labels = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
-  return labels[date.getDay()];
-}
-
-function getMonthDates(offset = 0) {
-  const now = new Date();
-  const month = now.getMonth() + offset;
-  const year = now.getFullYear() + Math.floor(month / 12);
-  const realMonth = ((month % 12) + 12) % 12;
-  const daysInMonth = new Date(year, realMonth + 1, 0).getDate();
-  return Array.from({ length: daysInMonth }, (_, i) => new Date(year, realMonth, i + 1));
-}
-
-export default function ProductivityChart({ tasks }) {
-  const [weekOffset, setWeekOffset] = useState(0);
-  const [monthOffset, setMonthOffset] = useState(0);
-  const [mode, setMode] = useState('week'); 
-
-  const weekDates = getWeekDates(weekOffset);
-  const monthDates = getMonthDates(monthOffset);
-
-  const weekTasksPerDay = weekDates.map((date) => {
-    const dateStr = formatYMD(date);
-    return tasks.filter(
-      (task) =>
-        task.completed &&
-        task.dueDate &&
-        formatYMD(task.dueDate) === dateStr
-    ).length;
-  });
-
-  const daysInMonth = monthDates.length;
-  const monthTasksPerDay = monthDates.map((date) => {
-    const dateStr = formatYMD(date);
-    return tasks.filter(
-      (task) =>
-        task.completed &&
-        task.dueDate &&
-        formatYMD(task.dueDate) === dateStr
-    ).length;
-  });
-
-  const maxBarHeight = 240;
-  let maxTasks;
-  if (mode === 'week') {
-    const allMonthTasks = monthTasksPerDay;
-    maxTasks = Math.max(...allMonthTasks, 1);
-  } else {
-    maxTasks = Math.max(...monthTasksPerDay, 1);
-  }
-  const getBarHeight = (count) => (count === 0 ? 2 : Math.round((count / maxTasks) * maxBarHeight));
-
-  const handlePrev = () => {
-    if (mode === 'week') setWeekOffset((prev) => prev - 1);
-    else setMonthOffset((prev) => prev - 1);
-  };
-  const handleNext = () => {
-    if (mode === 'week') setWeekOffset((prev) => prev + 1);
-    else setMonthOffset((prev) => prev + 1);
-  };
-  const handleSetWeek = () => { setMode('week'); setWeekOffset(0); };
-  const handleSetMonth = () => { setMode('month'); setMonthOffset(0); };
-
-  const weekStart = weekDates[0];
-  const weekEnd = weekDates[6];
-  const weekRange = `${weekStart.getDate().toString().padStart(2, '0')}.${(weekStart.getMonth()+1).toString().padStart(2, '0')}.${weekStart.getFullYear()} - ${weekEnd.getDate().toString().padStart(2, '0')}.${(weekEnd.getMonth()+1).toString().padStart(2, '0')}.${weekEnd.getFullYear()}`;
-  function getMonthName(date) {
-  const months = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
-  return months[date.getMonth()] + ' ' + date.getFullYear();
-}
-const monthRange = getMonthName(monthDates[0]);
-
-  const [barColor, setBarColor] = useState('#a3c8f7');
-  const [tempColor, setTempColor] = useState('#a3c8f7');
-  const [showColorPicker, setShowColorPicker] = useState(false);
-
-  useEffect(() => {
-    async function fetchBarColor() {
-      try {
-        const settings = await getSettings();
-        if (settings && settings.productivityBarColor) {
-          setBarColor(settings.productivityBarColor);
-          setTempColor(settings.productivityBarColor);
-        }
-      } catch (e) {
-      }
-    }
-    fetchBarColor();
-  }, []);
-
-  return (
-    <div className="productivity-chart">
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10, width: '100%', position: 'relative', }}>
-        <button onClick={handlePrev} className="week-nav-btn" style={{marginRight: 0, marginLeft: 24}}>
-        <svg width="22" height="22" viewBox="0 0 22 22" style={{display:'block'}}>
-          <circle cx="11" cy="11" r="10" fill="#fff" stroke={barColor} strokeWidth="2"/>
-          <polyline points="13,7 9,11 13,15" fill="none" stroke={barColor} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-        </svg>
-      </button>
-        <div style={{ textAlign: 'center', flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
-          <h3 style={{ marginLeft: 50, whiteSpace: 'nowrap' }}>Диаграмма продуктивности</h3>
-          <button
-            className="palette-btn"
-            style={{
-              marginLeft: 10,
-              width: 32,
-              height: 32,
-              borderRadius: '50%',
-              background: barColor,
-              border: 'none',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              cursor: 'pointer',
-              boxShadow: '0 1px 4px #bbb',
-              transition: 'background 0.2s',
-              position: 'relative'
-            }}
-            title="Изменить цвет столбцов"
-            onClick={() => { setTempColor(barColor); setShowColorPicker((s) => !s); }}>
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-              <circle cx="10" cy="10" r="9" stroke="#fff" strokeWidth="2"/>
-              <rect x="9" y="5" width="2" height="10" rx="1" fill="#fff"/>
-              <rect x="5" y="9" width="10" height="2" rx="1" fill="#fff"/>
-            </svg>
-          </button>
-          <button onClick={handleNext} className="week-nav-btn" style={{marginLeft: 32}}>
-            <svg width="22" height="22" viewBox="0 0 22 22" style={{display:'block'}}>
-              <circle cx="11" cy="11" r="10" fill="#fff" stroke={barColor} strokeWidth="2"/>
-              <polyline points="9,7 13,11 9,15" fill="none" stroke={barColor} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
-          </button>
-          {showColorPicker && (
-            <div style={{ position: 'absolute', top: 40, right: 0, zIndex: 10, background: '#fff', borderRadius: 8, boxShadow: '0 2px 12px #bbb', padding: 12 }}>
-              <SketchPicker
-                color={tempColor}
-                onChange={color => setTempColor(color.hex)}
-                presetColors={['#a3c8f7','#7eb6ff','#4d7ea8','#219653','#f7b267','#f76e6e','#b47aea','#888','#222']}
-                disableAlpha
-              />
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 10 }}>
-                <button
-                  style={{
-                    backgroundColor: 'white',
-                    color: '#212529',
-                    border: '1px solid #ced4da',
-                    borderRadius: 6,
-                    fontSize: 15,
-                    padding: '6px 18px',
-                    cursor: 'pointer',
-                    fontWeight: 500
-                  }}
-                  onClick={async () => {
-                    setShowColorPicker(false);
-                    try {
-                      const settings = await getSettings();
-                      await updateSettings({
-                        productivityBarColor: tempColor,
-                        backgroundColor: settings.backgroundColor || '#ffffff'
-                      });
-                      setBarColor(tempColor);
-                      setTempColor(tempColor);
-                    } catch (e) {
-                    }
-                  }}
-                >
-                  Сохранить
-                </button>
-                <button
-                  style={{
-                    backgroundColor: '#e6d6ea',
-                    color: '#5a2c63',
-                    border: '1px solid #d1b8d9',
-                    borderRadius: 6,
-                    fontSize: 15,
-                    padding: '6px 18px',
-                    cursor: 'pointer',
-                    fontWeight: 500
-                  }}
-                  onClick={() => { setShowColorPicker(false); }}
-                >
-                  Отменить
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-
-      </div>
-      <div style={{fontSize: 15, fontWeight: 400, color: '#888', marginBottom: 24, marginTop: -14, textAlign: 'center', width: '100%'}}>
-        {mode === 'week' ? weekRange : monthRange}
-      </div>
-      <div style={{ marginBottom: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
-           <button
-             className="mode-btn"
-             style={{
-               background: barColor + (mode === 'week' ? '' : '22'),
-               color: mode === 'week' ? '#fff' : '#222',
-               border: `1.5px solid ${barColor}`,
-               opacity: mode === 'week' ? 1 : 0.7,
-               fontWeight: mode === 'week' ? 'bold' : 'normal'
-             }}
-             onClick={handleSetWeek}>Неделя</button>
-           <button
-             className="mode-btn"
-             style={{
-               background: barColor + (mode === 'month' ? '' : '22'),
-               color: mode === 'month' ? '#fff' : '#222',
-               border: `1.5px solid ${barColor}`,
-               opacity: mode === 'month' ? 1 : 0.7,
-               fontWeight: mode === 'month' ? 'bold' : 'normal'
-             }}
-             onClick={handleSetMonth}>Месяц</button>
-      </div>
-      <div className="chart-bars">
-        {mode === 'week'
-          ? weekDates.map((date, idx) => (
-              <div className="chart-bar" key={idx}>
-                <div
-                  className="bar"
-                  style={{ height: `${getBarHeight(weekTasksPerDay[idx])}px`, background: barColor }}
-                  title={`Выполнено задач: ${weekTasksPerDay[idx]}`}
-                ></div>
-                <div className="bar-label">{getDayLabel(date)}</div>
-                <div className="bar-count" style={{ color: barColor }}>{weekTasksPerDay[idx]}</div>
-              </div>
-            ))
-          : monthDates.map((date, idx) => (
-              <div className="chart-bar" key={idx}>
-                <div
-                  className="bar"
-                  style={{ height: `${getBarHeight(monthTasksPerDay[idx])}px`, width: '12px', minWidth: '6px', background: barColor }}
-                  title={`Выполнено задач: ${monthTasksPerDay[idx]}`}
-                ></div>
-                <div className="bar-label" style={{ fontSize: 10 }}>{date.getDate()}</div>
-                <div className="bar-count" style={{ color: barColor }}>{monthTasksPerDay[idx]}</div>
-              </div>
-            ))}
-      </div>
-      <div className="chart-legend">* Высота столбца = количество выполненных задач</div>
-    </div>
-  );
-}
-
-Есть файл ProductivityChartSection.js
-import React from 'react';
-import ProductivityChart from './ProductivityChart';
-
-export default function ProductivityChartSection({ tasks }) {
-  return (
-    <div style={{ padding: 24 }}>
-      <ProductivityChart tasks={tasks} />
-    </div>
-  );
-}
-
-Есть файл Sidebar.js
-import React, { useState } from 'react';
-import { SketchPicker } from 'react-color';
-import './style/Sidebar.css';
-
-const Sidebar = ({
-  categories,
-  onCategoryClick,
-  onAddCategory,
-  onDeleteCategory,
-  noteCategories,
-  onNoteCategoryClick,
-  onAddNoteCategory,
-  onDeleteNoteCategory,
-}) => {
-  const [showTaskColorPicker, setShowTaskColorPicker] = useState(false);
-  const [newTaskCategoryName, setNewTaskCategoryName] = useState('');
-  const [newTaskCategoryColor, setNewTaskCategoryColor] = useState('#ffffff');
-  const [showNoteColorPicker, setShowNoteColorPicker] = useState(false);
-  const [newNoteCategoryName, setNewNoteCategoryName] = useState('');
-  const [newNoteCategoryColor, setNewNoteCategoryColor] = useState('#ffffff');
-
-  const pastelStyle = {
-    borderRadius: '6px',
-    padding: '0.4rem 0.8rem',
-    fontSize: '14px',
-    cursor: 'pointer',
-  };
-
-  const handleAddTaskCategory = () => {
-    if (newTaskCategoryName && !categories.some((cat) => cat.name === newTaskCategoryName)) {
-      onAddCategory({ name: newTaskCategoryName, color: newTaskCategoryColor });
-    }
-    setShowTaskColorPicker(false);
-    setNewTaskCategoryName('');
-    setNewTaskCategoryColor('#ffffff');
-  };
-
-  const handleTaskCancel = () => {
-    setShowTaskColorPicker(false);
-    setNewTaskCategoryName('');
-    setNewTaskCategoryColor('#ffffff');
-  };
-
-  const handleAddNoteCategory = () => {
-    if (newNoteCategoryName && !noteCategories.some((cat) => cat.name === newNoteCategoryName)) {
-      onAddNoteCategory({ name: newNoteCategoryName, color: newNoteCategoryColor });
-    }
-    setShowNoteColorPicker(false);
-    setNewNoteCategoryName('');
-    setNewNoteCategoryColor('#ffffff');
-  };
-
-  const handleNoteCancel = () => {
-    setShowNoteColorPicker(false);
-    setNewNoteCategoryName('');
-    setNewNoteCategoryColor('#ffffff');
-  };
-
-  return (
-    <div className="sidebar">
-      <div className="sidebar-header">
-        <h2>TakeWave</h2>
-      </div>
-
-      {/* Задачи */}
-      <ul className="sidebar-main-list">
-        <li className="sidebar-main-item">
-          <span onClick={() => onCategoryClick('all')} style={{ cursor: 'pointer' }}>Все задачи</span>
-          <button
-            className="add-category-inline-btn"
-            onClick={() => setShowTaskColorPicker(true)}
-            style={{
-              color: '#5a2c63',
-              width: '24px',
-              height: '24px',
-              fontSize: '16px',
-              cursor: 'pointer',
-              fontWeight: 'bold'
-            }}
-            title="Добавить категорию задач"
-          >+</button>
-        </li>
-        <li className="sidebar-main-item" style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-          <span style={{ color: '#bbb', fontSize: '18px', marginRight: '4px' }}>●</span>
-          <span onClick={() => onCategoryClick('no-category')} style={{ cursor: 'pointer' }}>Задачи без категории</span>
-        </li>
-        {categories.map((category) => (
-          <li
-            key={category.id || category.name}
-            onClick={() => onCategoryClick(category.name)}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              cursor: 'pointer'
-            }}
-          >
-            <span style={{ color: category.color }}>●</span> {category.name}
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                onDeleteCategory(category.id);
-              }}
-              style={{
-                background: 'none',
-                border: 'none',
-                color: '#5a2c63',
-                fontWeight: 'bold',
-                cursor: 'pointer'
-              }}
-              title="Удалить категорию"
-            >×</button>
-          </li>
-        ))}
-      </ul>
-
-      {showTaskColorPicker && (
-        <div className="color-picker-left" style={{ marginBottom: '0.5rem', padding: '8px', width: '220px' }}>
-          <SketchPicker
-            color={newTaskCategoryColor}
-            onChangeComplete={(color) => setNewTaskCategoryColor(color.hex)}
-            width={180}
-            presetColors={['#f28b82', '#fbbc04', '#fff475', '#ccff90', '#a7ffeb', '#cbf0f8', '#aecbfa', '#d7aefb', '#fdcfe8']}
-          />
-          <input
-            type="text"
-            value={newTaskCategoryName}
-            onChange={(e) => setNewTaskCategoryName(e.target.value)}
-            placeholder="Название категории задач"
-            style={{
-              marginTop: '0.4rem',
-              padding: '0.25rem 0.5rem',
-              borderRadius: '5px',
-              border: '1px solid #ccc',
-              width: '100%',
-              fontSize: '13px',
-              boxSizing: 'border-box',
-            }}
-          />
-          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.4rem', gap: '8px' }}>
-            <button
-              style={{
-                ...pastelStyle,
-                backgroundColor: 'white',
-                color: '#212529',
-                border: '1px solid #ced4da',
-                padding: '0.3rem 0.7rem',
-                fontSize: '13px',
-                order: 1
-              }}
-              onClick={handleAddTaskCategory}
-            >
-              Добавить категорию
-            </button>
-            <button
-              style={{
-                ...pastelStyle,
-                backgroundColor: '#e6d6ea',
-                color: '#5a2c63',
-                border: '1px solid #d1b8d9',
-                padding: '0.3rem 0.7rem',
-                fontSize: '13px',
-                order: 2
-              }}
-              onClick={handleTaskCancel}
-            >
-              Отмена
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Заметки */}
-      <ul className="sidebar-main-list">
-        <li className="sidebar-main-item">
-          <span onClick={() => onNoteCategoryClick('all')} style={{ cursor: 'pointer' }}>Все заметки</span>
-          <button
-            className="add-category-inline-btn"
-            onClick={() => setShowNoteColorPicker(true)}
-            style={{
-              color: '#5a2c63',
-              width: '24px',
-              height: '24px',
-              fontSize: '16px',
-              cursor: 'pointer',
-              fontWeight: 'bold'
-            }}
-            title="Добавить категорию заметок"
-          >+</button>
-        </li>
-        <li className="sidebar-main-item" style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-          <span style={{ color: '#bbb', fontSize: '18px', marginRight: '4px' }}>●</span>
-          <span onClick={() => onNoteCategoryClick('no-category')} style={{ cursor: 'pointer' }}>Заметки без категории</span>
-        </li>
-        {noteCategories.map((category) => (
-          <li
-            key={category.id || category.name}
-            onClick={() => onNoteCategoryClick(category.name)}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              cursor: 'pointer'
-            }}
-          >
-            <span style={{ color: category.color }}>●</span> {category.name}
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                onDeleteNoteCategory(category.id);
-              }}
-              style={{
-                color: '#5a2c63',
-                fontWeight: 'bold',
-                cursor: 'pointer'
-              }}
-              title="Удалить категорию"
-            >×</button>
-          </li>
-        ))}
-      </ul>
-
-      {showNoteColorPicker && (
-        <div className="color-picker-left" style={{ marginBottom: '0.5rem', padding: '8px', width: '220px' }}>
-          <SketchPicker
-            color={newNoteCategoryColor}
-            onChangeComplete={(color) => setNewNoteCategoryColor(color.hex)}
-            width={180}
-            presetColors={['#f28b82', '#fbbc04', '#fff475', '#ccff90', '#a7ffeb', '#cbf0f8', '#aecbfa', '#d7aefb', '#fdcfe8']}
-          />
-          <input
-            type="text"
-            value={newNoteCategoryName}
-            onChange={(e) => setNewNoteCategoryName(e.target.value)}
-            placeholder="Название категории заметок"
-            style={{
-              marginTop: '0.4rem',
-              padding: '0.25rem 0.5rem',
-              borderRadius: '5px',
-              border: '1px solid #ccc',
-              width: '100%',
-              fontSize: '13px',
-              boxSizing: 'border-box',
-            }}
-          />
-          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.4rem', gap: '8px' }}>
-            <button
-              style={{
-                ...pastelStyle,
-                backgroundColor: 'white',
-                color: '#212529',
-                border: '1px solid #ced4da',
-                padding: '0.3rem 0.7rem',
-                fontSize: '13px',
-                order: 1
-              }}
-              onClick={handleAddNoteCategory}
-            >
-              Добавить категорию
-            </button>
-            <button
-              style={{
-                ...pastelStyle,
-                backgroundColor: '#e6d6ea',
-                color: '#5a2c63',
-                border: '1px solid #d1b8d9',
-                padding: '0.3rem 0.7rem',
-                fontSize: '13px',
-                order: 2
-              }}
-              onClick={handleNoteCancel}
-            >
-              Отмена
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Диаграмма продуктивности */}
-      <div>
-        <ul>
-          <li className="sidebar-main-item" onClick={() => onCategoryClick('productivity')} style={{ cursor: 'pointer' }}>
-            Диаграмма продуктивности
-          </li>
-        </ul>
-      </div>
-    </div>
-  );
-};
-
-export default Sidebar;
-
-Есть файл TaskHistogram.js
-import React, { useState } from 'react';
-import TaskHistogramModal from './TaskHistogramModal';
-
-const TaskHistogram = ({ tasks, categories }) => {
-  const rowHeight = 30; 
-  const timeSlots = Array.from({ length: 17 }, (_, i) => 6 + i);
-
-  const getTimeSlotStyle = (startHour, startMinute, endHour, endMinute) => {
-    const totalHeight = rowHeight * 16; 
-    const heightPerHour = rowHeight;
-
-    const startPixels = ((startHour - 6) + startMinute / 60) * heightPerHour;
-    let endPixels = ((endHour - 6) + endMinute / 60) * heightPerHour;
-    if (endMinute === 0) {
-      endPixels += heightPerHour;
-    }
-
-    return {
-      position: 'absolute',
-      top: `${startPixels}px`,
-      height: `${Math.max(endPixels - startPixels, 2)}px`,
-    };
-  };
-
-  const [modalTask, setModalTask] = useState(null);
-  const [isMobile, setIsMobile] = useState(window.innerWidth < 900);
-
-  React.useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth < 900);
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
-
-  const getShortTitle = (title) => {
-    if (title.length > 3) {
-      return title.slice(0, 2) + '..';
-    }
-    return title;
-  };
-
-  return (
-    <div className="histogram-container" style={{ position: 'relative', height: '480px' }}>
-      {/* Шкала времени */}
-      {timeSlots.map((hour) => (
-        <div key={hour} style={{ height: `${rowHeight}px`, borderBottom: '1px solid #ddd', padding: '0' }}>
-          {`${hour}:00`}
-        </div>
-      ))}
-      {/* Задачи */}
-      {tasks.filter(task => task.dueDate && task.startTime && task.endTime).map((task, index) => {
-        const category = categories.find((cat) => cat.name === task.category);
-        const [startHour, startMinute] = task.startTime.split(':').map(Number);
-        const [endHour, endMinute] = task.endTime.split(':').map(Number);
-        
-        return (
-          <div
-            key={index}
-            className="histogram-task-bar"
-            style={{
-              ...getTimeSlotStyle(startHour, startMinute, endHour, endMinute),
-              backgroundColor: category?.color || '#ccc',
-              color: 'white',
-              padding: '10px',
-              borderRadius: '4px',
-              zIndex: 1,
-              overflow: 'hidden',
-              whiteSpace: 'normal',
-              wordBreak: 'break-word', 
-              border: `2px solid ${category?.color || '#888'}`,
-              boxSizing: 'border-box',
-              cursor: isMobile ? 'pointer' : 'default',
-            }}
-            onClick={isMobile ? () => setModalTask(task) : undefined}
-            title={!isMobile ? task.title : ''}
-          >
-            {isMobile ? getShortTitle(task.title) : task.title}
-          </div>
-        );
-      })}
-      <TaskHistogramModal open={!!modalTask} onClose={() => setModalTask(null)} task={modalTask || {}} />
-    </div>
-  );
-};
-
-export default TaskHistogram;
-
-Есть файл TaskHistogramModal.js
-import React from "react";
-import './style/calendar-overrides.css';
-
-function formatTime(time) {
-  if (!time) return '';
-  // Оставляем только часы и минуты
-  return time.split(':').slice(0,2).join(':');
-}
-
-const TaskHistogramModal = ({ open, onClose, task }) => {
-  if (!open) return null;
-  return (
-    <div className="histogram-modal-overlay" onClick={onClose}>
-      <div className="histogram-modal" onClick={e => e.stopPropagation()}>
-        <div className="histogram-modal-text">{task.title}</div>
-        {task.startTime && task.endTime && (
-          <div className="histogram-modal-time">
-            Срок: {formatTime(task.startTime)} - {formatTime(task.endTime)}
-          </div>
-        )}
-
-        <button className="histogram-modal-close" onClick={onClose}>Закрыть</button>
-      </div>
-    </div>
-  );
-};
-
-export default TaskHistogramModal;
-
-Есть файл TaskList.js
-import React, { useState } from 'react';
-
-function formatDateToYMD(date) {
-  if (!date) return '';
-  if (date instanceof Date) {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  }
-  if (typeof date === 'string' && date.includes('T')) {
-    const d = new Date(date);
-    const year = d.getFullYear();
-    const month = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  }
-  return date;
-}
-
-const TaskList = ({
-  tasks,
-  categories,
-  selectedCategory,
-  onEditTask,
-  onDeleteTask,
-}) => {
-  const [editIndex, setEditIndex] = useState(null);
-  const [editData, setEditData] = useState({});
-
-  const lightenColor = (hex, amount) => {
-    hex = hex.replace('#', '');
-    let r = parseInt(hex.substring(0, 2), 16);
-    let g = parseInt(hex.substring(2, 4), 16);
-    let b = parseInt(hex.substring(4, 6), 16);
-    r = Math.min(255, r + amount);
-    g = Math.min(255, g + amount);
-    b = Math.min(255, b + amount);
-    const toHex = (value) => value.toString(16).padStart(2, '0');
-    return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
-  };
-
-  const openEditDialog = (index, task) => {
-    setEditIndex(index);
-    setEditData({
-      id: task.id,
-      title: task.title,
-      dueDate: task.dueDate,
-      startTime: task.startTime,
-      endTime: task.endTime,
-      category: task.category,
-      completed: task.completed,
-    });
-  };
-
-  const saveEdit = async () => {
-    if (!editData.title || !editData.dueDate) {
-      alert('Пожалуйста, укажите название задачи и её срок.');
-      return;
-    }
-    const today = new Date();
-    const selectedDateStart = new Date(`${editData.dueDate}T${editData.startTime || '00:00'}`);
-    const todayStartOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-    if (selectedDateStart < todayStartOfDay) {
-      alert('Нельзя указать задачу на прошедшую дату.');
-      return;
-    }
-    const selectedDateEnd = new Date(`${editData.dueDate}T${editData.endTime || '23:59'}`);
-    if (selectedDateStart > selectedDateEnd) {
-      alert('Время начала должно быть раньше времени окончания.');
-      return;
-    }
-    const updatedTask = { ...editData };
-    try {
-      await onEditTask(updatedTask.id, updatedTask);
-      setEditIndex(null);
-    } catch (error) {
-      console.error('Ошибка при редактировании задачи:', error);
-      alert('Не удалось сохранить изменения. Попробуйте еще раз.');
-    }
-  };
-
-  return (
-    <div>
-      <h3>{selectedCategory === 'all' ? 'Все задачи' : `Категория: ${selectedCategory}`}</h3>
-      <ul className="task-list">
-        {[...tasks]
-          .sort((a, b) => {
-            const aHasDue = !!a.dueDate;
-            const bHasDue = !!b.dueDate;
-            if (aHasDue && !bHasDue) return -1;
-            if (!aHasDue && bHasDue) return 1;
-            if (!aHasDue && !bHasDue) return 0;
-            // оба с dueDate, сортируем по dueDate и startTime
-            const dateA = new Date(a.dueDate + (a.startTime ? 'T' + a.startTime : 'T00:00'));
-            const dateB = new Date(b.dueDate + (b.startTime ? 'T' + b.startTime : 'T00:00'));
-            return dateA - dateB;
-          })
-          .map((task, index) => {
-          const category = categories.find((cat) => cat.name === task.category);
-          const categoryColor = category ? category.color : '#ccc'; 
-          const lightenedColor = lightenColor(categoryColor, 120); 
-
-          const style = task.category
-            ? {
-                borderColor: categoryColor,
-                backgroundColor: lightenedColor,
-              }
-            : {
-                borderColor: '#ccc',
-                backgroundColor: '#fff',
-              };
-
-          return (
-            <li
-              key={index}
-              className={`task-item ${task.completed ? 'completed' : ''}`}
-              style={style}
-            >
-              {editIndex === index ? (
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                  <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', flex: 1, minWidth: '0' }}>
-                    <input
-                      type="text"
-                      value={editData.title || ''}
-                      onChange={(e) => setEditData({ ...editData, title: e.target.value })}
-                      placeholder="Название задачи"
-                      style={{
-                        padding: '8px',
-                        border: '1px solid #ccc',
-                        borderRadius: '4px',
-                        flex: 1,
-                        minWidth: '400px',
-                      }}
-                    />
-                    <input
-                      type="date"
-                      value={
-                        editData.dueDate
-                          ? new Date(editData.dueDate).toLocaleDateString('sv-SE')
-                          : ''
-                      }
-                      onChange={(e) => setEditData({ ...editData, dueDate: e.target.value })}
-                      style={{
-                        padding: '8px',
-                        border: '1px solid #ccc',
-                        borderRadius: '4px',
-                        width: '120px',
-                      }}
-                    />
-                    <input
-                      type="time"
-                      value={editData.startTime || ''}
-                      onChange={(e) => setEditData({ ...editData, startTime: e.target.value })}
-                      style={{
-                        padding: '8px',
-                        border: '1px solid #ccc',
-                        borderRadius: '4px',
-                        width: '80px',
-                      }}
-                    />
-                    <input
-                      type="time"
-                      value={editData.endTime || ''}
-                      onChange={(e) => setEditData({ ...editData, endTime: e.target.value })}
-                      style={{
-                        padding: '8px',
-                        border: '1px solid #ccc',
-                        borderRadius: '4px',
-                        width: '80px',
-                      }}
-                    />
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '10px', minWidth: '180px', marginLeft: 'auto' }}>
-                    <button
-                      onClick={saveEdit}
-                      style={{
-                        padding: '6px 12px',
-                        border: '1px solid #ced4da',
-                        borderRadius: '5px',
-                        backgroundColor: 'white',
-                        color: '#212529',
-                        cursor: 'pointer',
-                        fontSize: '14px',
-                        marginLeft: '240px'
-                      }}
-                    >
-                      Сохранить
-                    </button>
-                    <button
-                      onClick={() => setEditIndex(null)}
-                      style={{
-                        padding: '6px 12px',
-                        border: '1px solid #d1b8d9',
-                        borderRadius: '5px',
-                        backgroundColor: '#e6d6ea',
-                        color: '#5a2c63',
-                        cursor: 'pointer',
-                        fontSize: '14px',
-                      }}
-                    >
-                      Отменить
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div className="task-item-content" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', width: '100%' }}>
-                  {/* Левая часть: чекбокс и название */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
-                    <span className="custom-checkbox-wrapper">
-                      <input
-                        type="checkbox"
-                        checked={!!task.completed}
-                        onChange={() => {
-                          onEditTask(task.id, { ...task, completed: !task.completed });
-                        }}
-                        className="custom-checkbox"
-                        id={`checkbox-${task.id}`}
-                      />
-                      <label htmlFor={`checkbox-${task.id}`} className="custom-checkbox-label"></label>
-                    </span>
-                    <span className={task.completed ? 'task-title completed' : 'task-title'}>{task.title}</span>
-                  </div>
-
-                  {/* Правая часть: дата и кнопки */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginLeft: 'auto', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-                    <span className={task.completed ? 'task-date completed' : 'task-date'} style={{ whiteSpace: 'nowrap' }}>
-                      Дата: {new Date(task.dueDate).toLocaleDateString('ru-RU')}
-                      {(() => {
-                        const start = (task.startTime || '').slice(0, 5);
-                        const end = (task.endTime || '').slice(0, 5);
-                        const hasStart = start && start !== '00:00';
-                        const hasEnd = end && end !== '00:00';
-                        if (!hasStart && !hasEnd) return null;
-                        return (
-                          <>
-                            {hasStart && <span> С: {start}</span>}
-                            {hasEnd && <span> До: {end}</span>}
-                          </>
-                        );
-                      })()}
-                    </span>
-                    <button
-                      onClick={() => openEditDialog(index, task)}
-                      style={{
-                        padding: '6px 12px',
-                        border: '1px solid #ced4da',
-                        borderRadius: '5px',
-                        backgroundColor: 'white',
-                        color: '#212529',
-                        cursor: 'pointer',
-                        fontSize: '14px',
-                      }}
-                    >
-                      Редактировать
-                    </button>
-                    <button
-                      onClick={() => onDeleteTask(task.id)}
-                      style={{
-                        padding: '6px 12px',
-                        border: '1px solid #d1b8d9',
-                        borderRadius: '5px',
-                        backgroundColor: '#e6d6ea',
-                        color: '#5a2c63',
-                        cursor: 'pointer',
-                        fontSize: '14px',
-                      }}
-                    >
-                      Удалить
-                    </button>
-                  </div>
-                </div>
-
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
-};
-
-export default TaskList;
-
-В папке server есть файл index.js
+Файл index.js
 const express = require('express');
 const mysql = require('mysql2');
 const cors = require('cors');
+const bcrypt = require('bcrypt');
+const jwt = require('jsonwebtoken');
+require('dotenv').config();
 
 const app = express();
-app.use(cors());
+app.use(cors({
+  origin: true, // отражать запрашиваемый Origin
+  methods: ['GET','POST','PUT','PATCH','DELETE','OPTIONS'],
+  allowedHeaders: ['Content-Type','Authorization'],
+  credentials: true
+}));
 app.use(express.json());
 
 // Настройка подключения к базе данных MySQL
@@ -2033,9 +33,78 @@ db.connect((err) => {
   console.log('Подключено к MySQL');
 });
 
-app.get('/tasks', (req, res) => {
-  const query = 'SELECT * FROM tasks';
-  db.query(query, (err, results) => {
+// --- Аутентификация ---
+const JWT_SECRET = process.env.JWT_SECRET || 'dev_secret_change_me';
+
+function generateToken(user) {
+  return jwt.sign({ id: user.id, username: user.username }, JWT_SECRET, { expiresIn: '7d' });
+}
+
+function authenticateToken(req, res, next) {
+  const authHeader = req.headers['authorization'] || '';
+  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : null;
+  if (!token) return res.status(401).json({ message: 'Токен не предоставлен' });
+  jwt.verify(token, JWT_SECRET, (err, payload) => {
+    if (err) return res.status(401).json({ message: 'Недействительный токен' });
+    req.user = { id: payload.id, username: payload.username };
+    next();
+  });
+}
+
+// Регистрация
+app.post('/auth/register', async (req, res) => {
+  try {
+    const { username, password } = req.body;
+    if (!username || !password) {
+      return res.status(400).json({ message: 'Укажите username и password' });
+    }
+    if (String(password).length < 8) {
+      return res.status(400).json({ message: 'Пароль должен быть не менее 8 символов' });
+    }
+    // Проверим, что пользователя с таким username нет
+    db.query('SELECT id FROM users WHERE username = ?', [username], async (err, rows) => {
+      if (err) return res.status(500).json({ message: 'Ошибка сервера' });
+      if (rows.length > 0) return res.status(409).json({ message: 'Пользователь с таким логином уже зарегистрирован' });
+
+      const hash = await bcrypt.hash(password, 10);
+      db.query('INSERT INTO users (username, password) VALUES (?, ?)', [username, hash], (err, result) => {
+        if (err) return res.status(500).json({ message: 'Ошибка сервера' });
+        const user = { id: result.insertId, username };
+        const token = generateToken(user);
+        res.status(201).json({ user, token });
+      });
+    });
+  } catch (e) {
+    res.status(500).json({ message: 'Ошибка сервера' });
+  }
+});
+
+// Вход
+app.post('/auth/login', (req, res) => {
+  const { username, password } = req.body;
+  if (!username || !password) {
+    return res.status(400).json({ message: 'Укажите username и password' });
+  }
+  db.query('SELECT id, username, password FROM users WHERE username = ?', [username], async (err, rows) => {
+    if (err) return res.status(500).json({ message: 'Ошибка сервера' });
+    if (rows.length === 0) return res.status(401).json({ message: 'Неверные данные' });
+    const userRow = rows[0];
+    const ok = await bcrypt.compare(password, userRow.password);
+    if (!ok) return res.status(401).json({ message: 'Неверные данные' });
+    const user = { id: userRow.id, username: userRow.username };
+    const token = generateToken(user);
+    res.json({ user, token });
+  });
+});
+
+// Текущий пользователь
+app.get('/auth/me', authenticateToken, (req, res) => {
+  res.json({ id: req.user.id, username: req.user.username });
+});
+
+app.get('/tasks', authenticateToken, (req, res) => {
+  const query = 'SELECT * FROM tasks WHERE user_id = ?';
+  db.query(query, [req.user.id], (err, results) => {
     if (err) return res.status(500).send('Ошибка сервера');
 
     console.log("Сырые данные из БД:", results);
@@ -2055,19 +124,20 @@ app.get('/tasks', (req, res) => {
   });
 });
 
-app.post('/tasks', (req, res) => {
+app.post('/tasks', authenticateToken, (req, res) => {
   const { title, dueDate, startTime, endTime, category } = req.body;
 
-  // Всегда используем user_id = 1
-  const userId = 1;
+  const userId = req.user.id;
   const query = `
     INSERT INTO tasks 
     (title, due_date, start_time, end_time, category, user_id) 
     VALUES (?, ?, ?, ?, ?, ?)
   `;
 
-  const dbCategory = category && category.trim() !== '' ? category : null;
-  db.query(query, [title, dueDate, startTime, endTime, dbCategory, userId], (err, result) => {
+  const dbCategory = category && String(category).trim() !== '' ? category : null;
+  const dbStart = startTime && String(startTime).trim() !== '' ? startTime : '00:00:00';
+  const dbEnd = endTime && String(endTime).trim() !== '' ? endTime : '00:00:00';
+  db.query(query, [title, dueDate, dbStart, dbEnd, dbCategory, userId], (err, result) => {
     if (err) {
       console.error('Ошибка при добавлении задачи:', err);
       return res.status(500).send('Ошибка сервера');
@@ -2077,23 +147,23 @@ app.post('/tasks', (req, res) => {
       id: result.insertId,
       title,
       dueDate,
-      startTime,
-      endTime,
+      startTime: dbStart,
+      endTime: dbEnd,
       category: dbCategory,
       completed: false
     });
   });
 });
 
-app.delete('/tasks/:id', (req, res) => {
+app.delete('/tasks/:id', authenticateToken, (req, res) => {
   const id = Number(req.params.id);
   if (isNaN(id)) {
     console.error('Некорректный id задачи:', req.params.id);
     return res.status(400).json({ message: 'Некорректный id задачи' });
   }
   console.log('DELETE /tasks/:id', id);
-  const query = 'DELETE FROM tasks WHERE id = ?';
-  db.query(query, [id], (err, result) => {
+  const query = 'DELETE FROM tasks WHERE id = ? AND user_id = ?';
+  db.query(query, [id, req.user.id], (err, result) => {
     if (err) {
       console.error('Ошибка при удалении задачи:', err);
       return res.status(500).json({ message: 'Ошибка сервера' });
@@ -2106,7 +176,7 @@ app.delete('/tasks/:id', (req, res) => {
   });
 });
 
-app.put('/tasks/:id', (req, res) => {
+app.put('/tasks/:id', authenticateToken, (req, res) => {
   const { id } = req.params;
   let { title, dueDate, startTime, endTime, category, completed } = req.body;
 
@@ -2120,9 +190,9 @@ app.put('/tasks/:id', (req, res) => {
 
   console.log(`Обновление задачи с ID ${id}:`, { title, dueDate, startTime, endTime, category, completed });
 
-  const query = 'UPDATE tasks SET title = ?, due_date = ?, start_time = ?, end_time = ?, category = ?, completed = ?, notified = 0 WHERE id = ?';
+  const query = 'UPDATE tasks SET title = ?, due_date = ?, start_time = ?, end_time = ?, category = ?, completed = ?, notified = 0 WHERE id = ? AND user_id = ?';
 
-  db.query(query, [title, dueDate, startTime, endTime, category, completed, id], (err, result) => {
+  db.query(query, [title, dueDate, startTime, endTime, category, completed, id, req.user.id], (err, result) => {
     if (err) {
       console.error('Ошибка при обновлении задачи:', err);
       return res.status(500).json({ message: 'Ошибка сервера', error: err.sqlMessage });
@@ -2149,7 +219,7 @@ app.put('/tasks/:id', (req, res) => {
   });
 });
 
-app.patch('/tasks/:id', (req, res) => {
+app.patch('/tasks/:id', authenticateToken, (req, res) => {
   const { id } = req.params;
   let { title, dueDate, startTime, endTime, category, completed } = req.body;
 
@@ -2163,9 +233,9 @@ app.patch('/tasks/:id', (req, res) => {
 
   console.log(`PATCH задачи с ID ${id}:`, { title, dueDate, startTime, endTime, category, completed });
 
-  const query = 'UPDATE tasks SET title = ?, due_date = ?, start_time = ?, end_time = ?, category = ?, completed = ? WHERE id = ?';
+  const query = 'UPDATE tasks SET title = ?, due_date = ?, start_time = ?, end_time = ?, category = ?, completed = ? WHERE id = ? AND user_id = ?';
 
-  db.query(query, [title, dueDate, startTime, endTime, category, completed, id], (err, result) => {
+  db.query(query, [title, dueDate, startTime, endTime, category, completed, id, req.user.id], (err, result) => {
     if (err) {
       console.error('Ошибка при обновлении задачи:', err);
       return res.status(500).json({ message: 'Ошибка сервера', error: err.sqlMessage });
@@ -2193,30 +263,32 @@ app.patch('/tasks/:id', (req, res) => {
 });
 
 // --- Категории задач ---
-app.get('/categories', (req, res) => {
-  db.query('SELECT * FROM categories', (err, results) => {
+app.get('/categories', authenticateToken, (req, res) => {
+  db.query('SELECT * FROM categories WHERE user_id = ?', [req.user.id], (err, results) => {
     if (err) return res.status(500).send('Ошибка сервера');
     res.json(results);
   });
 });
 
-app.post('/categories', (req, res) => {
+app.post('/categories', authenticateToken, (req, res) => {
   const { name, color } = req.body;
-  db.query('INSERT INTO categories (name, color) VALUES (?, ?)', [name, color], (err, result) => {
+  db.query('INSERT INTO categories (name, color, user_id) VALUES (?, ?, ?)', [name, color, req.user.id], (err, result) => {
     if (err) return res.status(500).send('Ошибка сервера');
     res.status(201).json({ id: result.insertId, name, color });
   });
 });
 
-app.delete('/categories/:id', (req, res) => {
+app.delete('/categories/:id', authenticateToken, (req, res) => {
   const { id } = req.params;
-  db.query('SELECT name FROM categories WHERE id = ?', [id], (err, results) => {
+  // Проверяем, что категория принадлежит пользователю
+  db.query('SELECT name FROM categories WHERE id = ? AND user_id = ?', [id, req.user.id], (err, results) => {
     if (err) return res.status(500).send('Ошибка сервера');
     if (!results.length) return res.status(404).send('Категория не найдена');
     const catName = results[0].name;
-    db.query('DELETE FROM tasks WHERE category = ?', [catName], (err) => {
+    // Удаляем задачи этой категории только текущего пользователя
+    db.query('DELETE FROM tasks WHERE category = ? AND user_id = ?', [catName, req.user.id], (err) => {
       if (err) return res.status(500).send('Ошибка при удалении задач этой категории');
-      db.query('DELETE FROM categories WHERE id = ?', [id], (err) => {
+      db.query('DELETE FROM categories WHERE id = ? AND user_id = ?', [id, req.user.id], (err) => {
         if (err) return res.status(500).send('Ошибка сервера');
         res.json({ message: 'Категория и все её задачи удалены' });
       });
@@ -2225,85 +297,103 @@ app.delete('/categories/:id', (req, res) => {
 })
 
 // --- Категории заметок ---
-app.get('/note-categories', (req, res) => {
-  db.query('SELECT * FROM note_categories', (err, results) => {
+app.get('/note-categories', authenticateToken, (req, res) => {
+  db.query('SELECT * FROM note_categories WHERE user_id = ?', [req.user.id], (err, results) => {
     if (err) return res.status(500).send('Ошибка сервера');
     res.json(results);
   });
 });
 
-app.post('/note-categories', (req, res) => {
+app.post('/note-categories', authenticateToken, (req, res) => {
   const { name, color } = req.body;
-  db.query('INSERT INTO note_categories (name, color) VALUES (?, ?)', [name, color], (err, result) => {
+  db.query('INSERT INTO note_categories (name, color, user_id) VALUES (?, ?, ?)', [name, color, req.user.id], (err, result) => {
     if (err) return res.status(500).send('Ошибка сервера');
     res.status(201).json({ id: result.insertId, name, color });
   });
 });
 
-app.delete('/note-categories/:id', (req, res) => {
+app.delete('/note-categories/:id', authenticateToken, (req, res) => {
   const { id } = req.params;
-  db.query('DELETE FROM note_categories WHERE id = ?', [id], (err) => {
+  db.query('DELETE FROM note_categories WHERE id = ? AND user_id = ?', [id, req.user.id], (err, result) => {
     if (err) return res.status(500).send('Ошибка сервера');
+    if (result.affectedRows === 0) return res.status(404).json({ message: 'Категория заметок не найдена' });
     res.json({ message: 'Категория заметок удалена' });
   });
 });
 
 // --- Заметки ---
-app.get('/notes', (req, res) => {
-  db.query('SELECT * FROM notes', (err, results) => {
+app.get('/notes', authenticateToken, (req, res) => {
+  db.query('SELECT * FROM notes WHERE user_id = ?', [req.user.id], (err, results) => {
     if (err) return res.status(500).send('Ошибка сервера');
     res.json(results);
   });
 });
 
-app.post('/notes', (req, res) => {
+app.post('/notes', authenticateToken, (req, res) => {
   const { text, category } = req.body;
-  db.query('INSERT INTO notes (text, category) VALUES (?, ?)', [text, category], (err, result) => {
+  const dbCategory = category && String(category).trim() !== '' ? category : null;
+  db.query('INSERT INTO notes (text, category, user_id) VALUES (?, ?, ?)', [text, dbCategory, req.user.id], (err, result) => {
     if (err) return res.status(500).send('Ошибка сервера');
-    res.status(201).json({ id: result.insertId, text, category });
+    res.status(201).json({ id: result.insertId, text, category: dbCategory });
   });
 });
 
-app.put('/notes/:id', (req, res) => {
+app.put('/notes/:id', authenticateToken, (req, res) => {
   const { id } = req.params;
   const { text, category } = req.body;
-  db.query('UPDATE notes SET text = ?, category = ? WHERE id = ?', [text, category, id], (err) => {
+  db.query('UPDATE notes SET text = ?, category = ? WHERE id = ? AND user_id = ?', [text, category, id, req.user.id], (err, result) => {
     if (err) return res.status(500).send('Ошибка сервера');
+    if (result.affectedRows === 0) return res.status(404).json({ message: 'Заметка не найдена' });
     res.json({ message: 'Заметка обновлена' });
   });
 });
 
-app.delete('/notes/:id', (req, res) => {
+app.delete('/notes/:id', authenticateToken, (req, res) => {
   const { id } = req.params;
-  db.query('DELETE FROM notes WHERE id = ?', [id], (err) => {
+  db.query('DELETE FROM notes WHERE id = ? AND user_id = ?', [id, req.user.id], (err, result) => {
     if (err) return res.status(500).send('Ошибка сервера');
+    if (result.affectedRows === 0) return res.status(404).json({ message: 'Заметка не найдена' });
     res.json({ message: 'Заметка удалена' });
   });
 });
 
 // --- Настройки (цвет фона) ---
-app.get('/settings', (req, res) => {
-  db.query('SELECT * FROM settings LIMIT 1', (err, results) => {
+app.get('/settings', authenticateToken, (req, res) => {
+  db.query('SELECT * FROM settings WHERE user_id = ? LIMIT 1', [req.user.id], (err, results) => {
     if (err) return res.status(500).send('Ошибка сервера');
-    res.json(results[0] || {});
+    if (results && results.length > 0) {
+      return res.json(results[0]);
+    }
+    // Если настроек нет — создаём дефолтные и возвращаем
+    const defaultBg = '#ffffff';
+    db.query(
+      'INSERT INTO settings (user_id, backgroundColor, productivityBarColor) VALUES (?, ?, ?)',
+      [req.user.id, defaultBg, null],
+      (err2, result2) => {
+        if (err2) return res.status(500).send('Ошибка сервера');
+        res.json({ id: result2.insertId, user_id: req.user.id, backgroundColor: defaultBg, productivityBarColor: null });
+      }
+    );
   });
 });
 
-app.put('/settings', (req, res) => {
+app.put('/settings', authenticateToken, (req, res) => {
   const { backgroundColor, productivityBarColor } = req.body;
-  db.query('SELECT * FROM settings WHERE id = 1', (err, results) => {
-    if (err) return res.status(500).send('Ошибка сервера');
-    const current = results[0] || {};
-    const newBackground = typeof backgroundColor !== 'undefined' ? backgroundColor : current.backgroundColor;
-    const newBarColor = typeof productivityBarColor !== 'undefined' ? productivityBarColor : current.productivityBarColor;
-    db.query(
-      'UPDATE settings SET backgroundColor = ?, productivityBarColor = ? WHERE id = 1',
-      [newBackground, newBarColor],
-      (err) => {
-        if (err) return res.status(500).send('Ошибка сервера');
-        res.json({ message: 'Настройки обновлены' });
-      }
-    );
+  const bg = typeof backgroundColor !== 'undefined' ? backgroundColor : '#ffffff';
+  const bar = typeof productivityBarColor !== 'undefined' ? productivityBarColor : null;
+  const sql = `
+    INSERT INTO settings (user_id, backgroundColor, productivityBarColor)
+    VALUES (?, ?, ?)
+    ON DUPLICATE KEY UPDATE
+      backgroundColor = VALUES(backgroundColor),
+      productivityBarColor = VALUES(productivityBarColor)
+  `;
+  db.query(sql, [req.user.id, bg, bar], (err) => {
+    if (err) {
+      console.error('Ошибка при сохранении настроек:', err.sqlMessage || err.message);
+      return res.status(500).send('Ошибка сервера');
+    }
+    res.json({ message: 'Настройки обновлены' });
   });
 });
 
@@ -2313,7 +403,8 @@ app.listen(PORT, () => {
   console.log(`Сервер запущен на порту ${PORT}`);
 });
 
-В папке server есть файл telegramBot.js
+
+Файл telegramBot.js
 const TelegramBot = require('node-telegram-bot-api');
 const { Client } = require('pg');
 const cron = require('node-cron');
@@ -2335,17 +426,14 @@ const db = mysql.createPool({
   dateStrings: true 
 });
 
-
 console.log('Перед запуском cron.schedule');
 // === 1. Сохраняем chat_id пользователя при /start ===
 bot.onText(/\/start/, async (msg) => {
   const chatId = msg.chat.id;
   const username = msg.from.username || msg.from.first_name || '';
   try {
-    // Проверяем, есть ли пользователь с таким chat_id
     const [rows] = await db.query('SELECT id FROM users WHERE chat_id = ?', [chatId]);
     if (rows.length === 0) {
-      // Добавляем пользователя, если его не было
       await db.query(
         `INSERT INTO users (username, chat_id) VALUES (?, ?)`,
         [username, chatId]
@@ -2360,7 +448,6 @@ bot.onText(/\/start/, async (msg) => {
 });
 
 // === 2. Напоминания о дедлайнах (за X минут до конца задачи) ===
-// === 2. Напоминания о дедлайнах (за X минут до конца задачи) ===
 const DEADLINE_MINUTES_BEFORE = 30;
 
 cron.schedule('* * * * *', async () => {
@@ -2369,7 +456,6 @@ cron.schedule('* * * * *', async () => {
   const soon = new Date(now.getTime() + DEADLINE_MINUTES_BEFORE * 60 * 1000);
 
   try {
-    // Получаем задачи, для которых ещё не было отправлено уведомление
     const [tasks] = await db.query(`
       SELECT t.id, t.title, t.due_date, t.end_time, u.chat_id
       FROM tasks t
@@ -2384,7 +470,6 @@ cron.schedule('* * * * *', async () => {
     for (const task of tasks) {
       const deadlineLocal = new Date(`${task.due_date}T${task.end_time}`);
 
-      // Проверяем, что задача сегодня и её дедлайн в пределах [now, soon]
       const todayStart = new Date(now);
       todayStart.setHours(0, 0, 0, 0);
 
@@ -2407,38 +492,11 @@ cron.schedule('* * * * *', async () => {
           `⏰ Напоминание! Задача "${task.title}" заканчивается в ${timeFormatted}`
         );
 
-
-        // Помечаем задачу как уведомлённую
         await db.query('UPDATE tasks SET notified = 1 WHERE id = ?', [task.id]);
       }
     }
   } catch (err) {
     console.error('Ошибка при отправке напоминаний о дедлайне:', err.message);
-  }
-});
-
-
-// === 3. Напоминания о бездействии (раз в день) ===
-cron.schedule('0 10 * * *', async () => {
-  try {
-    // Пользователь получит напоминание, если у него нет незавершённых задач
-    // или если последняя активность по задаче была более 3 дней назад
-    const [users] = await db.query(`
-      SELECT u.chat_id
-      FROM users u
-      LEFT JOIN tasks t ON u.id = t.user_id AND t.completed = 0
-      WHERE t.id IS NULL OR t.updated_at < NOW() - INTERVAL 3 DAY
-    `);
-    for (const user of users) {
-      if (user.chat_id) {
-        bot.sendMessage(
-          user.chat_id,
-          '🤔 Вы не забыли про свои дела? Самое время выполнить задачу!'
-        );
-      }
-    }
-  } catch (err) {
-    console.error('Ошибка при отправке уведомлений о бездействии:', err.message);
   }
 });
 
