@@ -307,6 +307,15 @@ const Sidebar = ({
           </li>
         </ul>
       </div>
+
+      {/* Финансы */}
+      <div>
+        <ul>
+          <li className="sidebar-main-item" onClick={() => onCategoryClick('finances')} style={{ cursor: 'pointer' }}>
+            Финансы
+          </li>
+        </ul>
+      </div>
     </div>
   );
 };

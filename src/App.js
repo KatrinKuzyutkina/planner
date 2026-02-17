@@ -9,6 +9,7 @@ import ReactQuill from 'react-quill';
 import 'react-quill/dist/quill.snow.css';
 import TaskHistogram from './TaskHistogram';
 import ProductivityChartSection from './ProductivityChartSection';
+import FinanceSection from './FinanceSection';
 import './style/Notes.css';
 
 import {
@@ -586,8 +587,13 @@ function App() {
             <ProductivityChartSection tasks={tasks} />
           )}
 
+          {/* --- Финансы --- */}
+          {selectedCategory === 'finances' && (
+            <FinanceSection />
+          )}
+
           {/* --- Если выбраны задачи --- */}
-          {selectedNoteCategory === null && selectedCategory !== 'productivity' && (
+          {selectedNoteCategory === null && selectedCategory !== 'productivity' && selectedCategory !== 'finances' && (
             <>
               <TaskForm
                 newTask={newTask}
