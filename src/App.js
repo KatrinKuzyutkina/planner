@@ -9,6 +9,7 @@ import ReactQuill from 'react-quill';
 import 'react-quill/dist/quill.snow.css';
 import TaskHistogram from './TaskHistogram';
 import ProductivityChartSection from './ProductivityChartSection';
+import FinanceSection from './FinanceSection';
 import './style/Notes.css';
 
 import {
@@ -53,6 +54,7 @@ function App() {
   const [tempBgColor, setTempBgColor] = useState(appBackgroundColor);
   const [tempProdColor, setTempProdColor] = useState('#4caf50');
   const [showSettings, setShowSettings] = useState(false);
+  const [operations, setOperations] = useState([]);
   const [editUsername, setEditUsername] = useState('');
   const [editPassword, setEditPassword] = useState('');
   const [showTelegramModal, setShowTelegramModal] = useState(false);
@@ -590,7 +592,10 @@ function App() {
 
           {/* --- Финансы --- */}
           {selectedCategory === 'finances' && (
-            <div className="finances-empty" />
+            <FinanceSection onAddCategory={addCategory} operations={operations} onAddOperation={async (op) => {
+              // simple local add; op should contain amount (number), category, date, comment
+              setOperations(prev => [...prev, { ...op, id: Date.now() }]);
+            }} categories={categories} />
           )}
 
           {/* --- Если выбраны задачи --- */}
