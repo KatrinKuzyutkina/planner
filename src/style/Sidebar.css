@@ -62,9 +62,15 @@
     align-items: center;
     border-radius: 8px;
 }
+.sidebar li { color: #4a4a4a; }
 .sidebar li:hover {
     background-color: #e9ecef;
 }
+.sidebar li.active {
+    color: #5a2c63;
+    background-color: rgba(90,44,99,0.06);
+}
+.sidebar .sidebar-item-label { color: inherit; }
 .sidebar li button {
     background-color: transparent;
     border: none;

@@ -13,6 +13,108 @@
   background-color: #f9f9f9;
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
 }
+
+/* New histogram styles */
+.histogram-container-new {
+  flex: 1;
+  margin-top: 20px;
+  padding: 20px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  background-color: #fff;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  max-height: 600px;
+  overflow-y: auto;
+}
+
+.schedule-timeline {
+  position: relative;
+  padding-left: 50px;
+}
+
+.timeline-hour {
+  display: flex;
+  align-items: flex-start;
+  padding-top: 0;
+  height: 30px;
+  border-bottom: 1px solid #f0f0f0;
+  position: relative;
+}
+
+.timeline-hour:first-of-type {
+  border-top: 1px solid #f0f0f0;
+}
+
+.timeline-hour:last-of-type {
+  border-bottom: none;
+}
+
+.time-label {
+  position: absolute;
+  left: -50px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #999;
+  width: 45px;
+  text-align: right;
+  padding-right: 5px;
+  top: -5px;
+  height: 20px;
+}
+
+.tasks-overlay {
+  position: absolute;
+  top: 0;
+  left: 50px;
+  right: 20px;
+  pointer-events: none;
+}
+
+.schedule-task-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background-color: #f8f9fa;
+  border-left: 4px solid #5a2c63;
+  border-radius: 4px;
+  padding: 8px 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  overflow: hidden;
+  box-sizing: border-box;
+  min-height: 28px;
+  display: flex;
+  align-items: center;
+  pointer-events: auto;
+}
+
+.schedule-task-bar:hover {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  background-color: #f0f1f3;
+}
+
+.task-bar-content {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.task-bar-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #333;
+  word-break: break-word;
+}
+
+.task-bar-duration {
+  margin: 0;
+  font-size: 11px;
+  color: #999;
+}
+
+/* Old histogram styles (keeping for compatibility) */
 .histogram-container {
   max-height: 270px;
   max-width: 350px;
@@ -46,6 +148,38 @@
   transition: width 0.2s, margin 0.2s;
 }
 @media (max-width: 900px) {
+  .histogram-container-new {
+    padding: 15px;
+    max-height: 450px;
+  }
+
+  .schedule-title {
+    margin: 0 0 15px 0;
+    font-size: 16px;
+  }
+
+  .schedule-timeline {
+    padding-left: 45px;
+  }
+
+  .time-label {
+    left: -45px;
+    font-size: 11px;
+    width: 40px;
+  }
+
+  .schedule-task-bar {
+    padding: 6px 10px;
+  }
+
+  .task-bar-title {
+    font-size: 12px;
+  }
+
+  .task-bar-duration {
+    font-size: 10px;
+  }
+
   .histogram-task-bar {
     width: 60px !important;
     margin-left: 45px !important;

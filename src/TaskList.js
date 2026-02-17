@@ -203,9 +203,9 @@ const TaskList = ({
                   </div>
                 </div>
               ) : (
-                <div className="task-item-content" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', width: '100%' }}>
-                  {/* Левая часть: чекбокс и название */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
+                <div className="task-item-content" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', gap: '15px' }}>
+                  {/* Левая часть: чекбокс и информация */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1, minWidth: 0 }}>
                     <span className="custom-checkbox-wrapper">
                       <input
                         type="checkbox"
@@ -218,37 +218,46 @@ const TaskList = ({
                       />
                       <label htmlFor={`checkbox-${task.id}`} className="custom-checkbox-label"></label>
                     </span>
-                    <span className={task.completed ? 'task-title completed' : 'task-title'}>{task.title}</span>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', flex: 1, minWidth: 0 }}>
+                      <span className={task.completed ? 'task-title completed' : 'task-title'} style={{ margin: 0 }}>{task.title}</span>
+                      <div style={{ display: 'flex', gap: '8px', fontSize: '12px', color: '#666' }}>
+                        {(() => {
+                          const start = (task.startTime || '').slice(0, 5);
+                          if (start && start !== '00:00') {
+                            return (
+                              <>
+                                <span>{start}</span>
+                                {task.category && (
+                                  <>
+                                    <span>•</span>
+                                    <span>{task.category}</span>
+                                  </>
+                                )}
+                              </>
+                            );
+                          }
+                          if (task.category) {
+                            return <span>{task.category}</span>;
+                          }
+                          return null;
+                        })()}
+                      </div>
+                    </div>
                   </div>
 
-                  {/* Правая часть: дата и кнопки */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginLeft: 'auto', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-                    <span className={task.completed ? 'task-date completed' : 'task-date'} style={{ whiteSpace: 'nowrap' }}>
-                      Дата: {new Date(task.dueDate).toLocaleDateString('ru-RU')}
-                      {(() => {
-                        const start = (task.startTime || '').slice(0, 5);
-                        const end = (task.endTime || '').slice(0, 5);
-                        const hasStart = start && start !== '00:00';
-                        const hasEnd = end && end !== '00:00';
-                        if (!hasStart && !hasEnd) return null;
-                        return (
-                          <>
-                            {hasStart && <span> С: {start}</span>}
-                            {hasEnd && <span> До: {end}</span>}
-                          </>
-                        );
-                      })()}
-                    </span>
+                  {/* Правая часть: кнопки */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
                     <button
                       onClick={() => openEditDialog(index, task)}
                       style={{
                         padding: '6px 12px',
-                        border: '1px solid #ced4da',
+                        border: '1px solid #d1b8d9',
                         borderRadius: '5px',
-                        backgroundColor: 'white',
-                        color: '#212529',
+                        backgroundColor: '#e6d6ea',
+                        color: '#5a2c63',
                         cursor: 'pointer',
-                        fontSize: '14px',
+                        fontSize: '13px',
+                        fontWeight: '500',
                       }}
                     >
                       Редактировать
@@ -262,7 +271,8 @@ const TaskList = ({
                         backgroundColor: '#e6d6ea',
                         color: '#5a2c63',
                         cursor: 'pointer',
-                        fontSize: '14px',
+                        fontSize: '13px',
+                        fontWeight: '500',
                       }}
                     >
                       Удалить

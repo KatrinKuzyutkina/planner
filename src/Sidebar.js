@@ -11,6 +11,8 @@ const Sidebar = ({
   onNoteCategoryClick,
   onAddNoteCategory,
   onDeleteNoteCategory,
+  selectedCategory,
+  selectedNoteCategory,
 }) => {
   const [showTaskColorPicker, setShowTaskColorPicker] = useState(false);
   const [newTaskCategoryName, setNewTaskCategoryName] = useState('');
@@ -87,8 +89,8 @@ const Sidebar = ({
 
       {/* Задачи */}
       <ul className="sidebar-main-list">
-        <li className="sidebar-main-item">
-          <span onClick={() => onCategoryClick('all')} style={{ cursor: 'pointer' }}>Все задачи</span>
+        <li className={`sidebar-main-item ${selectedCategory === 'all' ? 'active' : ''}`}>
+          <span className="sidebar-item-label" onClick={() => onCategoryClick('all')} style={{ cursor: 'pointer' }}>Все задачи</span>
           <button
             className="add-category-inline-btn"
             onClick={() => setShowTaskColorPicker(true)}
@@ -103,14 +105,15 @@ const Sidebar = ({
             title="Добавить категорию задач"
           >+</button>
         </li>
-        <li className="sidebar-main-item" style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+        <li className={`sidebar-main-item ${selectedCategory === 'no-category' ? 'active' : ''}`} style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
           <span style={{ color: '#bbb', fontSize: '18px', marginRight: '4px' }}>●</span>
-          <span onClick={() => onCategoryClick('no-category')} style={{ cursor: 'pointer' }}>Задачи без категории</span>
+          <span className="sidebar-item-label" onClick={() => onCategoryClick('no-category')} style={{ cursor: 'pointer' }}>Задачи без категории</span>
         </li>
         {categories.map((category) => (
           <li
             key={category.id || category.name}
             onClick={() => onCategoryClick(category.name)}
+            className={`sidebar-main-item ${selectedCategory === category.name ? 'active' : ''}`}
             style={{
               display: 'flex',
               alignItems: 'center',
@@ -118,7 +121,8 @@ const Sidebar = ({
               cursor: 'pointer'
             }}
           >
-            <span style={{ color: category.color }}>●</span> {category.name}
+            <span style={{ color: category.color }}>●</span>
+            <span className="sidebar-item-label">{category.name}</span>
             <button
               onClick={(e) => {
                 e.stopPropagation();
@@ -195,8 +199,8 @@ const Sidebar = ({
 
       {/* Заметки */}
       <ul className="sidebar-main-list">
-        <li className="sidebar-main-item">
-          <span onClick={() => onNoteCategoryClick('all')} style={{ cursor: 'pointer' }}>Все заметки</span>
+        <li className={`sidebar-main-item ${selectedNoteCategory === 'all' ? 'active' : ''}`}>
+          <span className="sidebar-item-label" onClick={() => onNoteCategoryClick('all')} style={{ cursor: 'pointer' }}>Все заметки</span>
           <button
             className="add-category-inline-btn"
             onClick={() => setShowNoteColorPicker(true)}
@@ -211,14 +215,15 @@ const Sidebar = ({
             title="Добавить категорию заметок"
           >+</button>
         </li>
-        <li className="sidebar-main-item" style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+        <li className={`sidebar-main-item ${selectedNoteCategory === 'no-category' ? 'active' : ''}`} style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
           <span style={{ color: '#bbb', fontSize: '18px', marginRight: '4px' }}>●</span>
-          <span onClick={() => onNoteCategoryClick('no-category')} style={{ cursor: 'pointer' }}>Заметки без категории</span>
+          <span className="sidebar-item-label" onClick={() => onNoteCategoryClick('no-category')} style={{ cursor: 'pointer' }}>Заметки без категории</span>
         </li>
         {noteCategories.map((category) => (
           <li
             key={category.id || category.name}
             onClick={() => onNoteCategoryClick(category.name)}
+            className={`sidebar-main-item ${selectedNoteCategory === category.name ? 'active' : ''}`}
             style={{
               display: 'flex',
               alignItems: 'center',
@@ -226,7 +231,8 @@ const Sidebar = ({
               cursor: 'pointer'
             }}
           >
-            <span style={{ color: category.color }}>●</span> {category.name}
+            <span style={{ color: category.color }}>●</span>
+            <span className="sidebar-item-label">{category.name}</span>
             <button
               onClick={(e) => {
                 e.stopPropagation();
@@ -302,8 +308,8 @@ const Sidebar = ({
       {/* Диаграмма продуктивности */}
       <div>
         <ul>
-          <li className="sidebar-main-item" onClick={() => onCategoryClick('productivity')} style={{ cursor: 'pointer' }}>
-            Диаграмма продуктивности
+          <li className={`sidebar-main-item ${selectedCategory === 'productivity' ? 'active' : ''}`} onClick={() => onCategoryClick('productivity')} style={{ cursor: 'pointer' }}>
+            <span className="sidebar-item-label">Диаграмма продуктивности</span>
           </li>
         </ul>
       </div>
@@ -311,8 +317,8 @@ const Sidebar = ({
       {/* Финансы */}
       <div>
         <ul>
-          <li className="sidebar-main-item" onClick={() => onCategoryClick('finances')} style={{ cursor: 'pointer' }}>
-            Финансы
+          <li className={`sidebar-main-item ${selectedCategory === 'finances' ? 'active' : ''}`} onClick={() => onCategoryClick('finances')} style={{ cursor: 'pointer' }}>
+            <span className="sidebar-item-label">Финансы</span>
           </li>
         </ul>
       </div>

@@ -9,7 +9,6 @@ import ReactQuill from 'react-quill';
 import 'react-quill/dist/quill.snow.css';
 import TaskHistogram from './TaskHistogram';
 import ProductivityChartSection from './ProductivityChartSection';
-import FinanceSection from './FinanceSection';
 import './style/Notes.css';
 
 import {
@@ -552,6 +551,8 @@ function App() {
         <div className={`sidebar-responsive${isSidebarOpen ? ' open' : ''}`}>
           <Sidebar
             categories={categories}
+            selectedCategory={selectedCategory}
+            selectedNoteCategory={selectedNoteCategory}
             onCategoryClick={(cat) => {
               setSelectedCategory(cat);
               setSelectedNoteCategory(null); 
@@ -589,7 +590,7 @@ function App() {
 
           {/* --- Финансы --- */}
           {selectedCategory === 'finances' && (
-            <FinanceSection />
+            <div className="finances-empty" />
           )}
 
           {/* --- Если выбраны задачи --- */}
@@ -642,6 +643,7 @@ function App() {
                   />
                 </div>
                 <div className="histogram-container" style={{ flex: 1 }}>
+                  <h4 style={{ margin: '0', color: '#5a2c63', fontSize: '16px', fontWeight: '600', textAlign: 'center' }}>Расписание на день</h4>
                   <TaskHistogram
                     tasks={
                       selectedCategory === 'all'
@@ -840,24 +842,31 @@ const TaskForm = ({
   };
 
   return (
-    <div className="task-form" style={{ marginTop: '30px' }}>
+    <div className="task-form" style={{ marginTop: '10px' }}>
       <div style={{ display: 'flex', alignItems: 'flex-start' }}>
         <button
           type="button"
           onClick={(e) => handleAddButtonClick(e)}
           className="add-button"
           style={{
-            padding: '8px 14px',
-            border: '2px solid #adb5bd',
-            borderRadius: '8%',
+            padding: '10px 18px',
+            border: '1px solid #d1b8d9',
+            borderRadius: '12px',
             cursor: 'pointer',
-            backgroundColor: '#c7c3dc',
-            color: 'black',
-            fontSize: '18px',
-            fontWeight: 'bold',
+            backgroundColor: '#e6d6ea',
+            color: '#5a2c63',
+            fontSize: '16px',
+            fontWeight: '500',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '6px',
+            transition: 'all 0.2s ease',
           }}
+          onMouseEnter={(e) => e.target.style.backgroundColor = '#d9c9de'}
+          onMouseLeave={(e) => e.target.style.backgroundColor = '#e6d6ea'}
         >
-          +
+          <span style={{ fontSize: '18px', fontWeight: 'bold' }}>+</span>
+          Добавить
         </button>
 
         {isFormVisible && (
@@ -1022,22 +1031,29 @@ const NotesForm = ({ onAddNote, noteCategories, selectedNoteCategory, onNoteCate
   };
 
   return (
-    <div className="notes-form" style={{ marginTop: '30px' }}>
+    <div className="notes-form" style={{ marginTop: '10px' }}>
       <button
         className="add-note-button"
         onClick={toggleForm}
         style={{
-          padding: '8px 14px',
-          border: '2px solid #adb5bd',
-          borderRadius: '8%',
+          padding: '10px 18px',
+          border: '1px solid #d1b8d9',
+          borderRadius: '12px',
           cursor: 'pointer',
-          backgroundColor: '#c7c3dc',
-          color: 'black',
-          fontSize: '18px',
-          fontWeight: 'bold',
+          backgroundColor: '#e6d6ea',
+          color: '#5a2c63',
+          fontSize: '16px',
+          fontWeight: '500',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '6px',
+          transition: 'all 0.2s ease',
         }}
+        onMouseEnter={(e) => e.target.style.backgroundColor = '#d9c9de'}
+        onMouseLeave={(e) => e.target.style.backgroundColor = '#e6d6ea'}
       >
-        +
+        <span style={{ fontSize: '18px', fontWeight: 'bold' }}>+</span>
+        Добавить
       </button>
       {isFormVisible && (
         <form
