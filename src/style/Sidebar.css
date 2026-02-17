@@ -13,6 +13,8 @@
     border-right: 1px solid #ccc;
     position: relative;
     z-index: 2001;
+    border-radius: 12px;
+    margin-left: 10px;
 }
 .sidebar-close-btn {
     display: none;
@@ -25,9 +27,13 @@
 }
 .sidebar-header {
     display: flex;
-    justify-content: space-between;
+    justify-content: center;
     align-items: center;
     margin-bottom: 10px;
+}
+.sidebar-header h2 {
+    color: #5a2c63;
+    margin: 0;
 }
 .sidebar-main-list {
     list-style: none;
@@ -54,6 +60,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    border-radius: 8px;
 }
 .sidebar li:hover {
     background-color: #e9ecef;

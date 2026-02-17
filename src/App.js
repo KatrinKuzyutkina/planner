@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import './style/App.css';
 import './style/calendar-overrides.css';
 import Sidebar from './Sidebar';
@@ -22,39 +22,16 @@ import {
 } from './api';
 
 function App() {
-  const getFilteredTasks = () => {
-    if (filterStatus === 'completed') return tasks.filter(t => t.completed);
-    if (filterStatus === 'incomplete') return tasks.filter(t => !t.completed);
-    return tasks;
-  };
-
-  const handleCategoryClick = (cat) => {
-    setSelectedCategory(cat);
-    setSelectedNoteCategory(null);
-    localStorage.setItem('selectedCategory', cat);
-    localStorage.setItem('selectedNoteCategory', 'null');
-  };
-  const handleNoteCategoryClick = (cat) => {
-    setSelectedNoteCategory(cat);
-    setSelectedCategory(null);
-    localStorage.setItem('selectedNoteCategory', cat);
-    localStorage.setItem('selectedCategory', '');
-  };
+  const [editCalendarTaskIndex, setEditCalendarTaskIndex] = useState(null);
+  const [editCalendarTaskData, setEditCalendarTaskData] = useState({});
 
   const [isFormVisible, setIsFormVisible] = useState(false);
   const [isDueDateTouched, setIsDueDateTouched] = useState(false);
 
-  const handleCalendarDateChange = (date) => {
-    setCalendarDate(date);
-    const formattedDate = formatDateISO(date);
-    const tasksForDate = getTasksByDate()[formattedDate] || [];
-    setSelectedDateTasks(tasksForDate);
-    setNewDueDate(formattedDate); 
-  };
   const [tasks, setTasks] = useState([]);
   const [notes, setNotes] = useState([]);
   const [currentUser, setCurrentUser] = useState(null);
-  const [authMode, setAuthMode] = useState('login'); // 'login' | 'register'
+  const [authMode, setAuthMode] = useState('login');
   const [authUsername, setAuthUsername] = useState('');
   const [authPassword, setAuthPassword] = useState('');
   const [authError, setAuthError] = useState('');
@@ -63,14 +40,8 @@ function App() {
   const [newStartTime, setNewStartTime] = useState('');
   const [newEndTime, setNewEndTime] = useState('');
   const [newCategory, setNewCategory] = useState('');
-  const [categories, setCategories] = useState([
-    { name: 'Работа', color: '#ff69b4' },
-    { name: 'Дом', color: '#90ee90' },
-  ]);
-  const [noteCategories, setNoteCategories] = useState([
-    { name: 'Личные', color: '#87cefa' },
-    { name: 'Работа', color: '#ff69b4' },
-  ]);
+  const [categories, setCategories] = useState([]);
+  const [noteCategories, setNoteCategories] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState(() => localStorage.getItem('selectedCategory') || 'all');
   const [selectedNoteCategory, setSelectedNoteCategory] = useState(() => {
     const val = localStorage.getItem('selectedNoteCategory');
@@ -88,8 +59,6 @@ function App() {
   const [telegramCode, setTelegramCode] = useState('');
   const [calendarDate, setCalendarDate] = useState(new Date());
   const [selectedDateTasks, setSelectedDateTasks] = useState([]);
-  const [editCalendarTaskIndex, setEditCalendarTaskIndex] = useState(null);
-  const [editCalendarTaskData, setEditCalendarTaskData] = useState({});
 
   const formatDateISO = (date) => {
     const year = date.getFullYear();
@@ -113,6 +82,8 @@ function App() {
   const [editIndex, setEditIndex] = useState(null); 
   const [editData, setEditData] = useState({});  
   const [filterStatus, setFilterStatus] = useState('all'); 
+  const [isFilterDropdownOpen, setIsFilterDropdownOpen] = useState(false);
+  const filterDropdownRef = useRef(null);
 
   const openEditDialog = (index, task) => {
     setEditIndex(index);
@@ -435,6 +406,30 @@ function App() {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
+  useEffect(() => {
+    const handleClickOutsideFilter = (e) => {
+      if (filterDropdownRef.current && !filterDropdownRef.current.contains(e.target)) {
+        setIsFilterDropdownOpen(false);
+      }
+    };
+    document.addEventListener('click', handleClickOutsideFilter);
+    return () => document.removeEventListener('click', handleClickOutsideFilter);
+  }, []);
+
+  const handleCalendarDateChange = (date) => {
+    setCalendarDate(date);
+    const formattedDate = formatDateISO(date);
+    const tasksForDate = getTasksByDate()[formattedDate] || [];
+    setSelectedDateTasks(tasksForDate);
+    setNewDueDate(formattedDate);
+  };
+
+  const getFilteredTasks = () => {
+    if (filterStatus === 'completed') return tasks.filter(t => t.completed);
+    if (filterStatus === 'incomplete') return tasks.filter(t => !t.completed);
+    return tasks;
+  };
+
   const tasksForHistogram = tasks.filter(task => task.dueDate && task.startTime && task.endTime);
 
   if (!currentUser) {
@@ -654,22 +649,27 @@ function App() {
               <div className="selected-date-tasks" style={{ marginTop: '20px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
                   <h4 style={{ margin: 0 }}>Задачи на {formatDateISO(calendarDate)}</h4>
-                  <select
-                    value={filterStatus}
-                    onChange={(e) => setFilterStatus(e.target.value)}
-                    style={{
-                      padding: '6px 10px',
-                      border: '1px solid #ccc',
-                      borderRadius: '6px',
-                      fontSize: '14px',
-                      backgroundColor: 'white',
-                      cursor: 'pointer'
-                    }}
-                  >
-                    <option value="all">Все задачи</option>
-                    <option value="completed">Только выполненные</option>
-                    <option value="incomplete">Только невыполненные</option>
-                  </select>
+                  <div className="note-category-select-wrapper" style={{ width: '220px' }} ref={filterDropdownRef}>
+                    <div className="custom-select">
+                      <button
+                        type="button"
+                        className="custom-select-button"
+                        onClick={() => setIsFilterDropdownOpen(!isFilterDropdownOpen)}
+                        aria-haspopup="listbox"
+                        aria-expanded={isFilterDropdownOpen}
+                        style={{ justifyContent: 'space-between' }}
+                      >
+                        <span>{filterStatus === 'all' ? 'Все задачи' : filterStatus === 'completed' ? 'Только выполненные' : 'Только невыполненные'}</span>
+                      </button>
+                      {isFilterDropdownOpen && (
+                        <div className="custom-select-list" role="listbox">
+                          <div className="custom-select-item" onClick={() => { setFilterStatus('all'); setIsFilterDropdownOpen(false); }}>Все задачи</div>
+                          <div className="custom-select-item" onClick={() => { setFilterStatus('completed'); setIsFilterDropdownOpen(false); }}>Только выполненные</div>
+                          <div className="custom-select-item" onClick={() => { setFilterStatus('incomplete'); setIsFilterDropdownOpen(false); }}>Только невыполненные</div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 </div>
 
                 {(() => {
@@ -756,6 +756,9 @@ const TaskForm = ({
   setIsFormVisible,
 }) => {
   const [dateError, setDateError] = useState('');
+  const [isCategoryDropdownOpen, setIsCategoryDropdownOpen] = useState(false);
+  const categoryDropdownRef = React.useRef(null);
+  const [modalPos, setModalPos] = useState(null);
 
   useEffect(() => {
     if (isFormVisible && (!newDueDate || !isDueDateTouched)) {
@@ -763,7 +766,27 @@ const TaskForm = ({
     }
   }, [isFormVisible, calendarDate, newDueDate, isDueDateTouched]);
 
-  const handleAddButtonClick = () => {
+  useEffect(() => {
+    const handleClickOutsideCat = (e) => {
+      if (categoryDropdownRef.current && !categoryDropdownRef.current.contains(e.target)) {
+        setIsCategoryDropdownOpen(false);
+      }
+    };
+    document.addEventListener('click', handleClickOutsideCat);
+    return () => document.removeEventListener('click', handleClickOutsideCat);
+  }, []);
+
+  const handleAddButtonClick = (e) => {
+    try {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const modalWidth = 640;
+      const leftRaw = rect.left - 20;
+      const left = Math.max(8, Math.min(leftRaw, (window.innerWidth || document.documentElement.clientWidth) - modalWidth - 8));
+      const top = rect.bottom + 6;
+      setModalPos({ top, left });
+    } catch (err) {
+      setModalPos(null);
+    }
     setIsFormVisible(true);
     setDateError('');
   };
@@ -815,7 +838,7 @@ const TaskForm = ({
       <div style={{ display: 'flex', alignItems: 'flex-start' }}>
         <button
           type="button"
-          onClick={handleAddButtonClick}
+          onClick={(e) => handleAddButtonClick(e)}
           className="add-button"
           style={{
             padding: '8px 14px',
@@ -832,90 +855,109 @@ const TaskForm = ({
         </button>
 
         {isFormVisible && (
-          <form
-            onSubmit={handleSave}
-            style={{
-              marginLeft: '15px',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '12px',
-              padding: '16px',
-              backgroundColor: '#fdfdfe',
-              border: '1px solid #d6d8db',
-              borderRadius: '10px',
-              boxShadow: '0 2px 8px rgba(0, 0, 0, 0.05)',
-            }}
-          >
-            <input
-              type="text"
-              value={newTask}
-              onChange={onChangeTask}
-              placeholder="Введите название задачи"
-              style={{ ...pastelStyle, width: '465px' }}
-            />
-            <div style={{ display: 'flex', gap: '10px' }}>
-              <input
-                type="date"
-                value={newDueDate}
-                onChange={onChangeDueDate}
-                style={{ ...pastelStyle, width: '200px' }}
-              />
-              <input
-                type="time"
-                value={newStartTime}
-                onChange={onChangeStartTime}
-                style={{ ...pastelStyle, width: '100px' }}
-              />
-              <input
-                type="time"
-                value={newEndTime}
-                onChange={onChangeEndTime}
-                style={{ ...pastelStyle, width: '100px' }}
-              />
-            </div>
-            {dateError && <p style={{ color: '#d9534f', fontSize: '13px' }}>{dateError}</p>}
-            {(selectedCategory === 'all' || selectedCategory === 'today' || selectedCategory === 'tomorrow') && (
-              <select
-                value={newCategory}
-                onChange={onChangeCategory}
-                style={{ ...pastelStyle, width: '485px' }}
-              >
-                <option value="">Выберите категорию (необязательно)</option>
-                {categories.map((category) => (
-                  <option key={category.name} value={category.name}>
-                    {category.name}
-                  </option>
-                ))}
-              </select>
-            )}
-            <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
-              <button
-                type="submit"
-                className="save-button"
+          <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.35)', zIndex: 4000 }}>
+            <div style={{ position: 'absolute', top: modalPos ? (modalPos.top + 'px') : '50%', left: modalPos ? (modalPos.left + 'px') : '50%', width: '640px', maxWidth: '92%', padding: 6, transform: modalPos ? 'none' : 'translate(-50%, -50%)' }}>
+              <form
+                onSubmit={handleSave}
                 style={{
-                  ...pastelStyle,
-                  backgroundColor: 'white',
-                  color: '#212529',
-                  border: '1px solid #ced4da',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '12px',
+                  padding: '18px',
+                  backgroundColor: '#fdfdfe',
+                  border: '1px solid #d6d8db',
+                  borderRadius: '12px',
+                  boxShadow: '0 10px 40px rgba(0, 0, 0, 0.12)',
                 }}
               >
-                Сохранить
-              </button>
-              <button
-                type="button"
-                onClick={handleCancel}
-                className="cancel-button"
-                style={{
-                  ...pastelStyle,
-                  backgroundColor: '#e6d6ea',
-                  color: '#5a2c63',
-                  border: '1px solid #d1b8d9',
-                }}
-              >
-                Отменить
-              </button>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <h3 style={{ margin: 0 }}>Новая задача</h3>
+                </div>
+                <input
+                  autoFocus
+                  type="text"
+                  value={newTask}
+                  onChange={onChangeTask}
+                  placeholder="Введите название задачи"
+                  style={{ ...pastelStyle, width: '565px' }}
+                />
+                <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                  <input
+                    type="date"
+                    value={newDueDate}
+                    onChange={onChangeDueDate}
+                    style={{ ...pastelStyle, width: '220px' }}
+                  />
+                  <input
+                    type="time"
+                    value={newStartTime}
+                    onChange={onChangeStartTime}
+                    style={{ ...pastelStyle, width: '140px' }}
+                  />
+                  <input
+                    type="time"
+                    value={newEndTime}
+                    onChange={onChangeEndTime}
+                    style={{ ...pastelStyle, width: '140px' }}
+                  />
+                </div>
+                {dateError && <p style={{ color: '#d9534f', fontSize: '13px' }}>{dateError}</p>}
+                {(selectedCategory === 'all' || selectedCategory === 'today' || selectedCategory === 'tomorrow') && (
+                  <div style={{ width: '100%' }}>
+                    <div className="custom-select modal-inline">
+                      <button
+                        type="button"
+                        className="custom-select-button modal-select-button"
+                        onClick={() => setIsCategoryDropdownOpen(!isCategoryDropdownOpen)}
+                        aria-haspopup="listbox"
+                        aria-expanded={isCategoryDropdownOpen}
+                        style={{ justifyContent: 'space-between', width: '280px' }}
+                      >
+                        <span>{newCategory || 'Выберите категорию (необязательно)'}</span>
+                      </button>
+                      {isCategoryDropdownOpen && (
+                        <div className="custom-select-list" role="listbox">
+                          <div className="custom-select-item" onClick={() => { onChangeCategory({ target: { value: '' } }); setIsCategoryDropdownOpen(false); }}>Без категории</div>
+                          {categories.map((category) => (
+                            <div key={category.name} className="custom-select-item" onClick={() => { onChangeCategory({ target: { value: category.name } }); setIsCategoryDropdownOpen(false); }}>
+                              {category.name}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+                <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
+                  <button
+                    type="submit"
+                    className="save-button"
+                    style={{
+                      ...pastelStyle,
+                      backgroundColor: 'white',
+                      color: '#212529',
+                      border: '1px solid #ced4da',
+                    }}
+                  >
+                    Сохранить
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCancel}
+                    className="cancel-button"
+                    style={{
+                      ...pastelStyle,
+                      backgroundColor: '#e6d6ea',
+                      color: '#5a2c63',
+                      border: '1px solid #d1b8d9',
+                    }}
+                  >
+                    Отменить
+                  </button>
+                </div>
+              </form>
             </div>
-          </form>
+          </div>
         )}
       </div>
     </div>
@@ -926,12 +968,25 @@ const NotesForm = ({ onAddNote, noteCategories, selectedNoteCategory, onNoteCate
   const [noteText, setNoteText] = useState('');
   const [isFormVisible, setIsFormVisible] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState('');
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const dropdownRef = React.useRef(null);
 
   const toggleForm = () => {
     setIsFormVisible(!isFormVisible);
     setNoteText('');
     setSelectedCategory('');
+    setIsDropdownOpen(false);
   };
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+        setIsDropdownOpen(false);
+      }
+    };
+    document.addEventListener('click', handleClickOutside);
+    return () => document.removeEventListener('click', handleClickOutside);
+  }, []);
 
   const addNote = async () => {
     if (noteText.trim() === '') return;
@@ -1014,18 +1069,40 @@ const NotesForm = ({ onAddNote, noteCategories, selectedNoteCategory, onNoteCate
           />
           {(selectedNoteCategory === null || selectedNoteCategory === 'all') ? (
             noteCategories.length > 0 ? (
-              <select
-                value={selectedCategory}
-                onChange={(e) => setSelectedCategory(e.target.value)}
-                style={{ ...pastelStyle, width: '30%', zIndex: 1000, position: 'relative' }}
-              >
-                <option value="">Выберите категорию</option>
-                {noteCategories.map((cat) => (
-                  <option key={cat.name} value={cat.name}>
-                    {cat.name}
-                  </option>
-                ))}
-              </select>
+              <div className="note-category-select-wrapper" style={{ width: '30%' }} ref={dropdownRef}>
+                <div
+                  className="custom-select"
+                >
+                  <button
+                    type="button"
+                    className="custom-select-button"
+                    onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                    aria-haspopup="listbox"
+                    aria-expanded={isDropdownOpen}
+                  >
+                    <span>{selectedCategory || 'Выберите категорию'}</span>
+                  </button>
+                  {isDropdownOpen && (
+                    <div className="custom-select-list" role="listbox">
+                      <div
+                        className="custom-select-item"
+                        onClick={() => { setSelectedCategory(''); setIsDropdownOpen(false); }}
+                      >
+                        Без категории
+                      </div>
+                      {noteCategories.map((cat) => (
+                        <div
+                          key={cat.name}
+                          className="custom-select-item"
+                          onClick={() => { setSelectedCategory(cat.name); setIsDropdownOpen(false); }}
+                        >
+                          {cat.name}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
             ) : (
               <div style={{ color: '#888', fontSize: '14px', margin: '8px 0' }}>Нет доступных категорий</div>
             )
@@ -1094,7 +1171,7 @@ const NotesList = ({ notes, onEditNote, onDeleteNote, noteCategories, selectedNo
       {selectedNoteCategory === 'all' ? (
         <h3 style={{ marginTop: '0px' }}>Все заметки</h3>
       ) : (
-        <h3 style={{ marginTop: '-5px' }}>Категория: {selectedNoteCategory}</h3>
+        <h3 style={{ marginTop: '0px' }}>Категория: {selectedNoteCategory}</h3>
       )}
 
       {notes.map((note) => (
@@ -1102,10 +1179,7 @@ const NotesList = ({ notes, onEditNote, onDeleteNote, noteCategories, selectedNo
           key={note.id}
           className="note-item"
           style={{
-            border: '2px solid', 
-            borderColor: getNoteCategoryColor(note.category, noteCategories), 
-            padding: '10px',
-            borderRadius: '5px',
+            borderColor: getNoteCategoryColor(note.category, noteCategories),
             marginBottom: '10px',
             marginTop: '-5px',
           }}

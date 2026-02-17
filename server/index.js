@@ -336,9 +336,32 @@ app.get('/categories', authenticateToken, (req, res) => {
 
 app.post('/categories', authenticateToken, (req, res) => {
   const { name, color } = req.body;
-  db.query('INSERT INTO categories (name, color, user_id) VALUES (?, ?, ?)', [name, color, req.user.id], (err, result) => {
-    if (err) return res.status(500).send('Ошибка сервера');
-    res.status(201).json({ id: result.insertId, name, color });
+  console.log('POST /categories:', { name, color, userId: req.user.id });
+  
+  if (!name || !name.trim()) {
+    return res.status(400).json({ message: 'Название категории не может быть пустым' });
+  }
+  // Проверяем дублирование - загружаем все категории пользователя и проверяем в коде
+  db.query('SELECT id, name FROM categories WHERE user_id = ?', [req.user.id], (err, results) => {
+    if (err) {
+      console.error('Ошибка при загрузке категорий:', err);
+      return res.status(500).json({ message: 'Ошибка при проверке дублирования' });
+    }
+    
+    // Проверяем дублирование case-insensitive
+    const duplicate = results.find(cat => cat.name.toLowerCase() === name.toLowerCase());
+    if (duplicate) {
+      return res.status(409).json({ message: 'Категория с таким названием уже существует' });
+    }
+    
+    db.query('INSERT INTO categories (name, color, user_id) VALUES (?, ?, ?)', [name, color, req.user.id], (err, result) => {
+      if (err) {
+        console.error('Ошибка при добавлении категории:', err);
+        return res.status(500).json({ message: 'Ошибка при добавлении категории' });
+      }
+      console.log('Категория добавлена:', { id: result.insertId, name, color });
+      res.status(201).json({ id: result.insertId, name, color });
+    });
   });
 });
 
@@ -370,9 +393,32 @@ app.get('/note-categories', authenticateToken, (req, res) => {
 
 app.post('/note-categories', authenticateToken, (req, res) => {
   const { name, color } = req.body;
-  db.query('INSERT INTO note_categories (name, color, user_id) VALUES (?, ?, ?)', [name, color, req.user.id], (err, result) => {
-    if (err) return res.status(500).send('Ошибка сервера');
-    res.status(201).json({ id: result.insertId, name, color });
+  console.log('POST /note-categories:', { name, color, userId: req.user.id });
+  
+  if (!name || !name.trim()) {
+    return res.status(400).json({ message: 'Название категории не может быть пустым' });
+  }
+  // Проверяем дублирование - загружаем все категории пользователя и проверяем в коде
+  db.query('SELECT id, name FROM note_categories WHERE user_id = ?', [req.user.id], (err, results) => {
+    if (err) {
+      console.error('Ошибка при загрузке категорий заметок:', err);
+      return res.status(500).json({ message: 'Ошибка при проверке дублирования' });
+    }
+    
+    // Проверяем дублирование case-insensitive
+    const duplicate = results.find(cat => cat.name.toLowerCase() === name.toLowerCase());
+    if (duplicate) {
+      return res.status(409).json({ message: 'Категория с таким названием уже существует' });
+    }
+    
+    db.query('INSERT INTO note_categories (name, color, user_id) VALUES (?, ?, ?)', [name, color, req.user.id], (err, result) => {
+      if (err) {
+        console.error('Ошибка при добавлении категории заметок:', err);
+        return res.status(500).json({ message: 'Ошибка при добавлении категории' });
+      }
+      console.log('Категория заметок добавлена:', { id: result.insertId, name, color });
+      res.status(201).json({ id: result.insertId, name, color });
+    });
   });
 });
 

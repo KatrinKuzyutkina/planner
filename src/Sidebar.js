@@ -26,13 +26,26 @@ const Sidebar = ({
     cursor: 'pointer',
   };
 
-  const handleAddTaskCategory = () => {
-    if (newTaskCategoryName && !categories.some((cat) => cat.name === newTaskCategoryName)) {
-      onAddCategory({ name: newTaskCategoryName, color: newTaskCategoryColor });
+  const handleAddTaskCategory = async () => {
+    if (!newTaskCategoryName.trim()) {
+      alert('Пожалуйста, введите название категории');
+      return;
     }
-    setShowTaskColorPicker(false);
-    setNewTaskCategoryName('');
-    setNewTaskCategoryColor('#ffffff');
+    if (categories.some((cat) => cat.name.toLowerCase() === newTaskCategoryName.toLowerCase())) {
+      alert('Категория с таким названием уже существует');
+      return;
+    }
+    try {
+      console.log('Добавляем категорию:', { name: newTaskCategoryName, color: newTaskCategoryColor });
+      await onAddCategory({ name: newTaskCategoryName, color: newTaskCategoryColor });
+      console.log('Категория добавлена успешно');
+      setShowTaskColorPicker(false);
+      setNewTaskCategoryName('');
+      setNewTaskCategoryColor('#ffffff');
+    } catch (error) {
+      console.error('Ошибка при добавлении категории:', error);
+      alert('Ошибка при добавлении категории: ' + error.message);
+    }
   };
 
   const handleTaskCancel = () => {
@@ -41,13 +54,23 @@ const Sidebar = ({
     setNewTaskCategoryColor('#ffffff');
   };
 
-  const handleAddNoteCategory = () => {
-    if (newNoteCategoryName && !noteCategories.some((cat) => cat.name === newNoteCategoryName)) {
-      onAddNoteCategory({ name: newNoteCategoryName, color: newNoteCategoryColor });
+  const handleAddNoteCategory = async () => {
+    if (!newNoteCategoryName.trim()) {
+      alert('Пожалуйста, введите название категории');
+      return;
     }
-    setShowNoteColorPicker(false);
-    setNewNoteCategoryName('');
-    setNewNoteCategoryColor('#ffffff');
+    if (noteCategories.some((cat) => cat.name.toLowerCase() === newNoteCategoryName.toLowerCase())) {
+      alert('Категория с таким названием уже существует');
+      return;
+    }
+    try {
+      await onAddNoteCategory({ name: newNoteCategoryName, color: newNoteCategoryColor });
+      setShowNoteColorPicker(false);
+      setNewNoteCategoryName('');
+      setNewNoteCategoryColor('#ffffff');
+    } catch (error) {
+      alert('Ошибка при добавлении категории: ' + error.message);
+    }
   };
 
   const handleNoteCancel = () => {

@@ -94,14 +94,29 @@ export async function getCategories() {
   return res.json();
 }
 export async function addCategory(category) {
-  await fetch(`${API_URL}/categories`, {
+  const res = await fetch(`${API_URL}/categories`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...authHeaders() },
     body: JSON.stringify(category)
   });
+  if (!res.ok) {
+    let errMsg = 'Ошибка при добавлении категории';
+    try {
+      const data = await res.json();
+      errMsg = data?.message || errMsg;
+    } catch (e) {
+      // не смогли распарсить JSON
+    }
+    throw new Error(errMsg);
+  }
+  return res.json();
 }
 export async function deleteCategory(id) {
-  await fetch(`${API_URL}/categories/${id}`, { method: 'DELETE', headers: { ...authHeaders() } });
+  const res = await fetch(`${API_URL}/categories/${id}`, { method: 'DELETE', headers: { ...authHeaders() } });
+  if (!res.ok) {
+    const txt = await res.json().catch(() => ({ message: 'Ошибка при удалении категории' }));
+    throw new Error(txt?.message || 'Ошибка при удалении категории');
+  }
 }
 
 // --- Категории заметок ---
@@ -110,14 +125,29 @@ export async function getNoteCategories() {
   return res.json();
 }
 export async function addNoteCategory(category) {
-  await fetch(`${API_URL}/note-categories`, {
+  const res = await fetch(`${API_URL}/note-categories`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...authHeaders() },
     body: JSON.stringify(category)
   });
+  if (!res.ok) {
+    let errMsg = 'Ошибка при добавлении категории';
+    try {
+      const data = await res.json();
+      errMsg = data?.message || errMsg;
+    } catch (e) {
+      // не смогли распарсить JSON
+    }
+    throw new Error(errMsg);
+  }
+  return res.json();
 }
 export async function deleteNoteCategory(id) {
-  await fetch(`${API_URL}/note-categories/${id}`, { method: 'DELETE', headers: { ...authHeaders() } });
+  const res = await fetch(`${API_URL}/note-categories/${id}`, { method: 'DELETE', headers: { ...authHeaders() } });
+  if (!res.ok) {
+    const txt = await res.json().catch(() => ({ message: 'Ошибка при удалении категории' }));
+    throw new Error(txt?.message || 'Ошибка при удалении категории');
+  }
 }
 
 // --- Задачи ---
