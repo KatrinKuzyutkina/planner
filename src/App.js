@@ -19,7 +19,15 @@ import {
   getNotes, addNote as apiAddNote, updateNote as apiUpdateNote, deleteNote as apiDeleteNote,
   getSettings, updateSettings,
   login as apiLogin, register as apiRegister, getMe as apiGetMe, logout as apiLogout,
-  updateUser as apiUpdateUser, getTelegramLink as apiGetTelegramLink
+  updateUser as apiUpdateUser, getTelegramLink as apiGetTelegramLink,
+  getFinanceCategories as apiGetFinanceCategories,
+  addFinanceCategory as apiAddFinanceCategory,
+  updateFinanceCategory as apiUpdateFinanceCategory,
+  deleteFinanceCategory as apiDeleteFinanceCategory,
+  getFinanceOperations as apiGetFinanceOperations,
+  addFinanceOperation as apiAddFinanceOperation,
+  updateFinanceOperation as apiUpdateFinanceOperation,
+  deleteFinanceOperation as apiDeleteFinanceOperation
 } from './api';
 
 function App() {
@@ -42,6 +50,7 @@ function App() {
   const [newEndTime, setNewEndTime] = useState('');
   const [newCategory, setNewCategory] = useState('');
   const [categories, setCategories] = useState([]);
+  const [financeCategories, setFinanceCategories] = useState([]);
   const [noteCategories, setNoteCategories] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState(() => localStorage.getItem('selectedCategory') || 'all');
   const [selectedNoteCategory, setSelectedNoteCategory] = useState(() => {
@@ -100,17 +109,21 @@ function App() {
 
   const fetchAllData = async () => {
     try {
-      const [tasksData, categoriesData, noteCategoriesData, notesData, settingsData] = await Promise.all([
+      const [tasksData, categoriesData, noteCategoriesData, notesData, settingsData, financeCatsData, financeOpsData] = await Promise.all([
         getTasks(),
         getCategories(),
         getNoteCategories(),
         getNotes(),
-        getSettings()
+        getSettings(),
+        apiGetFinanceCategories(),
+        apiGetFinanceOperations()
       ]);
       setTasks(tasksData);
       setCategories(categoriesData);
       setNoteCategories(noteCategoriesData);
       setNotes(notesData);
+      setFinanceCategories(financeCatsData);
+      setOperations(financeOpsData);
       // Важно: если у пользователя нет сохранённого цвета, сбрасываем в белый по умолчанию
       setAppBackgroundColor(settingsData.backgroundColor || '#ffffff');
       setTempBgColor(settingsData.backgroundColor || '#ffffff');
@@ -243,6 +256,62 @@ function App() {
       await fetchAllData();
     } catch (error) {
       alert('Ошибка при добавлении категории.');
+    }
+  };
+
+  const addFinanceCategory = async (category) => {
+    try {
+      const newCat = await apiAddFinanceCategory({ name: category.name, color: category.color, type: category.type || 'expense' });
+      setFinanceCategories(prev => [...prev, newCat]);
+    } catch (error) {
+      console.error('Ошибка при добавлении категории финансов:', error);
+      alert('Ошибка при добавлении категории финансов.');
+    }
+  };
+
+  const updateFinanceCategory = async (cat) => {
+    try {
+      await apiUpdateFinanceCategory(cat.id, { name: cat.name, color: cat.color, type: cat.type });
+      setFinanceCategories(prev => prev.map(c => c.id === cat.id ? { ...c, ...cat } : c));
+    } catch (error) {
+      console.error('Ошибка при обновлении категории финансов:', error);
+      alert('Ошибка при обновлении категории финансов.');
+    }
+  };
+
+  const deleteFinanceCategory = async (id) => {
+    try {
+      await apiDeleteFinanceCategory(id);
+      setFinanceCategories(prev => prev.filter(c => c.id !== id));
+    } catch (error) {
+      console.error('Ошибка при удалении категории финансов:', error);
+      alert('Ошибка при удалении категории финансов.');
+    }
+  };
+
+  const updateOperation = async (op) => {
+    try {
+      await apiUpdateFinanceOperation(op.id, { 
+        amount: Math.abs(op.amount), 
+        type: op.amount > 0 ? 'income' : 'expense', 
+        date: op.date, 
+        comment: op.comment,
+        category: op.category
+      });
+      setOperations(prev => prev.map(o => o.id === op.id ? { ...o, ...op } : o));
+    } catch (error) {
+      console.error('Ошибка при обновлении операции:', error);
+      alert('Ошибка при обновлении операции.');
+    }
+  };
+
+  const deleteOperation = async (id) => {
+    try {
+      await apiDeleteFinanceOperation(id);
+      setOperations(prev => prev.filter(o => o.id !== id));
+    } catch (error) {
+      console.error('Ошибка при удалении операции:', error);
+      alert('Ошибка при удалении операции.');
     }
   };
 
@@ -592,10 +661,30 @@ function App() {
 
           {/* --- Финансы --- */}
           {selectedCategory === 'finances' && (
-            <FinanceSection onAddCategory={addCategory} operations={operations} onAddOperation={async (op) => {
-              // simple local add; op should contain amount (number), category, date, comment
-              setOperations(prev => [...prev, { ...op, id: Date.now() }]);
-            }} categories={categories} />
+            <FinanceSection
+              financeCategories={financeCategories}
+              onAddFinanceCategory={addFinanceCategory}
+              operations={operations}
+              onAddOperation={async (op) => {
+                try {
+                  const newOp = await apiAddFinanceOperation({
+                    amount: Math.abs(op.amount),
+                    type: op.amount > 0 ? 'income' : 'expense',
+                    date: op.date,
+                    comment: op.comment || '',
+                    category: op.category || 'Другое'
+                  });
+                  setOperations(prev => [...prev, { ...newOp, id: newOp.id }]);
+                } catch (error) {
+                  console.error('Ошибка при добавлении операции:', error);
+                  alert('Ошибка при добавлении операции.');
+                }
+              }}
+              onUpdateFinanceCategory={updateFinanceCategory}
+              onDeleteFinanceCategory={deleteFinanceCategory}
+              onUpdateOperation={updateOperation}
+              onDeleteOperation={deleteOperation}
+            />
           )}
 
           {/* --- Если выбраны задачи --- */}

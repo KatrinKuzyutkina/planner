@@ -4,49 +4,147 @@ import './style/Finance.css';
 
 const sampleOperations = [];
 
-const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOperation, categories = [] }) => {
-  const [view, setView] = useState('statistics'); // 'statistics' or 'operations'
+const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOperation, categories = [], financeCategories, onAddFinanceCategory, onUpdateFinanceCategory, onDeleteFinanceCategory, onUpdateOperation, onDeleteOperation }) => {
+  const [timePeriod, setTimePeriod] = useState('month'); // 'month', 'week', 'day'
+  const [selectedPeriodValue, setSelectedPeriodValue] = useState(() => {
+    // Инициализируем текущим месяцем/неделей/днём
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  });
   const [showCategoryModal, setShowCategoryModal] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState('');
   const [newCategoryColor, setNewCategoryColor] = useState('#d9c7f2');
+  const [newCategoryType, setNewCategoryType] = useState('expense');
+  const [editingCategoryId, setEditingCategoryId] = useState(null);
+  const [showCategoriesModal, setShowCategoriesModal] = useState(false);
+  const [modalCatType, setModalCatType] = useState('expense');
 
   const [showOpModal, setShowOpModal] = useState(false);
   const [opType, setOpType] = useState('expense'); // 'income' or 'expense'
   const [opAmount, setOpAmount] = useState('');
   const [opCategory, setOpCategory] = useState('');
-  const [opDate, setOpDate] = useState(() => {
-    const d = new Date();
-    return d.toLocaleDateString('ru-RU');
-  });
+  const [opDate, setOpDate] = useState(() => new Date().toISOString().split('T')[0]);
   const [opComment, setOpComment] = useState('');
 
+  const [showOpDetail, setShowOpDetail] = useState(false);
+  const [detailOp, setDetailOp] = useState(null);
+  const [detailAmount, setDetailAmount] = useState('');
+  const [detailCategory, setDetailCategory] = useState('');
+  const [detailDate, setDetailDate] = useState('');
+  const [detailComment, setDetailComment] = useState('');
+  const [detailType, setDetailType] = useState('expense');
+
+  const [showAllOpsModal, setShowAllOpsModal] = useState(false);
+  const [allOpsTimeFilter, setAllOpsTimeFilter] = useState('all');
+  const [allOpsCatFilter, setAllOpsCatFilter] = useState('all');
+
+  const formatDisplayDate = (d) => {
+    try {
+      if (!d) return '';
+      const dt = new Date(d);
+      if (!isNaN(dt)) return dt.toLocaleDateString('ru-RU');
+      return d;
+    } catch (e) {
+      return d;
+    }
+  };
+
+  // finance categories: prefer financeCategories prop, fall back to categories for compatibility
+  const cats = financeCategories && financeCategories.length ? financeCategories : categories;
+  const addFinance = onAddFinanceCategory || onAddCategory;
+  const updateFinance = onUpdateFinanceCategory;
+  const deleteFinance = onDeleteFinanceCategory;
+
   const handleSaveCategory = async () => {
-    const payload = { name: newCategoryName || 'Новая категория', color: newCategoryColor };
-    if (onAddCategory) {
+    const payload = { name: newCategoryName || 'Новая категория', color: newCategoryColor, type: newCategoryType };
+    if (editingCategoryId && updateFinance) {
       try {
-        await onAddCategory(payload);
+        await updateFinance({ id: editingCategoryId, ...payload });
       } catch (e) {
-        console.error('Ошибка при добавлении категории:', e);
+        console.error('Ошибка при обновлении категории финансов:', e);
+      }
+    } else if (addFinance) {
+      try {
+        await addFinance(payload);
+      } catch (e) {
+        console.error('Ошибка при добавлении категории финансов:', e);
       }
     }
     setShowCategoryModal(false);
     setNewCategoryName('');
     setNewCategoryColor('#d9c7f2');
+    setNewCategoryType('expense');
+    setEditingCategoryId(null);
   };
 
   const handleCancelCategory = () => {
     setShowCategoryModal(false);
     setNewCategoryName('');
     setNewCategoryColor('#d9c7f2');
+    setEditingCategoryId(null);
+  };
+
+  const openEditCategory = (cat) => {
+    setEditingCategoryId(cat.id || null);
+    setNewCategoryName(cat.name || '');
+    setNewCategoryColor(cat.color || '#d9c7f2');
+    setNewCategoryType(cat.type || 'expense');
+    setShowCategoryModal(true);
+  };
+
+  const handleDeleteCategory = async (cat) => {
+    try {
+      if (deleteFinance) {
+        await deleteFinance(cat.id);
+      }
+    } catch (e) {
+      console.error('Ошибка при удалении категории финансов:', e);
+    }
   };
 
   const openAddOp = () => {
     setOpType('expense');
     setOpAmount('');
-    setOpCategory(categories[0]?.name || '');
-    setOpDate(new Date().toLocaleDateString('ru-RU'));
+    setOpCategory('');
+    setOpDate(new Date().toISOString().split('T')[0]);
     setOpComment('');
     setShowOpModal(true);
+  };
+
+  const openOpDetail = (op) => {
+    setDetailOp(op);
+    setDetailAmount(Math.abs(op.amount || 0));
+    setDetailType((op.amount || 0) > 0 ? 'income' : 'expense');
+    setDetailCategory(op.category || '');
+    setDetailDate(op.date || new Date().toISOString().split('T')[0]);
+    setDetailComment(op.comment || '');
+    setShowOpDetail(true);
+  };
+
+  const handleSaveDetail = async () => {
+    const amountNum = parseFloat(String(detailAmount).replace(',', '.')) || 0;
+    if (!amountNum || amountNum <= 0) {
+      alert('Введите сумму больше 0');
+      return;
+    }
+    let signed = amountNum;
+    if (detailType === 'expense') signed = -Math.abs(amountNum);
+    if (detailType === 'income') signed = Math.abs(amountNum);
+    const payload = { ...detailOp, amount: signed, category: (detailCategory || 'Другое'), date: detailDate, comment: detailComment };
+    if (onUpdateOperation) {
+      await onUpdateOperation(payload);
+    }
+    setShowOpDetail(false);
+    setDetailOp(null);
+  };
+
+  const handleDeleteDetail = async () => {
+    if (!detailOp) return;
+    if (onDeleteOperation) {
+      await onDeleteOperation(detailOp.id);
+    }
+    setShowOpDetail(false);
+    setDetailOp(null);
   };
 
   const handleSaveOperation = async () => {
@@ -58,7 +156,7 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
     let signed = amountNum;
     if (opType === 'expense') signed = -Math.abs(amountNum);
     if (opType === 'income') signed = Math.abs(amountNum);
-    const payload = { type: opType, amount: signed, category: opCategory, date: opDate, comment: opComment };
+    const payload = { amount: signed, type: opType, category: (opCategory || 'Другое'), date: opDate, comment: opComment };
     if (onAddOperation) {
       await onAddOperation(payload);
     }
@@ -67,77 +165,160 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
 
   const handleCancelOp = () => { setShowOpModal(false); };
 
+  const getMonthsList = () => {
+    const list = [];
+    for (let i = 0; i < 12; i++) {
+      const date = new Date(new Date().getFullYear(), new Date().getMonth() - i, 1);
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const label = date.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' });
+      list.push({ value: `${year}-${month}`, label });
+    }
+    return list;
+  };
+
+  const getWeeksList = () => {
+    const list = [];
+    const now = new Date();
+    for (let i = 0; i < 12; i++) {
+      const curr = new Date();
+      curr.setDate(now.getDate() - 7 * i);
+      const monday = new Date(curr);
+      monday.setDate(curr.getDate() - curr.getDay() + 1);
+      const sunday = new Date(monday);
+      sunday.setDate(monday.getDate() + 6);
+      const weekKey = `${monday.getFullYear()}-W${String(Math.ceil(((monday - new Date(monday.getFullYear(), 0, 1)) / 86400000 + 1) / 7)).padStart(2, '0')}`;
+      const label = `${monday.toLocaleDateString('ru-RU')}-${sunday.toLocaleDateString('ru-RU')}`;
+      list.push({ value: weekKey, label });
+    }
+    return list;
+  };
+
+  const getDaysList = () => {
+    const list = [];
+    const now = new Date();
+    for (let i = 0; i < 30; i++) {
+      const date = new Date();
+      date.setDate(now.getDate() - i);
+      const dateStr = date.toISOString().split('T')[0];
+      const label = date.toLocaleDateString('ru-RU');
+      list.push({ value: dateStr, label });
+    }
+    return list;
+  };
+
+  const getFilteredOperations = () => {
+    if (timePeriod === 'month') {
+      const [year, month] = selectedPeriodValue.split('-');
+      return operations.filter(op => {
+        const opDate = new Date(op.date);
+        return opDate.getFullYear() === parseInt(year) && opDate.getMonth() === parseInt(month) - 1;
+      });
+    } else if (timePeriod === 'week') {
+      const [year, week] = selectedPeriodValue.split('-W');
+      return operations.filter(op => {
+        const opDate = new Date(op.date);
+        const weekNum = Math.ceil(((opDate - new Date(opDate.getFullYear(), 0, 1)) / 86400000 + 1) / 7);
+        return opDate.getFullYear() === parseInt(year) && weekNum === parseInt(week);
+      });
+    } else if (timePeriod === 'day') {
+      return operations.filter(op => op.date === selectedPeriodValue);
+    }
+    return operations;
+  };
+
   return (
     <div className="finance-root">
       <div className="finance-header">
-        <div className="finance-tabs">
-          <button className={`finance-tab ${view === 'statistics' ? 'active' : ''}`} onClick={() => setView('statistics')}>Статистика</button>
-          <button className={`finance-tab ${view === 'operations' ? 'active' : ''}`} onClick={() => setView('operations')}>Операции</button>
-        </div>
+        <select className="finance-period-select" value={timePeriod} onChange={(e) => {
+          setTimePeriod(e.target.value);
+          if (e.target.value === 'month') {
+            const now = new Date();
+            setSelectedPeriodValue(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`);
+          } else if (e.target.value === 'week') {
+            const now = new Date();
+            const monday = new Date(now);
+            monday.setDate(now.getDate() - now.getDay() + 1);
+            const weekNum = Math.ceil(((monday - new Date(monday.getFullYear(), 0, 1)) / 86400000 + 1) / 7);
+            setSelectedPeriodValue(`${monday.getFullYear()}-W${String(weekNum).padStart(2, '0')}`);
+          } else if (e.target.value === 'day') {
+            const now = new Date();
+            setSelectedPeriodValue(now.toISOString().split('T')[0]);
+          }
+        }}>
+          <option value="month">Месяц</option>
+          <option value="week">Неделя</option>
+          <option value="day">День</option>
+        </select>
+        <select className="finance-period-select" value={selectedPeriodValue} onChange={(e) => setSelectedPeriodValue(e.target.value)}>
+          {timePeriod === 'month' && getMonthsList().map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
+          {timePeriod === 'week' && getWeeksList().map(w => <option key={w.value} value={w.value}>{w.label}</option>)}
+          {timePeriod === 'day' && getDaysList().map(d => <option key={d.value} value={d.value}>{d.label}</option>)}
+        </select>
       </div>
 
       <div className="finance-cards">
         <div className="finance-card">
-          <div className="card-icon">📁</div>
           <div className="card-title">Баланс</div>
           <div className="card-value">{(() => {
-            const income = operations.reduce((s, o) => s + (o.amount > 0 ? o.amount : 0), 0);
-            const expenses = operations.reduce((s, o) => s + (o.amount < 0 ? -o.amount : 0), 0);
+            const filtered = getFilteredOperations();
+            const income = filtered.reduce((s, o) => s + (Number(o.amount) > 0 ? Number(o.amount) : 0), 0);
+            const expenses = filtered.reduce((s, o) => s + (Number(o.amount) < 0 ? -Number(o.amount) : 0), 0);
             const balance = income - expenses;
             return balance !== 0 ? `${balance.toLocaleString('ru-RU')} ₽` : 'Нет данных';
           })()}</div>
-          <div className="card-sub">за месяц</div>
+          <div className="card-sub">за выбранный период</div>
         </div>
         <div className="finance-card">
-          <div className="card-icon green">📈</div>
           <div className="card-title">Доходы</div>
           <div className="card-value">{(() => {
-            const income = operations.reduce((s, o) => s + (o.amount > 0 ? o.amount : 0), 0);
+            const filtered = getFilteredOperations();
+            const income = filtered.reduce((s, o) => s + (o.amount > 0 ? o.amount : 0), 0);
             return income !== 0 ? `${income.toLocaleString('ru-RU')} ₽` : 'Нет данных';
           })()}</div>
-          <div className="card-sub">за месяц</div>
+          <div className="card-sub">за выбранный период</div>
         </div>
         <div className="finance-card">
-          <div className="card-icon red">📉</div>
           <div className="card-title">Расходы</div>
           <div className="card-value">{(() => {
-            const expenses = operations.reduce((s, o) => s + (o.amount < 0 ? -o.amount : 0), 0);
+            const filtered = getFilteredOperations();
+            const expenses = filtered.reduce((s, o) => s + (o.amount < 0 ? -o.amount : 0), 0);
             return expenses !== 0 ? `${expenses.toLocaleString('ru-RU')} ₽` : 'Нет данных';
           })()}</div>
-          <div className="card-sub">за месяц</div>
+          <div className="card-sub">за выбранный период</div>
         </div>
       </div>
 
-      {view === 'statistics' && (
-        <div className="finance-body">
+      <div className="finance-body">
           <div className="finance-left">
             <div className="categories-header">
               <h4>Расходы по категориям</h4>
-              <button className="add-category-small" onClick={() => setShowCategoryModal(true)}>Добавить категорию</button>
+              <button className="categories-btn" onClick={() => { setModalCatType('expense'); setShowCategoriesModal(true); }}>Категории</button>
             </div>
           <div className="donut-wrapper">
             {(() => {
+              const filtered = getFilteredOperations();
               const categoryTotals = {};
-              const expenses = operations.reduce((s, o) => s + (o.amount < 0 ? -o.amount : 0), 0);
-              operations.forEach(o => {
-                if (o.amount < 0) {
-                  const key = o.category || 'Без категории';
-                  categoryTotals[key] = (categoryTotals[key] || 0) + (-o.amount);
+              const expenses = filtered.reduce((s, o) => s + (Number(o.amount) < 0 ? -Number(o.amount) : 0), 0);
+              filtered.forEach(o => {
+                if (Number(o.amount) < 0) {
+                  const key = o.category || 'Другое';
+                  categoryTotals[key] = (categoryTotals[key] || 0) + Math.abs(Number(o.amount));
                 }
               });
-              const items = Object.keys(categoryTotals).map(key => ({ name: key, value: categoryTotals[key], color: (categories.find(c=>c.name===key)||{}).color || '#d9c7f2' }));
-              // order by provided categories, then rest
-              const ordered = categories.map(c => items.find(i => i.name === c.name)).filter(Boolean).concat(items.filter(i=>!categories.find(c=>c.name===i.name)));
+              const items = Object.keys(categoryTotals).map(key => ({ name: key, value: categoryTotals[key], color: (cats.find(c=>c.name===key)||{}).color || '#d9c7f2' }));
+              // order by provided finance categories, then rest
+              const ordered = cats.map(c => items.find(i => i.name === c.name)).filter(Boolean).concat(items.filter(i=>!cats.find(c=>c.name===i.name)));
               if (expenses === 0) {
                 return (
-                  <svg viewBox="0 0 42 42" className="donut" width="140" height="140">
+                  <svg viewBox="0 0 42 42" className="donut" width="120" height="120">
                     <circle className="donut-ring" cx="21" cy="21" r="15.9155" fill="transparent" stroke="#f2f0f7" strokeWidth="6"></circle>
                   </svg>
                 );
               }
               let offset = 25;
               return (
-                <svg viewBox="0 0 42 42" className="donut" width="140" height="140">
+                <svg viewBox="0 0 42 42" className="donut" width="120" height="120">
                   <circle className="donut-ring" cx="21" cy="21" r="15.9155" fill="transparent" stroke="#f2f0f7" strokeWidth="6"></circle>
                   {ordered.map((it, idx) => {
                     const percent = Math.max(0.5, Math.round((it.value / expenses) * 100));
@@ -154,23 +335,24 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
           </div>
           <div className="donut-legend">
             {(() => {
+              const filtered = getFilteredOperations();
               const categoryTotals = {};
-              const expenses = operations.reduce((s, o) => s + (o.amount < 0 ? -o.amount : 0), 0);
-              operations.forEach(o => {
+              const expenses = filtered.reduce((s, o) => s + (o.amount < 0 ? -o.amount : 0), 0);
+              filtered.forEach(o => {
                 if (o.amount < 0) {
-                  const key = o.category || 'Без категории';
+                  const key = o.category || 'Другое';
                   categoryTotals[key] = (categoryTotals[key] || 0) + (-o.amount);
                 }
               });
               if (Object.keys(categoryTotals).length === 0) {
-                // show categories with 'Нет данных'
-                return (categories.map((c, i) => (
-                  <div key={i} className="legend-item"><span className="dot" style={{background:c.color || '#d9c7f2'}}></span> {c.name} <strong>Нет данных</strong></div>
-                )));
+                // don't show categories with zero operations — show simple empty state
+                return (
+                  <div style={{padding:12, color:'#6b5878'}}><em>Нет данных по категориям расходов</em></div>
+                );
               }
               // list totals
               return Object.keys(categoryTotals).map((k, i) => (
-                <div key={i} className="legend-item"><span className="dot" style={{background:(categories.find(c=>c.name===k)||{}).color || '#d9c7f2'}}></span> {k} <strong>{categoryTotals[k].toLocaleString('ru-RU')} ₽</strong></div>
+                <div key={i} className="legend-item"><span className="dot" style={{background:(cats.find(c=>c.name===k)||{}).color || '#d9c7f2'}}></span> {k} <strong>{categoryTotals[k].toLocaleString('ru-RU')} ₽</strong></div>
               ));
             })()}
           </div>
@@ -178,15 +360,18 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
 
           <div className="finance-right">
           <div className="recent-ops">
-            <h3>Последние операции</h3>
+            <div style={{display:'flex', justifyContent:'space-between', alignItems:'center'}}>
+              <h3>Последние операции</h3>
+              <button className="view-all-btn" onClick={() => setShowAllOpsModal(true)}>Смотреть все</button>
+            </div>
             <div className="ops-list">
-              {operations.map(op => (
-                <div key={op.id} className="op-row">
+              {getFilteredOperations().slice(-4).map(op => (
+                <div key={op.id} className="op-row" onClick={() => openOpDetail(op)}>
                   <div className="op-left">
-                    <div className="op-date">{op.date}</div>
-                    <div className="op-cat">{op.category || 'Без категории'}</div>
+                    <div className="op-date">{formatDisplayDate(op.date)}</div>
+                    <div className="op-cat">{op.category || 'Другое'}</div>
                   </div>
-                  <div className={`op-amount ${op.amount > 0 ? 'pos' : 'neg'}`}>{op.amount > 0 ? `+${op.amount.toLocaleString('ru-RU')} ₽` : `-${Math.abs(op.amount).toLocaleString('ru-RU')} ₽`}</div>
+                  <div className={`op-amount ${Number(op.amount) > 0 ? 'pos' : 'neg'}`}>{Number(op.amount) > 0 ? `+${Number(op.amount).toLocaleString('ru-RU')} ₽` : `-${Math.abs(Number(op.amount)).toLocaleString('ru-RU')} ₽`}</div>
                 </div>
               ))}
             </div>
@@ -195,34 +380,6 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
           <button className="add-operation" onClick={openAddOp}>+ Добавить операцию</button>
         </div>
         </div>
-      )}
-
-      {view === 'operations' && (
-        <div className="finance-body operations-view">
-          <div className="finance-right" style={{ flex: 1 }}>
-            <div className="recent-ops">
-              <h3>Последние операции</h3>
-              <div className="ops-list">
-                {operations.length === 0 ? (
-                  <div style={{ color: '#8b7aa3', padding: '18px 0', textAlign: 'center' }}>Нет данных</div>
-                ) : (
-                  operations.map(op => (
-                    <div key={op.id} className="op-row">
-                      <div className="op-left">
-                        <div className="op-date">{op.date}</div>
-                        <div className="op-cat">{op.category || 'Без категории'}</div>
-                      </div>
-                      <div className={`op-amount ${op.amount > 0 ? 'pos' : 'neg'}`}>{op.amount > 0 ? `+${op.amount.toLocaleString('ru-RU')} ₽` : `-${Math.abs(op.amount).toLocaleString('ru-RU')} ₽`}</div>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
-
-              <button className="add-operation" onClick={openAddOp}>+ Добавить операцию</button>
-          </div>
-        </div>
-      )}
 
         {showCategoryModal && (
           <div className="modal-overlay" onClick={handleCancelCategory}>
@@ -230,18 +387,55 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
               <div className="modal-header">
                 <h3>Добавить категорию</h3>
               </div>
-            <div className="modal-body">
-              <div style={{display:'flex', gap:12, alignItems:'flex-start'}}>
-                <div className="picker-small"><SketchPicker width={220} color={newCategoryColor} onChangeComplete={(c) => setNewCategoryColor(c.hex)} /></div>
-                <div style={{flex:1}}>
-                  <label className="modal-label">Название категории задач</label>
-                  <input className="modal-input" value={newCategoryName} onChange={(e) => setNewCategoryName(e.target.value)} placeholder="Название категории задач" />
+              <div className="modal-body">
+                <div style={{display:'flex', flexDirection:'column', gap:12}}>
+                  <div className="picker-small"><SketchPicker width={220} color={newCategoryColor} onChangeComplete={(c) => setNewCategoryColor(c.hex)} /></div>
+                  <label className="modal-label">Название категории</label>
+                  <input className="modal-input" value={newCategoryName} onChange={(e) => setNewCategoryName(e.target.value)} placeholder="Название категории" />
+                  <div style={{display:'flex', gap:8, marginTop:6}}>
+                    <button className={`op-type ${newCategoryType==='income'?'active':''}`} onClick={() => setNewCategoryType('income')}>Доход</button>
+                    <button className={`op-type ${newCategoryType==='expense'?'active':''}`} onClick={() => setNewCategoryType('expense')}>Расход</button>
+                  </div>
                 </div>
               </div>
-            </div>
               <div className="modal-actions">
                 <button className="modal-btn modal-cancel" onClick={handleCancelCategory}>Отмена</button>
                 <button className="modal-btn modal-save" onClick={handleSaveCategory}>Добавить категорию</button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {showCategoriesModal && (
+          <div className="modal-overlay" onClick={() => setShowCategoriesModal(false)}>
+            <div className="modal modal-detail" onClick={(e) => e.stopPropagation()}>
+              <div className="modal-header">
+                <h3>Категории</h3>
+              </div>
+              <div className="modal-body">
+                  <div style={{display:'flex', gap:8, marginBottom:12}}>
+                  <button className={`op-type ${modalCatType==='income'?'active':''}`} onClick={() => setModalCatType('income')}>Доходы</button>
+                  <button className={`op-type ${modalCatType==='expense'?'active':''}`} onClick={() => setModalCatType('expense')}>Расходы</button>
+                  <div style={{flex:1}} />
+                  <button className="modal-btn modal-save" onClick={() => { setEditingCategoryId(null); setNewCategoryName(''); setNewCategoryColor('#d9c7f2'); setNewCategoryType(modalCatType); setShowCategoriesModal(false); setShowCategoryModal(true); }}>Добавить категорию</button>
+                </div>
+                <div style={{display:'flex', flexDirection:'column', gap:10}}>
+                  {cats.filter(c => (modalCatType==='income' ? c.type==='income' : c.type!=='income')).map(c => (
+                    <div key={c.id || c.name} style={{display:'flex', justifyContent:'space-between', alignItems:'center', padding:8, borderRadius:8, background:'#fbf9fd'}}>
+                      <div style={{display:'flex', alignItems:'center', gap:10}}>
+                        <span className="category-swatch" style={{background:c.color || '#d9c7f2'}}></span>
+                        <div>{c.name}</div>
+                      </div>
+                      <div style={{display:'flex', gap:6}}>
+                        <button className="modal-btn modal-btn-small" onClick={() => { openEditCategory(c); setShowCategoriesModal(false); }}>Редактировать</button>
+                        <button className="modal-btn modal-btn-small modal-delete" onClick={() => handleDeleteCategory(c)}>Удалить</button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="modal-actions">
+                <button className="modal-btn modal-cancel" onClick={() => setShowCategoriesModal(false)}>Отмена</button>
               </div>
             </div>
           </div>
@@ -256,8 +450,8 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
             <div className="modal-body">
               <label className="modal-label">Тип операции</label>
               <div style={{display:'flex', gap:8, marginBottom:12}}>
-                <button className={`op-type ${opType==='income'?'active':''}`} onClick={() => setOpType('income')}>Доход</button>
-                <button className={`op-type ${opType==='expense'?'active':''}`} onClick={() => setOpType('expense')}>Расход</button>
+                <button className={`op-type ${opType==='income'?'active':''}`} onClick={() => { setOpType('income'); setOpCategory(''); }}>Доход</button>
+                <button className={`op-type ${opType==='expense'?'active':''}`} onClick={() => { setOpType('expense'); setOpCategory(''); }}>Расход</button>
               </div>
 
               <label className="modal-label">Сумма</label>
@@ -266,11 +460,11 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
               <label className="modal-label">Категория</label>
               <select className="modal-input" value={opCategory} onChange={(e)=>setOpCategory(e.target.value)}>
                 <option value="">Выберите категорию</option>
-                {categories.map((c,i)=> <option key={i} value={c.name}>{c.name}</option>)}
+                {cats.filter(c => (opType==='income' ? c.type==='income' : c.type!=='income')).map((c,i)=> <option key={i} value={c.name}>{c.name}</option>)}
               </select>
 
               <label className="modal-label">Дата</label>
-              <input className="modal-input" value={opDate} onChange={(e)=>setOpDate(e.target.value)} />
+              <input type="date" className="modal-input" value={opDate} onChange={(e)=>setOpDate(e.target.value)} />
 
               <label className="modal-label">Комментарий (опционально)</label>
               <textarea className="modal-input" value={opComment} onChange={(e)=>setOpComment(e.target.value)} placeholder="Добавьте заметку..." />
@@ -278,6 +472,103 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
             <div className="modal-actions">
               <button className="modal-btn modal-cancel" onClick={handleCancelOp}>Отмена</button>
               <button className="modal-btn modal-save" onClick={handleSaveOperation}>Сохранить</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showOpDetail && detailOp && (
+        <div className="modal-overlay" onClick={() => { setShowOpDetail(false); setDetailOp(null); }}>
+          <div className="modal modal-detail" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3>Детали операции</h3>
+            </div>
+            <div className="modal-body">
+              <label className="modal-label">Тип</label>
+              <div style={{display:'flex', gap:8, marginBottom:12}}>
+                <button className={`op-type ${detailType==='income'?'active':''}`} onClick={() => setDetailType('income')}>Доход</button>
+                <button className={`op-type ${detailType==='expense'?'active':''}`} onClick={() => setDetailType('expense')}>Расход</button>
+              </div>
+
+              <label className="modal-label">Сумма</label>
+              <input className="modal-input" value={detailAmount} onChange={(e)=>setDetailAmount(e.target.value)} />
+
+              <label className="modal-label">Категория</label>
+              <select className="modal-input" value={detailCategory} onChange={(e)=>setDetailCategory(e.target.value)}>
+                <option value="">Другое</option>
+                {cats.map((c,i)=> <option key={i} value={c.name}>{c.name}</option>)}
+              </select>
+
+              <label className="modal-label">Дата</label>
+              <input type="date" className="modal-input" value={detailDate} onChange={(e)=>setDetailDate(e.target.value)} />
+
+              <label className="modal-label">Комментарий</label>
+              <textarea className="modal-input" value={detailComment} onChange={(e)=>setDetailComment(e.target.value)} />
+            </div>
+            <div className="modal-actions" style={{justifyContent:'space-between'}}>
+              <div>
+                <button className="modal-btn modal-delete" onClick={handleDeleteDetail}>Удалить</button>
+              </div>
+              <div>
+                <button className="modal-btn modal-cancel" onClick={() => { setShowOpDetail(false); setDetailOp(null); }}>Отмена</button>
+                <button className="modal-btn modal-save" onClick={handleSaveDetail}>Сохранить</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showAllOpsModal && (
+        <div className="modal-overlay" onClick={() => setShowAllOpsModal(false)}>
+          <div className="modal-all-ops" onClick={(e) => e.stopPropagation()}>
+            <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:16}}>
+              <h3 style={{margin:0}}>Все операции</h3>
+              <button style={{background:'none', border:'none', fontSize:20, cursor:'pointer'}} onClick={() => setShowAllOpsModal(false)}>←</button>
+            </div>
+            <div style={{display:'flex', gap:12, marginBottom:16}}>
+              <select className="filter-select" value={allOpsTimeFilter} onChange={(e)=>setAllOpsTimeFilter(e.target.value)}>
+                <option value="all">Все времени</option>
+                <option value="month">Этот месяц</option>
+                <option value="week">Эта неделя</option>
+              </select>
+              <select className="filter-select" value={allOpsCatFilter} onChange={(e)=>setAllOpsCatFilter(e.target.value)}>
+                <option value="all">Все категории</option>
+                {cats.map((c, i) => <option key={i} value={c.name}>{c.name}</option>)}
+              </select>
+              <div style={{flex:1}} />
+              <div style={{color:'#8b7aa3', fontWeight:700}}>{(() => {
+                let filtered = operations;
+                if (allOpsCatFilter !== 'all') {
+                  filtered = filtered.filter(op => (op.category || 'Другое') === allOpsCatFilter);
+                }
+                return `${filtered.length} операций`;
+              })()}</div>
+            </div>
+            <div className="all-ops-table">
+              <div style={{display:'grid', gridTemplateColumns:'1fr 1.2fr 2fr 1fr', gap:16, paddingBottom:12, borderBottom:'1px solid #e6d6ea', fontWeight:700, color:'#7f59a8', fontSize:13}}>
+                <div>Дата</div>
+                <div>Категория</div>
+                <div>Комментарий</div>
+                <div style={{textAlign:'right'}}>Сумма</div>
+              </div>
+              <div style={{maxHeight:'60vh', overflowY:'auto'}}>
+                {(() => {
+                  let filtered = operations;
+                  if (allOpsCatFilter !== 'all') {
+                    filtered = filtered.filter(op => (op.category || 'Другое') === allOpsCatFilter);
+                  }
+                  return filtered.map(op => (
+                    <div key={op.id} style={{display:'grid', gridTemplateColumns:'1fr 1.2fr 2fr 1fr', gap:16, padding:12, borderBottom:'1px solid #f2eef8', alignItems:'center', cursor:'pointer'}} onClick={() => { openOpDetail(op); setShowAllOpsModal(false); }}>
+                      <div style={{fontSize:13, color:'#6b5878'}}>{formatDisplayDate(op.date)}</div>
+                      <div style={{fontSize:13}}>
+                        <span style={{display:'inline-block', padding:'2px 8px', borderRadius:6, background:'#f5e6ff', color:'#4a2d52', fontSize:12, fontWeight:700}}>{op.category || 'Другое'}</span>
+                      </div>
+                      <div style={{fontSize:13, color:'#6b5878'}}>{op.comment || '—'}</div>
+                      <div style={{fontSize:13, fontWeight:700, textAlign:'right', color: Number(op.amount) > 0 ? '#1b8a3a' : '#8f5494'}}>{Number(op.amount) > 0 ? `+${Number(op.amount).toLocaleString('ru-RU')} ₽` : `-${Math.abs(Number(op.amount)).toLocaleString('ru-RU')} ₽`}</div>
+                    </div>
+                  ));
+                })()}
+              </div>
             </div>
           </div>
         </div>

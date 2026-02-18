@@ -507,6 +507,163 @@ app.put('/settings', authenticateToken, (req, res) => {
   });
 });
 
+// --- Финансы: категории ---
+// Получить все категории финансов пользователя
+app.get('/finance/categories', authenticateToken, (req, res) => {
+  const sql = 'SELECT id, name, color, type FROM finance_categories WHERE user_id = ? ORDER BY type, name';
+  db.query(sql, [req.user.id], (err, results) => {
+    if (err) {
+      console.error('Ошибка при получении категорий:', err.message);
+      return res.status(500).json({ message: 'Ошибка сервера' });
+    }
+    res.json(results);
+  });
+});
+
+// Добавить категорию финансов
+app.post('/finance/categories', authenticateToken, (req, res) => {
+  const { name, color, type } = req.body;
+  if (!name || !type) {
+    return res.status(400).json({ message: 'Название и тип обязательны' });
+  }
+  const sql = 'INSERT INTO finance_categories (user_id, name, color, type) VALUES (?, ?, ?, ?)';
+  db.query(sql, [req.user.id, name, color || '#d9c7f2', type], (err, result) => {
+    if (err) {
+      console.error('Ошибка при добавлении категории:', err.message);
+      return res.status(500).json({ message: 'Ошибка сервера' });
+    }
+    res.json({ id: result.insertId, name, color: color || '#d9c7f2', type });
+  });
+});
+
+// Обновить категорию финансов
+app.put('/finance/categories/:id', authenticateToken, (req, res) => {
+  const { id } = req.params;
+  const { name, color, type } = req.body;
+  const sql = 'UPDATE finance_categories SET name = ?, color = ?, type = ? WHERE id = ? AND user_id = ?';
+  db.query(sql, [name, color, type, id, req.user.id], (err, result) => {
+    if (err) {
+      console.error('Ошибка при обновлении категории:', err.message);
+      return res.status(500).json({ message: 'Ошибка сервера' });
+    }
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ message: 'Категория не найдена' });
+    }
+    res.json({ message: 'Категория обновлена' });
+  });
+});
+
+// Удалить категорию финансов
+app.delete('/finance/categories/:id', authenticateToken, (req, res) => {
+  const { id } = req.params;
+  const sql = 'DELETE FROM finance_categories WHERE id = ? AND user_id = ?';
+  db.query(sql, [id, req.user.id], (err, result) => {
+    if (err) {
+      console.error('Ошибка при удалении категории:', err.message);
+      return res.status(500).json({ message: 'Ошибка сервера' });
+    }
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ message: 'Категория не найдена' });
+    }
+    res.json({ message: 'Категория удалена' });
+  });
+});
+
+// --- Финансы: операции ---
+// Получить все операции пользователя
+app.get('/finance/operations', authenticateToken, (req, res) => {
+  const sql = 'SELECT id, category_id, amount, type, date, comment FROM finance_operations WHERE user_id = ? ORDER BY date DESC';
+  db.query(sql, [req.user.id], (err, results) => {
+    if (err) {
+      console.error('Ошибка при получении операций:', err.message);
+      return res.status(500).json({ message: 'Ошибка сервера' });
+    }
+    // Обогащаем операции названиями категорий
+    const categories = {};
+    const sql2 = 'SELECT id, name FROM finance_categories WHERE user_id = ?';
+    db.query(sql2, [req.user.id], (err2, cats) => {
+      if (err2) {
+        return res.status(500).json({ message: 'Ошибка сервера' });
+      }
+      cats.forEach(c => { categories[c.id] = c.name; });
+      const enriched = results.map(op => ({
+        ...op,
+        category: categories[op.category_id] || 'Другое'
+      }));
+      res.json(enriched);
+    });
+  });
+});
+
+// Добавить операцию
+app.post('/finance/operations', authenticateToken, (req, res) => {
+  const { amount, type, date, comment, category } = req.body;
+  if (!amount || !type || !date) {
+    return res.status(400).json({ message: 'Сумма, тип и дата обязательны' });
+  }
+  
+  // Найти category_id по названию
+  const findCategorySql = 'SELECT id FROM finance_categories WHERE user_id = ? AND name = ? AND type = ?';
+  db.query(findCategorySql, [req.user.id, category || 'Другое', type], (err, catResults) => {
+    const categoryId = catResults && catResults.length > 0 ? catResults[0].id : null;
+    
+    const sql = 'INSERT INTO finance_operations (user_id, category_id, amount, type, date, comment) VALUES (?, ?, ?, ?, ?, ?)';
+    db.query(sql, [req.user.id, categoryId, Math.abs(amount), type, date, comment || ''], (err, result) => {
+      if (err) {
+        console.error('Ошибка при добавлении операции:', err.message);
+        return res.status(500).json({ message: 'Ошибка сервера' });
+      }
+      res.json({ 
+        id: result.insertId, 
+        amount: type === 'expense' ? -Math.abs(amount) : Math.abs(amount),
+        type, 
+        date, 
+        comment: comment || '',
+        category: category || 'Другое'
+      });
+    });
+  });
+});
+
+// Обновить операцию
+app.put('/finance/operations/:id', authenticateToken, (req, res) => {
+  const { id } = req.params;
+  const { amount, type, date, comment, category } = req.body;
+  
+  const findCategorySql = 'SELECT id FROM finance_categories WHERE user_id = ? AND name = ? AND type = ?';
+  db.query(findCategorySql, [req.user.id, category || 'Другое', type], (err, catResults) => {
+    const categoryId = catResults && catResults.length > 0 ? catResults[0].id : null;
+    
+    const sql = 'UPDATE finance_operations SET category_id = ?, amount = ?, type = ?, date = ?, comment = ? WHERE id = ? AND user_id = ?';
+    db.query(sql, [categoryId, Math.abs(amount), type, date, comment || '', id, req.user.id], (err, result) => {
+      if (err) {
+        console.error('Ошибка при обновлении операции:', err.message);
+        return res.status(500).json({ message: 'Ошибка сервера' });
+      }
+      if (result.affectedRows === 0) {
+        return res.status(404).json({ message: 'Операция не найдена' });
+      }
+      res.json({ message: 'Операция обновлена' });
+    });
+  });
+});
+
+// Удалить операцию
+app.delete('/finance/operations/:id', authenticateToken, (req, res) => {
+  const { id } = req.params;
+  const sql = 'DELETE FROM finance_operations WHERE id = ? AND user_id = ?';
+  db.query(sql, [id, req.user.id], (err, result) => {
+    if (err) {
+      console.error('Ошибка при удалении операции:', err.message);
+      return res.status(500).json({ message: 'Ошибка сервера' });
+    }
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ message: 'Операция не найдена' });
+    }
+    res.json({ message: 'Операция удалена' });
+  });
+});
+
 // Запуск сервера на порту 3001
 const PORT = 3001;
 app.listen(PORT, () => {

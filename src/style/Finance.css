@@ -4,7 +4,28 @@
 .finance-header {
   display: flex;
   justify-content: flex-start;
-  margin-bottom: 6px;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.finance-period-select {
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid #e6d6ea;
+  background: #fff;
+  color: #7f59a8;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.finance-period-select:hover {
+  border-color: rgba(127,89,168,0.2);
+  box-shadow: 0 4px 12px rgba(127,89,168,0.08);
+}
+.finance-period-select:focus {
+  outline: none;
+  border-color: rgba(127,89,168,0.2);
+  box-shadow: 0 4px 12px rgba(127,89,168,0.08);
 }
 .finance-tabs { display:flex; gap:8px }
 .finance-tab { background: transparent; border: 1px solid transparent; padding: 8px 14px; border-radius: 10px; cursor: pointer; font-weight:700; color:#7f59a8 }
@@ -69,11 +90,14 @@
   z-index: 4000;
 }
 .modal {
-  width: 360px;
+  width: 280px;
   background: #fff;
   border-radius: 12px;
   padding: 16px;
   box-shadow: 0 18px 48px rgba(20,10,30,0.18);
+}
+.modal.modal-detail {
+  width: 520px;
 }
 .modal-header h3 { margin:0 0 8px 0; font-size:18px; color:#372042 }
 .modal-body { display:flex; flex-direction:column }
@@ -83,7 +107,11 @@
 .modal-btn { padding:10px 12px; border-radius:10px; font-weight:700; cursor:pointer; border: none; min-width:110px }
 .modal-cancel { background:#fff; color:#7f59a8; border:1px solid #e6d6ea }
 .modal-save { background:#efe7fb; color:#4a2d52; border:1px solid #e6d6ea }
-.picker-small { box-shadow: 0 6px 18px rgba(127,89,168,0.06); border-radius:8px; overflow:hidden }
+.picker-small { box-shadow: 0 6px 18px rgba(127,89,168,0.06); border-radius:8px; overflow:hidden; max-width:220px }
+
+/* Category modal type buttons reuse op-type styles but slightly smaller */
+.op-type { font-size:14px; padding:8px 12px }
+.op-type + .op-type { margin-left:6px }
 
 /* Operation type pill buttons (Доход / Расход) */
 .op-type {
@@ -119,9 +147,92 @@
 
 .op-cat { font-size:13px; color:#8b7aa3; margin-top:4px }
 
+.category-list { display:flex; flex-direction:column; gap:8px; margin-top:12px }
+.category-item { display:flex; justify-content:space-between; align-items:center; padding:8px; border-radius:8px; background:#fbf9fd }
+.category-swatch { width:18px; height:18px; border-radius:6px; display:inline-block }
+.category-actions { display:flex; gap:8px }
+
+/* Categories button in the header */
+.categories-btn {
+  background: #d9c7f2;
+  color: #4a2d52;
+  border: none;
+  padding: 8px 12px;
+  border-radius: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 10px 30px rgba(127,89,168,0.08);
+}
+.categories-btn:hover { opacity: 0.95 }
+
 .add-operation { background:#d9c7f2; color:#4a2d52; border:none; padding:12px 18px; border-radius:12px; font-weight:700; box-shadow:0 10px 30px rgba(127,89,168,0.08); cursor:pointer }
 
 @media (max-width: 900px) {
   .finance-body { flex-direction:column }
   .finance-cards { flex-direction:column }
+}
+
+/* Additional styles for operation details */
+.ops-list .op-row { cursor: pointer }
+.modal-delete { background: #fff; color: #c0392b; border: 1px solid #f5c6cb; margin-right: 8px }
+.modal-delete:hover { background: #fff2f2 }
+
+/* Compact category modal input */
+.modal:not(.modal-detail) .modal-input { padding: 6px 8px; font-size: 13px }
+.modal:not(.modal-detail) .op-type { padding: 8px 10px; font-size: 13px }
+.modal-btn-small { padding: 6px 10px !important; font-size: 12px !important; min-width: auto !important; background: #efe7fb; color: #4a2d52; border: 1px solid #e6d6ea }
+.modal-btn-small.modal-delete { background: #fff; color: #2b2133; border: 1px solid #e0e0e0 }
+
+/* All operations modal */
+.modal-all-ops {
+  width: 90%;
+  max-width: 900px;
+  max-height: 80vh;
+  background: #fff;
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: 0 18px 48px rgba(20,10,30,0.18);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.filter-select {
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid #e6d6ea;
+  font-size: 13px;
+  color: #6b5878;
+  background: #fff;
+  cursor: pointer;
+}
+
+.filter-select:focus {
+  outline: none;
+  border-color: rgba(127,89,168,0.2);
+  box-shadow: 0 4px 12px rgba(127,89,168,0.08);
+}
+
+.all-ops-table {
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.view-all-btn {
+  background: none;
+  border: 1px solid #e6d6ea;
+  color: #7f59a8;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.view-all-btn:hover {
+  background: #f1eaff;
+  border-color: rgba(127,89,168,0.2);
 }
