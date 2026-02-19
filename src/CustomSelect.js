@@ -22,8 +22,13 @@ const CustomSelect = ({ value, onChange, options, placeholder = 'Выберит�
   return (
     <div className="custom-select-container" ref={containerRef}>
       <button
+        type="button"
         className="custom-select-button"
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setIsOpen(!isOpen);
+        }}
       >
         <span>{displayText}</span>
         <svg
@@ -42,18 +47,30 @@ const CustomSelect = ({ value, onChange, options, placeholder = 'Выберит�
 
       {isOpen && (
         <div className="custom-select-dropdown">
-          {options.map((option) => (
-            <button
-              key={option.value}
-              className={`custom-select-option ${value === option.value ? 'selected' : ''}`}
-              onClick={() => {
-                onChange(option.value);
-                setIsOpen(false);
-              }}
-            >
-              {option.label}
-            </button>
-          ))}
+          {options.map((option) => {
+            const isIncome = option.type === 'income';
+            const isExpense = option.type === 'expense';
+            const isNormalWeight = option.normalWeight;
+            
+            return (
+              <button
+                type="button"
+                key={option.value}
+                className={`custom-select-option ${value === option.value ? 'selected' : ''} ${isIncome ? 'option-income' : isExpense ? 'option-expense' : ''} ${isNormalWeight ? 'normal-weight-option' : ''}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onChange(option.value);
+                  setIsOpen(false);
+                }}
+              >
+                {option.type && (
+                  <span className={`option-type-indicator ${option.type}`}></span>
+                )}
+                {option.label}
+              </button>
+            );
+          })}
         </div>
       )}
     </div>

@@ -53,6 +53,12 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
   const [allOpsCatFilter, setAllOpsCatFilter] = useState('all');
   const [allOpsCatTypeFilter, setAllOpsCatTypeFilter] = useState('all'); // 'all', 'income', 'expense'
   const [showOperationsPage, setShowOperationsPage] = useState(false);
+  const [showBudgetModal, setShowBudgetModal] = useState(false);
+  const [budgetAmount, setBudgetAmount] = useState('40000');
+  const [budgetMonth, setBudgetMonth] = useState(() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  });
 
   const formatDisplayDate = (d) => {
     try {
@@ -63,6 +69,13 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
     } catch (e) {
       return d;
     }
+  };
+
+  const formatMonthDisplay = (monthStr) => {
+    if (!monthStr) return '';
+    const [year, month] = monthStr.split('-');
+    const months = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+    return `${months[parseInt(month) - 1]} ${year}`;
   };
 
   // finance categories: prefer financeCategories prop, fall back to categories for compatibility
@@ -404,29 +417,60 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
           <button className="add-operation" onClick={openAddOp}>+ Добавить операцию</button>
         </div>
         </div>
+
+        <div style={{background:'#fff', borderRadius:'12px', padding:'18px', marginTop:'24px', boxShadow:'0 10px 30px rgba(20,10,30,0.05)'}}>
+          <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'12px'}}>
+            <h4 style={{margin:0, color:'#3b2b46', fontSize:'16px', fontWeight:'700'}}>Бюджет на месяц</h4>
+            <button onClick={() => setShowBudgetModal(true)} style={{background:'transparent', border:'none', color:'#8b7aa3', cursor:'pointer', fontSize:'14px', fontWeight:'600'}}>Изменить бюджет</button>
+          </div>
+          {(() => {
+            const [budgetYear, budgetMonthNum] = budgetMonth.split('-');
+            const filtered = operations.filter(o => {
+              if (!o.date) return false;
+              const opDate = new Date(o.date);
+              const opYear = opDate.getFullYear().toString();
+              const opMonth = String(opDate.getMonth() + 1).padStart(2, '0');
+              return opYear === budgetYear && opMonth === budgetMonthNum;
+            });
+            const expenses = filtered.reduce((s, o) => s + (Number(o.amount) < 0 ? -Number(o.amount) : 0), 0);
+            const monthlyBudget = Number(budgetAmount) || 40000;
+            const percentage = Math.round((expenses / monthlyBudget) * 100);
+            return (
+              <>
+                <div style={{background:'#f2eef8', borderRadius:'8px', height:'12px', marginBottom:'12px', overflow:'hidden'}}>
+                  <div style={{background:'#d9c7f2', height:'100%', width:`${Math.min(percentage, 100)}%`, borderRadius:'8px'}}></div>
+                </div>
+                <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', color:'#6b5878', fontSize:'13px'}}>
+                  <div>Потрачено {expenses.toLocaleString('ru-RU')} ₽ из {monthlyBudget.toLocaleString('ru-RU')} ₽</div>
+                  <div style={{color:'#8b7aa3', fontWeight:'700'}}>{percentage}%</div>
+                </div>
+              </>
+            );
+          })()}
+        </div>
         </>) }
 
       {showOperationsPage && (
-        <div className="operations-page" style={{padding:12}}>
+        <div className="operations-page" style={{paddingLeft:0, paddingRight:24, paddingTop:0, paddingBottom:24}}>
           <div style={{marginBottom:16}}>
           </div>
           <div style={{display:'flex', gap:12, marginBottom:16}}>
             {/* Category Type Filter - Buttons */}
             <div style={{display:'flex', gap:8}}>
               <button 
-                className={`op-type ${allOpsCatTypeFilter === 'all' ? 'active' : ''}`}
+                className={`op-type compact ${allOpsCatTypeFilter === 'all' ? 'active' : ''}`}
                 onClick={() => { setAllOpsCatTypeFilter('all'); setAllOpsCatFilter('all'); }}
               >
                 Все операции
               </button>
               <button 
-                className={`op-type ${allOpsCatTypeFilter === 'income' ? 'active' : ''}`}
+                className={`op-type compact ${allOpsCatTypeFilter === 'income' ? 'active' : ''}`}
                 onClick={() => { setAllOpsCatTypeFilter('income'); setAllOpsCatFilter('all'); }}
               >
                 Доходы
               </button>
               <button 
-                className={`op-type ${allOpsCatTypeFilter === 'expense' ? 'active' : ''}`}
+                className={`op-type compact ${allOpsCatTypeFilter === 'expense' ? 'active' : ''}`}
                 onClick={() => { setAllOpsCatTypeFilter('expense'); setAllOpsCatFilter('all'); }}
               >
                 Расходы
@@ -445,14 +489,14 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
                 { value: 'all', label: `Все ${allOpsCatTypeFilter === 'all' ? 'категории' : allOpsCatTypeFilter === 'income' ? 'доходы' : 'расходы'}` },
                 ...cats
                   .filter(c => allOpsCatTypeFilter === 'all' || c.type === allOpsCatTypeFilter)
-                  .map((c, i) => ({ value: c.name, label: c.name }))
+                  .map((c, i) => ({ value: c.name, label: c.name, type: c.type }))
               ]}
             />
             <div style={{flex:1}} />
           </div>
           <div className="all-ops-table">
-            <div style={{display:'grid', gridTemplateColumns:'1fr 1.2fr 2fr 1fr', gap:16, paddingBottom:12, borderBottom:'1px solid #e6d6ea', fontWeight:700, color:'#7f59a8', fontSize:13}}>
-              <div>Дата</div>
+            <div style={{display:'grid', gridTemplateColumns:'1fr 1.2fr 2fr 1fr', gap:16, paddingBottom:16, borderBottom:'1px solid #e6d6ea', fontWeight:700, color:'#7f59a8', fontSize:15}}>
+              <div style={{marginLeft:12}}>Дата</div>
               <div>Категория</div>
               <div>Комментарий</div>
               <div style={{textAlign:'right'}}>Сумма</div>
@@ -476,13 +520,13 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
                 // sort by date desc
                 filtered = filtered.slice().sort((a,b)=>{ const da=new Date(a.date); const db=new Date(b.date); const diff = db-da; if(diff!==0) return diff; return (b.id||0)-(a.id||0); });
                 return filtered.length > 0 ? filtered.map(op => (
-                  <div key={op.id} style={{display:'grid', gridTemplateColumns:'1fr 1.2fr 2fr 1fr', gap:16, padding:12, borderBottom:'1px solid #f2eef8', alignItems:'center', cursor:'pointer'}} onClick={() => { openOpDetail(op); }}>
-                    <div style={{fontSize:13, color:'#6b5878'}}>{formatDisplayDate(op.date)}</div>
-                    <div style={{fontSize:13}}>
-                      <span style={{display:'inline-block', padding:'2px 8px', borderRadius:6, background:'#f5e6ff', color:'#4a2d52', fontSize:12, fontWeight:700}}>{op.category || 'Другое'}</span>
+                  <div key={op.id} style={{display:'grid', gridTemplateColumns:'1fr 1.2fr 2fr 1fr', gap:16, padding:16, borderBottom:'1px solid #f2eef8', alignItems:'center', cursor:'pointer'}} onClick={() => { openOpDetail(op); }}>
+                    <div style={{fontSize:15, color:'#6b5878'}}>{formatDisplayDate(op.date)}</div>
+                    <div style={{fontSize:15}}>
+                      <span style={{display:'inline-block', padding:'4px 10px', borderRadius:6, background: Number(op.amount) > 0 ? '#eaf7ee' : '#f5e6ff', color: Number(op.amount) > 0 ? '#1b8a3a' : '#4a2d52', fontSize:13, fontWeight:700}}>{op.category || 'Другое'}</span>
                     </div>
-                    <div style={{fontSize:13, color:'#6b5878'}}>{op.comment || '—'}</div>
-                    <div style={{fontSize:13, fontWeight:700, textAlign:'right', color: Number(op.amount) > 0 ? '#1b8a3a' : '#8f5494'}}>{Number(op.amount) > 0 ? `+${Number(op.amount).toLocaleString('ru-RU')} ₽` : `-${Math.abs(Number(op.amount)).toLocaleString('ru-RU')} ₽`}</div>
+                    <div style={{fontSize:15, color:'#6b5878'}}>{op.comment || '—'}</div>
+                    <div style={{fontSize:15, fontWeight:700, textAlign:'right', color: Number(op.amount) > 0 ? '#1b8a3a' : '#8f5494'}}>{Number(op.amount) > 0 ? `+${Number(op.amount).toLocaleString('ru-RU')} ₽` : `-${Math.abs(Number(op.amount)).toLocaleString('ru-RU')} ₽`}</div>
                   </div>
                 )) : (
                   <div style={{padding:24, textAlign:'center', color:'#8b7aa3', fontSize:13}}>Нет операций</div>
@@ -501,18 +545,17 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
               </div>
               <div className="modal-body">
                 <div style={{display:'flex', flexDirection:'column', gap:12}}>
-                  <div className="picker-small"><SketchPicker width={220} color={newCategoryColor} onChangeComplete={(c) => setNewCategoryColor(c.hex)} /></div>
-                  <label className="modal-label">Название категории</label>
+                  <div className="picker-small"><SketchPicker width={200} height={250} color={newCategoryColor} onChangeComplete={(c) => setNewCategoryColor(c.hex)} /></div>
                   <input className="modal-input" value={newCategoryName} onChange={(e) => setNewCategoryName(e.target.value)} placeholder="Название категории" />
                   <div style={{display:'flex', gap:8, marginTop:6}}>
-                    <button className={`op-type ${newCategoryType==='income'?'active':''}`} onClick={() => setNewCategoryType('income')}>Доход</button>
-                    <button className={`op-type ${newCategoryType==='expense'?'active':''}`} onClick={() => setNewCategoryType('expense')}>Расход</button>
+                    <button className={`op-type modal-compact ${newCategoryType==='income'?'active':''}`} style={{flex:1}} onClick={() => setNewCategoryType('income')}>Доход</button>
+                    <button className={`op-type modal-compact ${newCategoryType==='expense'?'active':''}`} style={{flex:1}} onClick={() => setNewCategoryType('expense')}>Расход</button>
                   </div>
                 </div>
               </div>
               <div className="modal-actions">
-                <button className="modal-btn modal-cancel" onClick={handleCancelCategory}>Отмена</button>
-                <button className="modal-btn modal-save" onClick={handleSaveCategory}>Добавить категорию</button>
+                <button className="modal-btn modal-save modal-btn-compact" onClick={handleSaveCategory}>Добавить категорию</button>
+                <button className="modal-btn modal-cancel modal-btn-compact" onClick={handleCancelCategory}>Отмена</button>
               </div>
             </div>
           </div>
@@ -525,18 +568,18 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
                 <h3>Категории</h3>
               </div>
               <div className="modal-body">
-                  <div style={{display:'flex', gap:8, marginBottom:12}}>
-                  <button className={`op-type ${modalCatType==='income'?'active':''}`} onClick={() => setModalCatType('income')}>Доходы</button>
-                  <button className={`op-type ${modalCatType==='expense'?'active':''}`} onClick={() => setModalCatType('expense')}>Расходы</button>
+                  <div style={{display:'flex', gap:8, marginBottom:12, marginRight:18}}>
+                  <button className={`op-type modal-compact ${modalCatType==='income'?'active':''}`} onClick={() => setModalCatType('income')}>Доходы</button>
+                  <button className={`op-type modal-compact ${modalCatType==='expense'?'active':''}`} onClick={() => setModalCatType('expense')}>Расходы</button>
                   <div style={{flex:1}} />
-                  <button className="modal-btn modal-save" onClick={() => { setEditingCategoryId(null); setNewCategoryName(''); setNewCategoryColor('#d9c7f2'); setNewCategoryType(modalCatType); setShowCategoriesModal(false); setShowCategoryModal(true); }}>Добавить категорию</button>
+                  <button className="modal-btn modal-save modal-btn-compact" onClick={() => { setEditingCategoryId(null); setNewCategoryName(''); setNewCategoryColor('#d9c7f2'); setNewCategoryType(modalCatType); setShowCategoriesModal(false); setShowCategoryModal(true); }}>Добавить категорию</button>
                 </div>
                 <div style={{display:'flex', flexDirection:'column', gap:10}}>
                   {cats.filter(c => (modalCatType==='income' ? c.type==='income' : c.type!=='income')).map(c => (
                     <div key={c.id || c.name} style={{display:'flex', justifyContent:'space-between', alignItems:'center', padding:8, borderRadius:8, background:'#fbf9fd'}}>
                       <div style={{display:'flex', alignItems:'center', gap:10}}>
                         <span className="category-swatch" style={{background:c.color || '#d9c7f2'}}></span>
-                        <div>{c.name}</div>
+                        <div style={{fontSize:13}}>{c.name}</div>
                       </div>
                       <div style={{display:'flex', gap:6}}>
                         <button className="modal-btn modal-btn-small" onClick={() => { openEditCategory(c); setShowCategoriesModal(false); }}>Редактировать</button>
@@ -546,7 +589,7 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
                   ))}
                 </div>
               </div>
-              <div className="modal-actions">
+              <div className="modal-actions" style={{marginRight:18}}>
                 <button className="modal-btn modal-cancel" onClick={() => setShowCategoriesModal(false)}>Отмена</button>
               </div>
             </div>
@@ -570,10 +613,12 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
               <input className="modal-input" value={opAmount} onChange={(e)=>setOpAmount(e.target.value)} placeholder="0" />
 
               <label className="modal-label">Категория</label>
-              <select className="modal-input" value={opCategory} onChange={(e)=>setOpCategory(e.target.value)}>
-                <option value="">Выберите категорию</option>
-                {cats.filter(c => (opType==='income' ? c.type==='income' : c.type!=='income')).map((c,i)=> <option key={i} value={c.name}>{c.name}</option>)}
-              </select>
+              <CustomSelect
+                value={opCategory}
+                onChange={(e) => setOpCategory(e)}
+                placeholder="Выберите категорию"
+                options={cats.filter(c => (opType==='income' ? c.type==='income' : c.type!=='income')).map((c) => ({ value: c.name, label: c.name, type: c.type }))}
+              />
 
               <label className="modal-label">Дата</label>
               <input type="date" className="modal-input" value={opDate} onChange={(e)=>setOpDate(e.target.value)} />
@@ -582,8 +627,8 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
               <textarea className="modal-input" value={opComment} onChange={(e)=>setOpComment(e.target.value)} placeholder="Добавьте заметку..." />
             </div>
             <div className="modal-actions">
-              <button className="modal-btn modal-cancel" onClick={handleCancelOp}>Отмена</button>
               <button className="modal-btn modal-save" onClick={handleSaveOperation}>Сохранить</button>
+              <button className="modal-btn modal-cancel" onClick={handleCancelOp}>Отмена</button>
             </div>
           </div>
         </div>
@@ -606,10 +651,12 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
               <input className="modal-input" value={detailAmount} onChange={(e)=>setDetailAmount(e.target.value)} />
 
               <label className="modal-label">Категория</label>
-              <select className="modal-input" value={detailCategory} onChange={(e)=>setDetailCategory(e.target.value)}>
-                <option value="">Другое</option>
-                {cats.map((c,i)=> <option key={i} value={c.name}>{c.name}</option>)}
-              </select>
+              <CustomSelect
+                value={detailCategory}
+                onChange={(e) => setDetailCategory(e)}
+                placeholder="Другое"
+                options={cats.filter(c => (detailType==='income' ? c.type==='income' : c.type!=='income')).map((c) => ({ value: c.name, label: c.name, type: c.type }))}
+              />
 
               <label className="modal-label">Дата</label>
               <input type="date" className="modal-input" value={detailDate} onChange={(e)=>setDetailDate(e.target.value)} />
@@ -621,9 +668,9 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
               <div>
                 <button className="modal-btn modal-delete" onClick={handleDeleteDetail}>Удалить</button>
               </div>
-              <div>
-                <button className="modal-btn modal-cancel" onClick={() => { setShowOpDetail(false); setDetailOp(null); }}>Отмена</button>
+              <div style={{display:'flex', gap:12}}>
                 <button className="modal-btn modal-save" onClick={handleSaveDetail}>Сохранить</button>
+                <button className="modal-btn modal-cancel" onClick={() => { setShowOpDetail(false); setDetailOp(null); }}>Отмена</button>
               </div>
             </div>
           </div>
@@ -643,10 +690,15 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
                 <option value="month">Этот месяц</option>
                 <option value="week">Эта неделя</option>
               </select>
-              <select className="filter-select" value={allOpsCatFilter} onChange={(e)=>setAllOpsCatFilter(e.target.value)}>
-                <option value="all">Все категории</option>
-                {cats.map((c, i) => <option key={i} value={c.name}>{c.name}</option>)}
-              </select>
+              <CustomSelect
+                value={allOpsCatFilter}
+                onChange={(value) => setAllOpsCatFilter(value)}
+                placeholder="Все категории"
+                options={[
+                  { value: 'all', label: 'Все категории' },
+                  ...cats.map((c) => ({ value: c.name, label: c.name, type: c.type }))
+                ]}
+              />
               <div style={{flex:1}} />
               <div style={{color:'#8b7aa3', fontWeight:700}}>{(() => {
                 let filtered = getFilteredOperations();
@@ -681,6 +733,41 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
                   ));
                 })()}
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Finance Date Range Picker Modal */}
+      {showBudgetModal && (
+        <div className="modal-overlay" onClick={() => setShowBudgetModal(false)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3>Бюджет на месяц</h3>
+            </div>
+            <div className="modal-body">
+              <label className="modal-label">Месяц</label>
+              <input 
+                type="month" 
+                className="modal-input" 
+                value={budgetMonth}
+                onChange={(e) => setBudgetMonth(e.target.value)}
+                style={{padding:'12px 14px', fontSize:'15px'}}
+              />
+
+              <label className="modal-label">Сумма бюджета</label>
+              <input 
+                type="number" 
+                className="modal-input" 
+                value={budgetAmount}
+                onChange={(e) => setBudgetAmount(e.target.value)}
+                placeholder="40000"
+                style={{padding:'12px 14px', fontSize:'15px'}}
+              />
+            </div>
+            <div className="modal-actions">
+              <button className="modal-btn modal-cancel" onClick={() => setShowBudgetModal(false)}>Отмена</button>
+              <button className="modal-btn modal-save" onClick={() => setShowBudgetModal(false)}>Сохранить</button>
             </div>
           </div>
         </div>

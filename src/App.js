@@ -10,6 +10,7 @@ import 'react-quill/dist/quill.snow.css';
 import TaskHistogram from './TaskHistogram';
 import ProductivityChartSection from './ProductivityChartSection';
 import FinanceSection from './FinanceSection';
+import CustomSelect from './CustomSelect';
 import './style/Notes.css';
 
 import {
@@ -858,8 +859,6 @@ const TaskForm = ({
   setIsFormVisible,
 }) => {
   const [dateError, setDateError] = useState('');
-  const [isCategoryDropdownOpen, setIsCategoryDropdownOpen] = useState(false);
-  const categoryDropdownRef = React.useRef(null);
   const [modalPos, setModalPos] = useState(null);
 
   useEffect(() => {
@@ -867,16 +866,6 @@ const TaskForm = ({
       onChangeDueDate({ target: { value: formatDateISO(calendarDate) } });
     }
   }, [isFormVisible, calendarDate, newDueDate, isDueDateTouched]);
-
-  useEffect(() => {
-    const handleClickOutsideCat = (e) => {
-      if (categoryDropdownRef.current && !categoryDropdownRef.current.contains(e.target)) {
-        setIsCategoryDropdownOpen(false);
-      }
-    };
-    document.addEventListener('click', handleClickOutsideCat);
-    return () => document.removeEventListener('click', handleClickOutsideCat);
-  }, []);
 
   const handleAddButtonClick = (e) => {
     try {
@@ -1013,28 +1002,15 @@ const TaskForm = ({
                 {dateError && <p style={{ color: '#d9534f', fontSize: '13px' }}>{dateError}</p>}
                 {(selectedCategory === 'all' || selectedCategory === 'today' || selectedCategory === 'tomorrow') && (
                   <div style={{ width: '100%' }}>
-                    <div className="custom-select modal-inline">
-                      <button
-                        type="button"
-                        className="custom-select-button modal-select-button"
-                        onClick={() => setIsCategoryDropdownOpen(!isCategoryDropdownOpen)}
-                        aria-haspopup="listbox"
-                        aria-expanded={isCategoryDropdownOpen}
-                        style={{ justifyContent: 'space-between', width: '280px' }}
-                      >
-                        <span>{newCategory || 'Выберите категорию (необязательно)'}</span>
-                      </button>
-                      {isCategoryDropdownOpen && (
-                        <div className="custom-select-list" role="listbox">
-                          <div className="custom-select-item" onClick={() => { onChangeCategory({ target: { value: '' } }); setIsCategoryDropdownOpen(false); }}>Без категории</div>
-                          {categories.map((category) => (
-                            <div key={category.name} className="custom-select-item" onClick={() => { onChangeCategory({ target: { value: category.name } }); setIsCategoryDropdownOpen(false); }}>
-                              {category.name}
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
+                    <CustomSelect
+                      value={newCategory}
+                      onChange={(value) => onChangeCategory({ target: { value } })}
+                      placeholder="Выберите категорию (необязательно)"
+                      options={[
+                        { value: '', label: 'Без категории', normalWeight: true },
+                        ...categories.map((cat) => ({ value: cat.name, label: cat.name }))
+                      ]}
+                    />
                   </div>
                 )}
                 <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
@@ -1077,25 +1053,12 @@ const NotesForm = ({ onAddNote, noteCategories, selectedNoteCategory, onNoteCate
   const [noteText, setNoteText] = useState('');
   const [isFormVisible, setIsFormVisible] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState('');
-  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const dropdownRef = React.useRef(null);
 
   const toggleForm = () => {
     setIsFormVisible(!isFormVisible);
     setNoteText('');
     setSelectedCategory('');
-    setIsDropdownOpen(false);
   };
-
-  useEffect(() => {
-    const handleClickOutside = (e) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
-        setIsDropdownOpen(false);
-      }
-    };
-    document.addEventListener('click', handleClickOutside);
-    return () => document.removeEventListener('click', handleClickOutside);
-  }, []);
 
   const addNote = async () => {
     if (noteText.trim() === '') return;
@@ -1185,39 +1148,16 @@ const NotesForm = ({ onAddNote, noteCategories, selectedNoteCategory, onNoteCate
           />
           {(selectedNoteCategory === null || selectedNoteCategory === 'all') ? (
             noteCategories.length > 0 ? (
-              <div className="note-category-select-wrapper" style={{ width: '30%' }} ref={dropdownRef}>
-                <div
-                  className="custom-select"
-                >
-                  <button
-                    type="button"
-                    className="custom-select-button"
-                    onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                    aria-haspopup="listbox"
-                    aria-expanded={isDropdownOpen}
-                  >
-                    <span>{selectedCategory || 'Выберите категорию'}</span>
-                  </button>
-                  {isDropdownOpen && (
-                    <div className="custom-select-list" role="listbox">
-                      <div
-                        className="custom-select-item"
-                        onClick={() => { setSelectedCategory(''); setIsDropdownOpen(false); }}
-                      >
-                        Без категории
-                      </div>
-                      {noteCategories.map((cat) => (
-                        <div
-                          key={cat.name}
-                          className="custom-select-item"
-                          onClick={() => { setSelectedCategory(cat.name); setIsDropdownOpen(false); }}
-                        >
-                          {cat.name}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
+              <div style={{ width: '100%' }}>
+                <CustomSelect
+                  value={selectedCategory}
+                  onChange={(value) => setSelectedCategory(value)}
+                  placeholder="Выберите категорию"
+                  options={[
+                    { value: '', label: 'Без категории', normalWeight: true },
+                    ...noteCategories.map((cat) => ({ value: cat.name, label: cat.name }))
+                  ]}
+                />
               </div>
             ) : (
               <div style={{ color: '#888', fontSize: '14px', margin: '8px 0' }}>Нет доступных категорий</div>

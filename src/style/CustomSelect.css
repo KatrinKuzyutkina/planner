@@ -100,6 +100,28 @@
   font-weight: 600;
 }
 
+.custom-select-option.option-income {
+  background: #fff;
+  color: #1b8a3a;
+}
+
+.custom-select-option.option-income:hover {
+  background: #eaf7ee;
+  color: #1b8a3a;
+  font-weight: 600;
+}
+
+.custom-select-option.option-expense {
+  background: #fff;
+  color: #8f5494;
+}
+
+.custom-select-option.option-expense:hover {
+  background: #f5e6ff;
+  color: #8f5494;
+  font-weight: 600;
+}
+
 .custom-select-option.selected {
   background: linear-gradient(135deg, rgba(230, 212, 245, 0.4) 0%, rgba(241, 234, 255, 0.4) 100%);
   color: #3b2b46;

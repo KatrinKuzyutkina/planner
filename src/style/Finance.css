@@ -150,6 +150,13 @@
 .op-type.active { background: #d9c7f2; color: #4a2d52; box-shadow: 0 8px 20px rgba(127,89,168,0.12); border-color: rgba(127,89,168,0.08); }
 .op-type:focus { outline: none; box-shadow: 0 8px 20px rgba(127,89,168,0.08); }
 
+/* Compact filter buttons for operations page */
+.op-type.compact { padding: 9px 13px; font-size: 13px; flex: 0 1 auto; border-radius: 8px; background: #fff; color: #7f59a8; border: 1px solid #e6d6ea; }
+.op-type.compact.active { background: #d9c7f2; color: #4a2d52; border-color: rgba(127,89,168,0.08); }
+
+/* Compact buttons for category modals */
+.op-type.modal-compact { padding: 10px 16px; font-size: 13px; flex: 0 1 auto; border-radius: 16px; }
+
 /* input focus */
 .modal-input:focus { outline: none; border-color: rgba(127,89,168,0.12); box-shadow: 0 6px 20px rgba(127,89,168,0.04) }
 .legend-item strong { margin-left: auto; color: #8b7aa3; font-weight:700 }
@@ -284,4 +291,15 @@
   border-color: #c9a5e0;
   color: #5e3a6f;
   box-shadow: 0 4px 12px rgba(127, 89, 168, 0.15);
+}
+
+/* Compact buttons for modals */
+.modal-btn-compact {
+  padding: 8px 12px;
+  font-size: 13px;
+}
+
+.op-type.modal-compact {
+  padding: 8px 12px;
+  font-size: 13px;
 }
