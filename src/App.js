@@ -123,7 +123,7 @@ function App() {
       setNoteCategories(noteCategoriesData);
       setNotes(notesData);
       setFinanceCategories(financeCatsData);
-      setOperations(financeOpsData);
+      setOperations((financeOpsData || []).map(o => ({ ...o, amount: (o && o.type === 'expense') ? -Math.abs(Number(o.amount)) : Math.abs(Number(o.amount)) })));
       // Важно: если у пользователя нет сохранённого цвета, сбрасываем в белый по умолчанию
       setAppBackgroundColor(settingsData.backgroundColor || '#ffffff');
       setTempBgColor(settingsData.backgroundColor || '#ffffff');
@@ -298,7 +298,7 @@ function App() {
         comment: op.comment,
         category: op.category
       });
-      setOperations(prev => prev.map(o => o.id === op.id ? { ...o, ...op } : o));
+      setOperations(prev => prev.map(o => o.id === op.id ? { ...o, ...op, amount: (op && op.type === 'expense') ? -Math.abs(Number(op.amount)) : Math.abs(Number(op.amount)) } : o));
     } catch (error) {
       console.error('Ошибка при обновлении операции:', error);
       alert('Ошибка при обновлении операции.');
@@ -666,20 +666,20 @@ function App() {
               onAddFinanceCategory={addFinanceCategory}
               operations={operations}
               onAddOperation={async (op) => {
-                try {
-                  const newOp = await apiAddFinanceOperation({
-                    amount: Math.abs(op.amount),
-                    type: op.amount > 0 ? 'income' : 'expense',
-                    date: op.date,
-                    comment: op.comment || '',
-                    category: op.category || 'Другое'
-                  });
-                  setOperations(prev => [...prev, { ...newOp, id: newOp.id }]);
-                } catch (error) {
-                  console.error('Ошибка при добавлении операции:', error);
-                  alert('Ошибка при добавлении операции.');
-                }
-              }}
+                  try {
+                    const newOp = await apiAddFinanceOperation({
+                      amount: Math.abs(op.amount),
+                      type: op.amount > 0 ? 'income' : 'expense',
+                      date: op.date,
+                      comment: op.comment || '',
+                      category: op.category || 'Другое'
+                    });
+                    setOperations(prev => [...prev, { ...newOp, id: newOp.id, amount: (newOp && newOp.type === 'expense') ? -Math.abs(Number(newOp.amount)) : Math.abs(Number(newOp.amount)) }]);
+                  } catch (error) {
+                    console.error('Ошибка при добавлении операции:', error);
+                    alert('Ошибка при добавлении операции.');
+                  }
+                }}
               onUpdateFinanceCategory={updateFinanceCategory}
               onDeleteFinanceCategory={deleteFinanceCategory}
               onUpdateOperation={updateOperation}

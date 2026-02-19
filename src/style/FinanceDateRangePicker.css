@@ -1,0 +1,253 @@
+/* Date Range Picker Overlay and Modal */
+.date-range-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(15, 8, 30, 0.36);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 4500;
+}
+
+.date-range-modal {
+  width: 420px;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 18px 48px rgba(20, 10, 30, 0.18);
+  display: flex;
+  flex-direction: column;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.date-range-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px;
+  border-bottom: 1px solid #e6d6ea;
+  position: sticky;
+  top: 0;
+  background: #fff;
+}
+
+.date-range-header h3 {
+  margin: 0;
+  color: #3b2b46;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.date-range-close {
+  background: none;
+  border: none;
+  font-size: 24px;
+  cursor: pointer;
+  color: #8b7aa3;
+  padding: 0;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  transition: all 0.2s;
+}
+
+.date-range-close:hover {
+  background: #f5e6ff;
+  color: #5e3a6f;
+}
+
+.date-range-body {
+  padding: 16px;
+  flex: 1;
+}
+
+/* Quick Select Section */
+.quick-select-section {
+  margin-bottom: 20px;
+}
+
+.quick-select-section h4 {
+  margin: 0 0 12px 0;
+  color: #3b2b46;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.quick-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.quick-btn {
+  padding: 12px 14px;
+  border: 2px solid #e6d6ea;
+  border-radius: 8px;
+  background: #fff;
+  color: #7f59a8;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.quick-btn:hover {
+  border-color: #d4b8e8;
+  background: #f9f6ff;
+}
+
+.quick-btn.active {
+  background: linear-gradient(135deg, #e6d4f5 0%, #f1eaff 100%);
+  border-color: #c9a5e0;
+  color: #5e3a6f;
+  box-shadow: 0 4px 12px rgba(127, 89, 168, 0.12);
+}
+
+/* Custom Range Section */
+.custom-range-section {
+  margin-bottom: 20px;
+}
+
+.custom-range-section h4 {
+  margin: 0 0 12px 0;
+  color: #3b2b46;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.date-inputs {
+  display: flex;
+  gap: 12px;
+}
+
+.date-input-group {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.date-input-group label {
+  color: #6b5878;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.date-input {
+  padding: 8px 10px;
+  border: 1px solid #e6d6ea;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #3b2b46;
+  font-family: monospace;
+  transition: all 0.2s;
+}
+
+.date-input:focus {
+  outline: none;
+  border-color: #c9a5e0;
+  background: #f9f6ff;
+  box-shadow: 0 2px 8px rgba(127, 89, 168, 0.08);
+}
+
+/* Date Preview */
+.date-preview {
+  background: #faf5ff;
+  border: 1px solid #e6d6ea;
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 16px;
+}
+
+.preview-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+
+.preview-item:last-child {
+  margin-bottom: 0;
+}
+
+.preview-item span {
+  color: #6b5878;
+  font-weight: 600;
+}
+
+.preview-item strong {
+  color: #3b2b46;
+  font-weight: 700;
+}
+
+/* Footer */
+.date-range-footer {
+  display: flex;
+  gap: 10px;
+  padding: 16px;
+  border-top: 1px solid #e6d6ea;
+  background: #fff;
+  position: sticky;
+  bottom: 0;
+}
+
+.date-btn-cancel,
+.date-btn-apply {
+  flex: 1;
+  padding: 10px 14px;
+  border: none;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.date-btn-cancel {
+  background: #f1eaff;
+  color: #7f59a8;
+  border: 1px solid #e6d6ea;
+}
+
+.date-btn-cancel:hover {
+  background: #e6d4f5;
+  border-color: #d4b8e8;
+}
+
+.date-btn-apply {
+  background: linear-gradient(135deg, #8470c9 0%, #7f59a8 100%);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(127, 89, 168, 0.2);
+}
+
+.date-btn-apply:hover {
+  background: linear-gradient(135deg, #7565bf 0%, #74509f 100%);
+  box-shadow: 0 6px 16px rgba(127, 89, 168, 0.28);
+}
+
+.date-btn-apply:active {
+  transform: scale(0.98);
+}
+
+/* Responsive */
+@media (max-width: 480px) {
+  .date-range-modal {
+    width: 90vw;
+    max-width: 400px;
+  }
+
+  .quick-buttons {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,126 @@
+.custom-select-container {
+  position: relative;
+  display: inline-block;
+  width: auto;
+  min-width: 200px;
+}
+
+.custom-select-button {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1.5px solid #e6d6ea;
+  font-size: 13px;
+  font-weight: 600;
+  color: #5e3a6f;
+  background: #fff;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: 0 2px 8px rgba(127, 89, 168, 0.05);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.custom-select-button:hover {
+  border-color: #c9a5e0;
+  box-shadow: 0 4px 12px rgba(127, 89, 168, 0.1);
+}
+
+.custom-select-button:focus {
+  outline: none;
+  border-color: #a878c9;
+  box-shadow: 0 4px 16px rgba(127, 89, 168, 0.15);
+  background-color: #f9f6ff;
+}
+
+.custom-select-arrow {
+  width: 18px;
+  height: 18px;
+  color: #7f59a8;
+  transition: transform 0.2s;
+  flex-shrink: 0;
+}
+
+.custom-select-arrow.open {
+  transform: rotate(180deg);
+}
+
+.custom-select-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  min-width: 100%;
+  margin-top: 8px;
+  background: #fff;
+  border: 1.5px solid #e6d6ea;
+  border-radius: 12px;
+  box-shadow: 0 8px 32px rgba(20, 10, 30, 0.12);
+  z-index: 1000;
+  overflow: hidden;
+  animation: dropdownOpen 0.15s ease-out;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+@keyframes dropdownOpen {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.custom-select-option {
+  width: 100%;
+  padding: 12px 14px;
+  border: none;
+  background: transparent;
+  color: #5e3a6f;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.15s;
+  display: block;
+  position: relative;
+}
+
+.custom-select-option:not(:last-child) {
+  border-bottom: 1px solid #f2eef8;
+}
+
+.custom-select-option:hover {
+  background: #f9f6ff;
+  color: #3b2b46;
+  font-weight: 600;
+}
+
+.custom-select-option.selected {
+  background: linear-gradient(135deg, rgba(230, 212, 245, 0.4) 0%, rgba(241, 234, 255, 0.4) 100%);
+  color: #3b2b46;
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1.5px rgba(127, 89, 168, 0.1);
+}
+
+/* Scrollbar styling */
+.custom-select-dropdown::-webkit-scrollbar {
+  width: 6px;
+}
+
+.custom-select-dropdown::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.custom-select-dropdown::-webkit-scrollbar-thumb {
+  background: #d9c7f2;
+  border-radius: 3px;
+}
+
+.custom-select-dropdown::-webkit-scrollbar-thumb:hover {
+  background: #c9a5e0;
+}

@@ -1,10 +1,24 @@
 import React, { useState } from 'react';
 import { SketchPicker } from 'react-color';
+import FinanceDateRangePicker from './FinanceDateRangePicker';
+import CustomSelect from './CustomSelect';
 import './style/Finance.css';
 
 const sampleOperations = [];
 
 const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOperation, categories = [], financeCategories, onAddFinanceCategory, onUpdateFinanceCategory, onDeleteFinanceCategory, onUpdateOperation, onDeleteOperation }) => {
+  // Date range filter for Finance section (independent from Task calendar)
+  const [showDateRangePicker, setShowDateRangePicker] = useState(false);
+  const [dateRangeStart, setDateRangeStart] = useState(() => {
+    const today = new Date();
+    const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
+    return monthStart.toISOString().split('T')[0];
+  });
+  const [dateRangeEnd, setDateRangeEnd] = useState(() => {
+    return new Date().toISOString().split('T')[0];
+  });
+
+  // Old states (kept for backward compatibility with any existing code)
   const [timePeriod, setTimePeriod] = useState('month'); // 'month', 'week', 'day'
   const [selectedPeriodValue, setSelectedPeriodValue] = useState(() => {
     // Инициализируем текущим месяцем/неделей/днём
@@ -37,6 +51,8 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
   const [showAllOpsModal, setShowAllOpsModal] = useState(false);
   const [allOpsTimeFilter, setAllOpsTimeFilter] = useState('all');
   const [allOpsCatFilter, setAllOpsCatFilter] = useState('all');
+  const [allOpsCatTypeFilter, setAllOpsCatTypeFilter] = useState('all'); // 'all', 'income', 'expense'
+  const [showOperationsPage, setShowOperationsPage] = useState(false);
 
   const formatDisplayDate = (d) => {
     try {
@@ -75,6 +91,22 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
     setNewCategoryColor('#d9c7f2');
     setNewCategoryType('expense');
     setEditingCategoryId(null);
+  };
+
+  const handleDateRangeApply = (startDate, endDate) => {
+    setDateRangeStart(startDate);
+    setDateRangeEnd(endDate);
+    setShowDateRangePicker(false);
+  };
+
+  const getDateRangeDisplay = () => {
+    const start = new Date(dateRangeStart).toLocaleDateString('ru-RU');
+    const end = new Date(dateRangeEnd).toLocaleDateString('ru-RU');
+    
+    if (dateRangeStart === dateRangeEnd) {
+      return start;
+    }
+    return `${start} — ${end}`;
   };
 
   const handleCancelCategory = () => {
@@ -208,55 +240,38 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
   };
 
   const getFilteredOperations = () => {
-    if (timePeriod === 'month') {
-      const [year, month] = selectedPeriodValue.split('-');
-      return operations.filter(op => {
-        const opDate = new Date(op.date);
-        return opDate.getFullYear() === parseInt(year) && opDate.getMonth() === parseInt(month) - 1;
-      });
-    } else if (timePeriod === 'week') {
-      const [year, week] = selectedPeriodValue.split('-W');
-      return operations.filter(op => {
-        const opDate = new Date(op.date);
-        const weekNum = Math.ceil(((opDate - new Date(opDate.getFullYear(), 0, 1)) / 86400000 + 1) / 7);
-        return opDate.getFullYear() === parseInt(year) && weekNum === parseInt(week);
-      });
-    } else if (timePeriod === 'day') {
-      return operations.filter(op => op.date === selectedPeriodValue);
-    }
-    return operations;
+    // Filter operations by the new date range
+    return operations.filter(op => {
+      const opDate = new Date(op.date);
+      const startDate = new Date(dateRangeStart);
+      const endDate = new Date(dateRangeEnd);
+      
+      // Set time to midnight for proper comparison
+      startDate.setHours(0, 0, 0, 0);
+      endDate.setHours(23, 59, 59, 999);
+      
+      return opDate >= startDate && opDate <= endDate;
+    });
   };
 
   return (
     <div className="finance-root">
-      <div className="finance-header">
-        <select className="finance-period-select" value={timePeriod} onChange={(e) => {
-          setTimePeriod(e.target.value);
-          if (e.target.value === 'month') {
-            const now = new Date();
-            setSelectedPeriodValue(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`);
-          } else if (e.target.value === 'week') {
-            const now = new Date();
-            const monday = new Date(now);
-            monday.setDate(now.getDate() - now.getDay() + 1);
-            const weekNum = Math.ceil(((monday - new Date(monday.getFullYear(), 0, 1)) / 86400000 + 1) / 7);
-            setSelectedPeriodValue(`${monday.getFullYear()}-W${String(weekNum).padStart(2, '0')}`);
-          } else if (e.target.value === 'day') {
-            const now = new Date();
-            setSelectedPeriodValue(now.toISOString().split('T')[0]);
-          }
-        }}>
-          <option value="month">Месяц</option>
-          <option value="week">Неделя</option>
-          <option value="day">День</option>
-        </select>
-        <select className="finance-period-select" value={selectedPeriodValue} onChange={(e) => setSelectedPeriodValue(e.target.value)}>
-          {timePeriod === 'month' && getMonthsList().map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
-          {timePeriod === 'week' && getWeeksList().map(w => <option key={w.value} value={w.value}>{w.label}</option>)}
-          {timePeriod === 'day' && getDaysList().map(d => <option key={d.value} value={d.value}>{d.label}</option>)}
-        </select>
+      <div className="finance-header" style={{display:'flex', justifyContent:'space-between', alignItems:'center'}}>
+        <div style={{display:'flex', gap:8, alignItems:'center'}}>
+          <button className={`view-all-btn ${!showOperationsPage ? 'active' : ''}`} onClick={() => setShowOperationsPage(false)}>Статистика</button>
+          <button className={`view-all-btn ${showOperationsPage ? 'active' : ''}`} onClick={() => setShowOperationsPage(true)}>Операции</button>
+          <button 
+            className="date-range-btn" 
+            onClick={() => setShowDateRangePicker(true)}
+            title="Выбрать период"
+          >
+            {getDateRangeDisplay()}
+          </button>
+        </div>
       </div>
 
+      {!showOperationsPage && (
+        <>
       <div className="finance-cards">
         <div className="finance-card">
           <div className="card-title">Баланс</div>
@@ -362,24 +377,121 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
           <div className="recent-ops">
             <div style={{display:'flex', justifyContent:'space-between', alignItems:'center'}}>
               <h3>Последние операции</h3>
-              <button className="view-all-btn" onClick={() => setShowAllOpsModal(true)}>Смотреть все</button>
             </div>
             <div className="ops-list">
-              {getFilteredOperations().slice(-4).map(op => (
-                <div key={op.id} className="op-row" onClick={() => openOpDetail(op)}>
-                  <div className="op-left">
-                    <div className="op-date">{formatDisplayDate(op.date)}</div>
-                    <div className="op-cat">{op.category || 'Другое'}</div>
+              {(() => {
+                const recent = getFilteredOperations().slice().sort((a,b) => {
+                  const da = new Date(a.date);
+                  const db = new Date(b.date);
+                  const diff = db - da;
+                  if (diff !== 0) return diff;
+                  // fallback: newer id first if available
+                  return (b.id || 0) - (a.id || 0);
+                }).slice(0,4);
+                return recent.map(op => (
+                  <div key={op.id} className="op-row" onClick={() => openOpDetail(op)}>
+                    <div className="op-left">
+                      <div className="op-date">{formatDisplayDate(op.date)}</div>
+                      <div className="op-cat">{op.category || 'Другое'}</div>
+                    </div>
+                    <div className={`op-amount ${Number(op.amount) > 0 ? 'pos' : 'neg'}`}>{Number(op.amount) > 0 ? `+${Number(op.amount).toLocaleString('ru-RU')} ₽` : `-${Math.abs(Number(op.amount)).toLocaleString('ru-RU')} ₽`}</div>
                   </div>
-                  <div className={`op-amount ${Number(op.amount) > 0 ? 'pos' : 'neg'}`}>{Number(op.amount) > 0 ? `+${Number(op.amount).toLocaleString('ru-RU')} ₽` : `-${Math.abs(Number(op.amount)).toLocaleString('ru-RU')} ₽`}</div>
-                </div>
-              ))}
+                ));
+              })()}
             </div>
           </div>
 
           <button className="add-operation" onClick={openAddOp}>+ Добавить операцию</button>
         </div>
         </div>
+        </>) }
+
+      {showOperationsPage && (
+        <div className="operations-page" style={{padding:12}}>
+          <div style={{marginBottom:16}}>
+          </div>
+          <div style={{display:'flex', gap:12, marginBottom:16}}>
+            {/* Category Type Filter - Buttons */}
+            <div style={{display:'flex', gap:8}}>
+              <button 
+                className={`op-type ${allOpsCatTypeFilter === 'all' ? 'active' : ''}`}
+                onClick={() => { setAllOpsCatTypeFilter('all'); setAllOpsCatFilter('all'); }}
+              >
+                Все операции
+              </button>
+              <button 
+                className={`op-type ${allOpsCatTypeFilter === 'income' ? 'active' : ''}`}
+                onClick={() => { setAllOpsCatTypeFilter('income'); setAllOpsCatFilter('all'); }}
+              >
+                Доходы
+              </button>
+              <button 
+                className={`op-type ${allOpsCatTypeFilter === 'expense' ? 'active' : ''}`}
+                onClick={() => { setAllOpsCatTypeFilter('expense'); setAllOpsCatFilter('all'); }}
+              >
+                Расходы
+              </button>
+            </div>
+            <div style={{flex:1}} />
+          </div>
+
+          {/* Category Select */}
+          <div style={{display:'flex', gap:12, marginBottom:16}}>
+            <CustomSelect
+              value={allOpsCatFilter}
+              onChange={(value) => setAllOpsCatFilter(value)}
+              placeholder={`Все ${allOpsCatTypeFilter === 'all' ? 'категории' : allOpsCatTypeFilter === 'income' ? 'доходы' : 'расходы'}`}
+              options={[
+                { value: 'all', label: `Все ${allOpsCatTypeFilter === 'all' ? 'категории' : allOpsCatTypeFilter === 'income' ? 'доходы' : 'расходы'}` },
+                ...cats
+                  .filter(c => allOpsCatTypeFilter === 'all' || c.type === allOpsCatTypeFilter)
+                  .map((c, i) => ({ value: c.name, label: c.name }))
+              ]}
+            />
+            <div style={{flex:1}} />
+          </div>
+          <div className="all-ops-table">
+            <div style={{display:'grid', gridTemplateColumns:'1fr 1.2fr 2fr 1fr', gap:16, paddingBottom:12, borderBottom:'1px solid #e6d6ea', fontWeight:700, color:'#7f59a8', fontSize:13}}>
+              <div>Дата</div>
+              <div>Категория</div>
+              <div>Комментарий</div>
+              <div style={{textAlign:'right'}}>Сумма</div>
+            </div>
+            <div style={{maxHeight:'60vh', overflowY:'auto'}}>
+              {(() => {
+                let filtered = getFilteredOperations();
+                
+                // Filter by category type (income/expense)
+                if (allOpsCatTypeFilter === 'income') {
+                  filtered = filtered.filter(op => Number(op.amount) > 0);
+                } else if (allOpsCatTypeFilter === 'expense') {
+                  filtered = filtered.filter(op => Number(op.amount) < 0);
+                }
+                
+                // Filter by specific category
+                if (allOpsCatFilter !== 'all') {
+                  filtered = filtered.filter(op => (op.category || 'Другое') === allOpsCatFilter);
+                }
+                
+                // sort by date desc
+                filtered = filtered.slice().sort((a,b)=>{ const da=new Date(a.date); const db=new Date(b.date); const diff = db-da; if(diff!==0) return diff; return (b.id||0)-(a.id||0); });
+                return filtered.length > 0 ? filtered.map(op => (
+                  <div key={op.id} style={{display:'grid', gridTemplateColumns:'1fr 1.2fr 2fr 1fr', gap:16, padding:12, borderBottom:'1px solid #f2eef8', alignItems:'center', cursor:'pointer'}} onClick={() => { openOpDetail(op); }}>
+                    <div style={{fontSize:13, color:'#6b5878'}}>{formatDisplayDate(op.date)}</div>
+                    <div style={{fontSize:13}}>
+                      <span style={{display:'inline-block', padding:'2px 8px', borderRadius:6, background:'#f5e6ff', color:'#4a2d52', fontSize:12, fontWeight:700}}>{op.category || 'Другое'}</span>
+                    </div>
+                    <div style={{fontSize:13, color:'#6b5878'}}>{op.comment || '—'}</div>
+                    <div style={{fontSize:13, fontWeight:700, textAlign:'right', color: Number(op.amount) > 0 ? '#1b8a3a' : '#8f5494'}}>{Number(op.amount) > 0 ? `+${Number(op.amount).toLocaleString('ru-RU')} ₽` : `-${Math.abs(Number(op.amount)).toLocaleString('ru-RU')} ₽`}</div>
+                  </div>
+                )) : (
+                  <div style={{padding:24, textAlign:'center', color:'#8b7aa3', fontSize:13}}>Нет операций</div>
+                );
+              })()}
+            </div>
+          </div>
+        </div>
+      )}
 
         {showCategoryModal && (
           <div className="modal-overlay" onClick={handleCancelCategory}>
@@ -537,7 +649,7 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
               </select>
               <div style={{flex:1}} />
               <div style={{color:'#8b7aa3', fontWeight:700}}>{(() => {
-                let filtered = operations;
+                let filtered = getFilteredOperations();
                 if (allOpsCatFilter !== 'all') {
                   filtered = filtered.filter(op => (op.category || 'Другое') === allOpsCatFilter);
                 }
@@ -553,7 +665,7 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
               </div>
               <div style={{maxHeight:'60vh', overflowY:'auto'}}>
                 {(() => {
-                  let filtered = operations;
+                  let filtered = getFilteredOperations();
                   if (allOpsCatFilter !== 'all') {
                     filtered = filtered.filter(op => (op.category || 'Другое') === allOpsCatFilter);
                   }
@@ -573,6 +685,15 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
           </div>
         </div>
       )}
+
+      {/* Finance Date Range Picker Modal */}
+      <FinanceDateRangePicker
+        isOpen={showDateRangePicker}
+        onClose={() => setShowDateRangePicker(false)}
+        onApply={handleDateRangeApply}
+        currentStartDate={dateRangeStart}
+        currentEndDate={dateRangeEnd}
+      />
 
       </div>
   );
