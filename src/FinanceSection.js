@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { SketchPicker } from 'react-color';
 import FinanceDateRangePicker from './FinanceDateRangePicker';
 import CustomSelect from './CustomSelect';
 import './style/Finance.css';
+import { getSettings, updateSettings } from './api';
 
 const sampleOperations = [];
 
@@ -77,6 +78,17 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
     const months = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
     return `${months[parseInt(month) - 1]} ${year}`;
   };
+
+  useEffect(() => {
+    let mounted = true;
+    getSettings().then(s => {
+      if (!mounted) return;
+      if (s && typeof s.monthlyBudget !== 'undefined' && s.monthlyBudget !== null) {
+        setBudgetAmount(String(s.monthlyBudget));
+      }
+    }).catch(() => {});
+    return () => { mounted = false; };
+  }, []);
 
   // finance categories: prefer financeCategories prop, fall back to categories for compatibility
   const cats = financeCategories && financeCategories.length ? financeCategories : categories;
@@ -454,7 +466,7 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
         <div className="operations-page" style={{paddingLeft:0, paddingRight:24, paddingTop:0, paddingBottom:24}}>
           <div style={{marginBottom:16}}>
           </div>
-          <div style={{display:'flex', gap:12, marginBottom:16}}>
+          <div style={{display:'flex', gap:12, marginBottom:16, alignItems:'center'}}>
             {/* Category Type Filter - Buttons */}
             <div style={{display:'flex', gap:8}}>
               <button 
@@ -476,11 +488,7 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
                 Расходы
               </button>
             </div>
-            <div style={{flex:1}} />
-          </div>
-
-          {/* Category Select */}
-          <div style={{display:'flex', gap:12, marginBottom:16}}>
+            {/* Category Select */}
             <CustomSelect
               value={allOpsCatFilter}
               onChange={(value) => setAllOpsCatFilter(value)}
@@ -766,8 +774,15 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
               />
             </div>
             <div className="modal-actions">
+              <button className="modal-btn modal-save" onClick={async () => {
+                try {
+                  await updateSettings({ monthlyBudget: Number(budgetAmount) });
+                } catch (e) {
+                  console.error('Ошибка при сохранении бюджета:', e);
+                }
+                setShowBudgetModal(false);
+              }}>Сохранить</button>
               <button className="modal-btn modal-cancel" onClick={() => setShowBudgetModal(false)}>Отмена</button>
-              <button className="modal-btn modal-save" onClick={() => setShowBudgetModal(false)}>Сохранить</button>
             </div>
           </div>
         </div>

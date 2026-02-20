@@ -181,14 +181,15 @@
 
 /* Categories button in the header */
 .categories-btn {
-  background: #d9c7f2;
-  color: #4a2d52;
+  background: transparent;
+  color: #8b7aa3;
   border: none;
-  padding: 8px 12px;
-  border-radius: 12px;
-  font-weight: 700;
+  padding: 0;
+  border-radius: 0;
+  font-weight: 600;
+  font-size: 14px;
   cursor: pointer;
-  box-shadow: 0 10px 30px rgba(127,89,168,0.08);
+  box-shadow: none;
 }
 .categories-btn:hover { opacity: 0.95 }
 
@@ -268,6 +269,9 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  background: rgba(217, 199, 242, 0.25);
+  border-radius: 12px;
+  padding: 16px;
 }
 
 .view-all-btn {

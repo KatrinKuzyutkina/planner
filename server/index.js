@@ -475,35 +475,104 @@ app.get('/settings', authenticateToken, (req, res) => {
       return res.json(results[0]);
     }
     // Если настроек нет — создаём дефолтные и возвращаем
-    const defaultBg = '#ffffff';
-    db.query(
-      'INSERT INTO settings (user_id, backgroundColor, productivityBarColor) VALUES (?, ?, ?)',
-      [req.user.id, defaultBg, null],
-      (err2, result2) => {
-        if (err2) return res.status(500).send('Ошибка сервера');
-        res.json({ id: result2.insertId, user_id: req.user.id, backgroundColor: defaultBg, productivityBarColor: null });
+    db.query("SHOW COLUMNS FROM settings LIKE 'monthlyBudget'", (errc, colRes) => {
+      if (errc) {
+        // не удалось проверить — вставим базовые колонки
+        const defaultBg = '#ffffff';
+        db.query(
+          'INSERT INTO settings (user_id, backgroundColor, productivityBarColor) VALUES (?, ?, ?)',
+          [req.user.id, defaultBg, null],
+          (err2, result2) => {
+            if (err2) return res.status(500).send('Ошибка сервера');
+            res.json({ id: result2.insertId, user_id: req.user.id, backgroundColor: defaultBg, productivityBarColor: null });
+          }
+        );
+      } else {
+        const hasMB = Array.isArray(colRes) && colRes.length > 0;
+        const defaultBg = '#ffffff';
+        if (hasMB) {
+          const defaultMonthly = 40000;
+          db.query(
+            'INSERT INTO settings (user_id, backgroundColor, productivityBarColor, monthlyBudget) VALUES (?, ?, ?, ?)',
+            [req.user.id, defaultBg, null, defaultMonthly],
+            (err2, result2) => {
+              if (err2) return res.status(500).send('Ошибка сервера');
+              res.json({ id: result2.insertId, user_id: req.user.id, backgroundColor: defaultBg, productivityBarColor: null, monthlyBudget: defaultMonthly });
+            }
+          );
+        } else {
+          const defaultBg2 = '#ffffff';
+          db.query(
+            'INSERT INTO settings (user_id, backgroundColor, productivityBarColor) VALUES (?, ?, ?)',
+            [req.user.id, defaultBg2, null],
+            (err2, result2) => {
+              if (err2) return res.status(500).send('Ошибка сервера');
+              res.json({ id: result2.insertId, user_id: req.user.id, backgroundColor: defaultBg2, productivityBarColor: null });
+            }
+          );
+        }
       }
-    );
+    });
   });
 });
 
 app.put('/settings', authenticateToken, (req, res) => {
-  const { backgroundColor, productivityBarColor } = req.body;
-  const bg = typeof backgroundColor !== 'undefined' ? backgroundColor : '#ffffff';
-  const bar = typeof productivityBarColor !== 'undefined' ? productivityBarColor : null;
-  const sql = `
-    INSERT INTO settings (user_id, backgroundColor, productivityBarColor)
-    VALUES (?, ?, ?)
-    ON DUPLICATE KEY UPDATE
-      backgroundColor = VALUES(backgroundColor),
-      productivityBarColor = VALUES(productivityBarColor)
-  `;
-  db.query(sql, [req.user.id, bg, bar], (err) => {
-    if (err) {
-      console.error('Ошибка при сохранении настроек:', err.sqlMessage || err.message);
-      return res.status(500).send('Ошибка сервера');
-    }
-    res.json({ message: 'Настройки обновлены' });
+  const { backgroundColor, productivityBarColor, monthlyBudget } = req.body;
+  // Проверим, есть ли колонка monthlyBudget
+  db.query("SHOW COLUMNS FROM settings LIKE 'monthlyBudget'", (errc, colRes) => {
+    const hasMB = !errc && Array.isArray(colRes) && colRes.length > 0;
+    // Получим текущие настройки, если есть
+    db.query('SELECT * FROM settings WHERE user_id = ? LIMIT 1', [req.user.id], (err, results) => {
+      if (err) {
+        console.error('Ошибка при чтении настроек:', err.sqlMessage || err.message);
+        return res.status(500).send('Ошибка сервера');
+      }
+      if (results && results.length > 0) {
+        const cur = results[0];
+        const newBg = typeof backgroundColor !== 'undefined' ? backgroundColor : (cur.backgroundColor || '#ffffff');
+        const newBar = typeof productivityBarColor !== 'undefined' ? productivityBarColor : (cur.productivityBarColor || null);
+        if (hasMB) {
+          const newMB = typeof monthlyBudget !== 'undefined' ? monthlyBudget : (typeof cur.monthlyBudget !== 'undefined' && cur.monthlyBudget !== null ? cur.monthlyBudget : 40000);
+          db.query('UPDATE settings SET backgroundColor = ?, productivityBarColor = ?, monthlyBudget = ? WHERE user_id = ?', [newBg, newBar, newMB, req.user.id], (err2) => {
+            if (err2) {
+              console.error('Ошибка при сохранении настроек:', err2.sqlMessage || err2.message);
+              return res.status(500).send('Ошибка сервера');
+            }
+            res.json({ message: 'Настройки обновлены' });
+          });
+        } else {
+          db.query('UPDATE settings SET backgroundColor = ?, productivityBarColor = ? WHERE user_id = ?', [newBg, newBar, req.user.id], (err2) => {
+            if (err2) {
+              console.error('Ошибка при сохранении настроек:', err2.sqlMessage || err2.message);
+              return res.status(500).send('Ошибка сервера');
+            }
+            res.json({ message: 'Настройки обновлены' });
+          });
+        }
+      } else {
+        // Нет строки — вставим новую (учитывая наличие колонки monthlyBudget)
+        const bg = typeof backgroundColor !== 'undefined' ? backgroundColor : '#ffffff';
+        const bar = typeof productivityBarColor !== 'undefined' ? productivityBarColor : null;
+        if (hasMB) {
+          const mb = typeof monthlyBudget !== 'undefined' ? monthlyBudget : 40000;
+          db.query('INSERT INTO settings (user_id, backgroundColor, productivityBarColor, monthlyBudget) VALUES (?, ?, ?, ?)', [req.user.id, bg, bar, mb], (err2) => {
+            if (err2) {
+              console.error('Ошибка при создании настроек:', err2.sqlMessage || err2.message);
+              return res.status(500).send('Ошибка сервера');
+            }
+            res.json({ message: 'Настройки обновлены' });
+          });
+        } else {
+          db.query('INSERT INTO settings (user_id, backgroundColor, productivityBarColor) VALUES (?, ?, ?)', [req.user.id, bg, bar], (err2) => {
+            if (err2) {
+              console.error('Ошибка при создании настроек:', err2.sqlMessage || err2.message);
+              return res.status(500).send('Ошибка сервера');
+            }
+            res.json({ message: 'Настройки обновлены' });
+          });
+        }
+      }
+    });
   });
 });
 

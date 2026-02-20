@@ -1119,7 +1119,7 @@ const NotesForm = ({ onAddNote, noteCategories, selectedNoteCategory, onNoteCate
             addNote();
           }}
           style={{
-            marginTop: '15px',
+            marginTop: '32px',
             display: 'flex',
             flexDirection: 'column',
             gap: '12px',
