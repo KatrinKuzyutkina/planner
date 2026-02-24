@@ -21,6 +21,7 @@ function formatDateToYMD(date) {
 const TaskList = ({
   tasks,
   categories,
+  financeCategories,
   selectedCategory,
   onEditTask,
   onDeleteTask,
@@ -50,6 +51,9 @@ const TaskList = ({
       endTime: task.endTime,
       category: task.category,
       completed: task.completed,
+      financeType: task.financeType || '',
+      financeAmount: task.financeAmount || '',
+      financeCategory: task.financeCategory || '',
     });
   };
 
@@ -220,26 +224,24 @@ const TaskList = ({
                     </span>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', flex: 1, minWidth: 0 }}>
                       <span className={task.completed ? 'task-title completed' : 'task-title'} style={{ margin: 0 }}>{task.title}</span>
-                      <div style={{ display: 'flex', gap: '8px', fontSize: '12px', color: '#666' }}>
+                      <div style={{ display: 'flex', gap: '8px', fontSize: '12px', color: '#666', alignItems: 'center', flexWrap: 'wrap' }}>
                         {(() => {
                           const start = (task.startTime || '').slice(0, 5);
+                          const items = [];
                           if (start && start !== '00:00') {
-                            return (
-                              <>
-                                <span>{start}</span>
-                                {task.category && (
-                                  <>
-                                    <span>•</span>
-                                    <span>{task.category}</span>
-                                  </>
-                                )}
-                              </>
-                            );
+                            items.push(<span key="time">{start}</span>);
                           }
                           if (task.category) {
-                            return <span>{task.category}</span>;
+                            if (items.length > 0) items.push(<span key="sep1">•</span>);
+                            items.push(<span key="cat">{task.category}</span>);
                           }
-                          return null;
+                          if (task.financeType && task.financeAmount) {
+                            if (items.length > 0) items.push(<span key="sep2">•</span>);
+                            const icon = task.financeType === 'income' ? '📈' : '📉';
+                            const color = task.financeType === 'income' ? '#28a745' : '#dc3545';
+                            items.push(<span key="finance" style={{ color, fontWeight: '500' }}>{icon} {task.financeAmount} ({task.financeCategory || 'Другое'})</span>);
+                          }
+                          return items.length > 0 ? items : null;
                         })()}
                       </div>
                     </div>
@@ -279,7 +281,6 @@ const TaskList = ({
                     </button>
                   </div>
                 </div>
-
               )}
             </li>
           );

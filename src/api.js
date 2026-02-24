@@ -290,4 +290,3 @@ export async function deleteFinanceOperation(id) {
   return res.json();
 }
 
-// Конец API клиента

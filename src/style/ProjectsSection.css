@@ -1,0 +1,78 @@
+.projects-section {
+  padding: 20px;
+  background-color: #ffffff;
+  border-radius: 10px;
+  margin-bottom: 20px;
+}
+
+.projects-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+  gap: 16px;
+}
+
+.projects-header h2 {
+  margin: 0;
+  color: #212529;
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.add-project-btn {
+  flex-shrink: 0;
+}
+
+.project-form {
+  form-style: none;
+}
+
+.projects-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.project-card {
+  transition: all 0.2s ease;
+}
+
+.project-card.selected {
+  box-shadow: 0 4px 12px rgba(90, 44, 99, 0.15);
+}
+
+.project-card h3 {
+  color: #212529;
+  margin: 0 0 8px 0;
+  word-break: break-word;
+}
+
+.project-card:hover {
+  box-shadow: 0 4px 12px rgba(90, 44, 99, 0.1);
+}
+
+.project-stats {
+  display: flex;
+  gap: 16px;
+  font-size: 13px;
+  color: #666;
+}
+
+.project-finance {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #e0e0e0;
+}
+
+.project-finance > div {
+  text-align: left;
+}
+
+.project-finance-amount {
+  font-weight: bold;
+  font-size: 15px;
+}

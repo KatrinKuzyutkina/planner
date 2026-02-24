@@ -50,6 +50,9 @@ function App() {
   const [newStartTime, setNewStartTime] = useState('');
   const [newEndTime, setNewEndTime] = useState('');
   const [newCategory, setNewCategory] = useState('');
+  const [newFinanceType, setNewFinanceType] = useState('');
+  const [newFinanceAmount, setNewFinanceAmount] = useState('');
+  const [newFinanceCategory, setNewFinanceCategory] = useState('');
   const [categories, setCategories] = useState([]);
   const [financeCategories, setFinanceCategories] = useState([]);
   const [noteCategories, setNoteCategories] = useState([]);
@@ -110,7 +113,7 @@ function App() {
 
   const fetchAllData = async () => {
     try {
-      const [tasksData, categoriesData, noteCategoriesData, notesData, settingsData, financeCatsData, financeOpsData] = await Promise.all([
+      const [tasksData, categoriesData, noteCategoriesData, notesData, settingsData, financeCatsData, financeOpsData, projectsData] = await Promise.all([
         getTasks(),
         getCategories(),
         getNoteCategories(),
@@ -225,7 +228,10 @@ function App() {
         dueDate: newDueDate,
         startTime: startTimeToSave,
         endTime: endTimeToSave,
-        category: categoryForTask
+        category: categoryForTask,
+        financeType: newFinanceType,
+        financeAmount: newFinanceAmount ? parseFloat(newFinanceAmount) : null,
+        financeCategory: newFinanceCategory
       });
       await fetchAllData();
       setNewTask('');
@@ -233,6 +239,9 @@ function App() {
       setNewStartTime('');
       setNewEndTime('');
       setNewCategory('');
+      setNewFinanceType('');
+      setNewFinanceAmount('');
+      setNewFinanceCategory('');
       return true;
     } catch (error) {
       alert('Ошибка при добавлении задачи.');
@@ -627,7 +636,7 @@ function App() {
             selectedNoteCategory={selectedNoteCategory}
             onCategoryClick={(cat) => {
               setSelectedCategory(cat);
-              setSelectedNoteCategory(null); 
+              setSelectedNoteCategory(null);
               setIsSidebarOpen(false);
             }}
             onAddCategory={addCategory}
@@ -635,7 +644,7 @@ function App() {
             noteCategories={noteCategories}
             onNoteCategoryClick={(cat) => {
               setSelectedNoteCategory(cat);
-              setSelectedCategory(null); 
+              setSelectedCategory(null);
               setIsSidebarOpen(false);
             }}
             onAddNoteCategory={addNoteCategory}
@@ -697,7 +706,11 @@ function App() {
                 newStartTime={newStartTime}
                 newEndTime={newEndTime}
                 newCategory={newCategory}
+                newFinanceType={newFinanceType}
+                newFinanceAmount={newFinanceAmount}
+                newFinanceCategory={newFinanceCategory}
                 categories={categories}
+                financeCategories={financeCategories}
                 onAddTask={addTask}
                 onChangeTask={(e) => setNewTask(e.target.value)}
                 onChangeDueDate={(e) => {
@@ -707,6 +720,9 @@ function App() {
                 onChangeStartTime={(e) => setNewStartTime(e.target.value)}
                 onChangeEndTime={(e) => setNewEndTime(e.target.value)}
                 onChangeCategory={(e) => setNewCategory(e.target.value)}
+                onChangeFinanceType={(e) => setNewFinanceType(e.target.value)}
+                onChangeFinanceAmount={(e) => setNewFinanceAmount(e.target.value)}
+                onChangeFinanceCategory={(e) => setNewFinanceCategory(e.target.value)}
                 selectedCategory={selectedCategory}
                 calendarDate={calendarDate}
                 formatDateISO={formatDateISO}
@@ -798,6 +814,7 @@ function App() {
                           )
                       }
                       categories={categories}
+                      financeCategories={financeCategories}
                       selectedCategory={selectedCategory}
                       onEditTask={editTask}
                       onDeleteTask={deleteTask}
@@ -843,13 +860,20 @@ const TaskForm = ({
   newStartTime,
   newEndTime,
   newCategory,
+  newFinanceType,
+  newFinanceAmount,
+  newFinanceCategory,
   categories,
+  financeCategories,
   onAddTask,
   onChangeTask,
   onChangeDueDate,
   onChangeStartTime,
   onChangeEndTime,
   onChangeCategory,
+  onChangeFinanceType,
+  onChangeFinanceAmount,
+  onChangeFinanceCategory,
   selectedCategory,
   calendarDate,
   formatDateISO,
@@ -910,6 +934,9 @@ const TaskForm = ({
     onChangeStartTime({ target: { value: '' } });
     onChangeEndTime({ target: { value: '' } });
     onChangeCategory({ target: { value: '' } });
+    onChangeFinanceType({ target: { value: '' } });
+    onChangeFinanceAmount({ target: { value: '' } });
+    onChangeFinanceCategory({ target: { value: '' } });
     setDateError('');
     setIsDueDateTouched(false);
   };
@@ -1013,6 +1040,44 @@ const TaskForm = ({
                     />
                   </div>
                 )}
+                <div style={{ borderTop: '1px solid #dee2e6', paddingTop: '12px', marginTop: '12px' }}>
+                  <h4 style={{ margin: '0 0 12px 0', fontSize: '14px', color: '#495057' }}>Финансовая информация (необязательно)</h4>
+                  <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                    <select
+                      value={newFinanceType}
+                      onChange={onChangeFinanceType}
+                      style={{ ...pastelStyle, width: '160px' }}
+                    >
+                      <option value="">Не указано</option>
+                      <option value="income">Доход</option>
+                      <option value="expense">Расход</option>
+                    </select>
+                    <input
+                      type="number"
+                      value={newFinanceAmount}
+                      onChange={onChangeFinanceAmount}
+                      placeholder="Сумма"
+                      min="0"
+                      step="0.01"
+                      style={{ ...pastelStyle, width: '140px' }}
+                    />
+                    {newFinanceType && (
+                      <select
+                        value={newFinanceCategory}
+                        onChange={onChangeFinanceCategory}
+                        style={{ ...pastelStyle, flex: 1, minWidth: '160px' }}
+                      >
+                        <option value="">Выберите категорию</option>
+                        {financeCategories
+                          .filter(cat => cat.type === newFinanceType)
+                          .map(cat => (
+                            <option key={cat.id} value={cat.name}>{cat.name}</option>
+                          ))
+                        }
+                      </select>
+                    )}
+                  </div>
+                </div>
                 <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
                   <button
                     type="submit"

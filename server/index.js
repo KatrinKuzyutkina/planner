@@ -166,6 +166,66 @@ app.get('/auth/telegram-link', authenticateToken, (req, res) => {
   }
 });
 
+// --- Вспомогательные функции для финансовых операций ---
+// Создать финансовую операцию для задачи
+function createFinanceOperation(userId, financeType, financeAmount, financeCategory, dueDate, taskTitle, callback) {
+  if (!financeType || !financeAmount || financeAmount <= 0) {
+    return callback(null); // нет финанса для этой задачи
+  }
+
+  // Найти или создать категорию
+  const findCategorySql = 'SELECT id FROM finance_categories WHERE user_id = ? AND name = ? AND type = ?';
+  db.query(findCategorySql, [userId, financeCategory || 'Другое', financeType], (err, catResults) => {
+    let categoryId = null;
+    if (catResults && catResults.length > 0) {
+      categoryId = catResults[0].id;
+    }
+    
+    const insertOperationSql = 'INSERT INTO finance_operations (user_id, category_id, amount, type, date, comment) VALUES (?, ?, ?, ?, ?, ?)';
+    const comment = `Задача: ${taskTitle}`;
+    const operationDate = dueDate || new Date().toISOString().split('T')[0];
+    
+    db.query(insertOperationSql, [userId, categoryId, financeAmount, financeType, operationDate, comment], (err, result) => {
+      if (err) {
+        console.error('Ошибка при создании финансовой операции:', err.message);
+        return callback(null);
+      }
+      callback(result.insertId);
+    });
+  });
+}
+
+// Обновить финансовую операцию
+function updateFinanceOperation(userId, operationId, financeAmount, financeCategory, financeType, callback) {
+  if (!operationId) return callback();
+  
+  const findCategorySql = 'SELECT id FROM finance_categories WHERE user_id = ? AND name = ? AND type = ?';
+  db.query(findCategorySql, [userId, financeCategory || 'Другое', financeType], (err, catResults) => {
+    const categoryId = catResults && catResults.length > 0 ? catResults[0].id : null;
+    
+    const updateSql = 'UPDATE finance_operations SET amount = ?, category_id = ?, type = ? WHERE id = ? AND user_id = ?';
+    db.query(updateSql, [financeAmount, categoryId, financeType, operationId, userId], (err, result) => {
+      if (err) {
+        console.error('Ошибка при обновлении финансовой операции:', err.message);
+      }
+      callback();
+    });
+  });
+}
+
+// Удалить финансовую операцию
+function deleteFinanceOperation(userId, operationId, callback) {
+  if (!operationId) return callback();
+  
+  const deleteSql = 'DELETE FROM finance_operations WHERE id = ? AND user_id = ?';
+  db.query(deleteSql, [operationId, userId], (err) => {
+    if (err) {
+      console.error('Ошибка при удалении финансовой операции:', err.message);
+    }
+    callback();
+  });
+}
+
 app.get('/tasks', authenticateToken, (req, res) => {
   const query = 'SELECT * FROM tasks WHERE user_id = ?';
   db.query(query, [req.user.id], (err, results) => {
@@ -181,6 +241,11 @@ app.get('/tasks', authenticateToken, (req, res) => {
       endTime: task.end_time,
       category: task.category,
       completed: !!task.completed,
+      financeType: task.finance_type,
+      financeAmount: task.finance_amount,
+      financeCategory: task.finance_category,
+      financeOperationId: task.finance_operation_id,
+      financeGoalId: task.finance_goal_id
     }));
 
     console.log("Отправляем клиенту:", formattedResults);
@@ -189,19 +254,23 @@ app.get('/tasks', authenticateToken, (req, res) => {
 });
 
 app.post('/tasks', authenticateToken, (req, res) => {
-  const { title, dueDate, startTime, endTime, category } = req.body;
+  const { title, dueDate, startTime, endTime, category, financeType, financeAmount, financeCategory } = req.body;
 
   const userId = req.user.id;
   const query = `
     INSERT INTO tasks 
-    (title, due_date, start_time, end_time, category, user_id) 
-    VALUES (?, ?, ?, ?, ?, ?)
+    (title, due_date, start_time, end_time, category, user_id, finance_type, finance_amount, finance_category) 
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
   `;
 
   const dbCategory = category && String(category).trim() !== '' ? category : null;
   const dbStart = startTime && String(startTime).trim() !== '' ? startTime : '00:00:00';
   const dbEnd = endTime && String(endTime).trim() !== '' ? endTime : '00:00:00';
-  db.query(query, [title, dueDate, dbStart, dbEnd, dbCategory, userId], (err, result) => {
+  const dbFinanceType = financeType && String(financeType).trim() !== '' ? financeType : null;
+  const dbFinanceAmount = financeAmount && !isNaN(financeAmount) && financeAmount > 0 ? parseFloat(financeAmount) : null;
+  const dbFinanceCategory = financeCategory && String(financeCategory).trim() !== '' ? financeCategory : null;
+
+  db.query(query, [title, dueDate, dbStart, dbEnd, dbCategory, userId, dbFinanceType, dbFinanceAmount, dbFinanceCategory], (err, result) => {
     if (err) {
       console.error('Ошибка при добавлении задачи:', err);
       return res.status(500).send('Ошибка сервера');
@@ -214,7 +283,11 @@ app.post('/tasks', authenticateToken, (req, res) => {
       startTime: dbStart,
       endTime: dbEnd,
       category: dbCategory,
-      completed: false
+      completed: false,
+      financeType: dbFinanceType,
+      financeAmount: dbFinanceAmount,
+      financeCategory: dbFinanceCategory,
+      financeOperationId: null
     });
   });
 });
@@ -226,23 +299,44 @@ app.delete('/tasks/:id', authenticateToken, (req, res) => {
     return res.status(400).json({ message: 'Некорректный id задачи' });
   }
   console.log('DELETE /tasks/:id', id);
-  const query = 'DELETE FROM tasks WHERE id = ? AND user_id = ?';
-  db.query(query, [id, req.user.id], (err, result) => {
-    if (err) {
-      console.error('Ошибка при удалении задачи:', err);
-      return res.status(500).json({ message: 'Ошибка сервера' });
-    }
-    if (result.affectedRows === 0) {
-      console.warn('Задача не найдена для удаления. id:', id);
+  
+  // Сначала получить задачу для удаления финансовой операции
+  const getTaskSql = 'SELECT finance_operation_id FROM tasks WHERE id = ? AND user_id = ?';
+  db.query(getTaskSql, [id, req.user.id], (err, results) => {
+    if (err || !results.length) {
+      console.error('Ошибка при получении задачи:', err);
       return res.status(404).json({ message: 'Задача не найдена' });
     }
-    res.json({ message: 'Задача успешно удалена' });
+    
+    const financeOperationId = results[0].finance_operation_id;
+    
+    // Удалить саму задачу
+    const query = 'DELETE FROM tasks WHERE id = ? AND user_id = ?';
+    db.query(query, [id, req.user.id], (err, result) => {
+      if (err) {
+        console.error('Ошибка при удалении задачи:', err);
+        return res.status(500).json({ message: 'Ошибка сервера' });
+      }
+      if (result.affectedRows === 0) {
+        console.warn('Задача не найдена для удаления. id:', id);
+        return res.status(404).json({ message: 'Задача не найдена' });
+      }
+      
+      // Удалить связанную финансовую операцию
+      if (financeOperationId) {
+        deleteFinanceOperation(req.user.id, financeOperationId, () => {
+          res.json({ message: 'Задача и её финансовая операция успешно удалены' });
+        });
+      } else {
+        res.json({ message: 'Задача успешно удалена' });
+      }
+    });
   });
 });
 
 app.put('/tasks/:id', authenticateToken, (req, res) => {
   const { id } = req.params;
-  let { title, dueDate, startTime, endTime, category, completed } = req.body;
+  let { title, dueDate, startTime, endTime, category, completed, financeType, financeAmount, financeCategory } = req.body;
 
   // Гарантируем, что обязательные поля не null и не undefined
   if (!title) title = '';
@@ -252,40 +346,145 @@ app.put('/tasks/:id', authenticateToken, (req, res) => {
   if (typeof category === 'undefined') category = null;
   if (typeof completed === 'undefined' || completed === null) completed = 0;
 
-  console.log(`Обновление задачи с ID ${id}:`, { title, dueDate, startTime, endTime, category, completed });
+  console.log(`Обновление задачи с ID ${id}:`, { title, dueDate, startTime, endTime, category, completed, financeType, financeAmount, financeCategory });
 
-  const query = 'UPDATE tasks SET title = ?, due_date = ?, start_time = ?, end_time = ?, category = ?, completed = ?, notified = 0 WHERE id = ? AND user_id = ?';
-
-  db.query(query, [title, dueDate, startTime, endTime, category, completed, id, req.user.id], (err, result) => {
-    if (err) {
-      console.error('Ошибка при обновлении задачи:', err);
-      return res.status(500).json({ message: 'Ошибка сервера', error: err.sqlMessage });
-    }
-
-    if (result.affectedRows === 0) {
-      console.log(`Задача с ID ${id} не найдена`);
+  // Сначала получить текущую задачу
+  const getTaskSql = 'SELECT * FROM tasks WHERE id = ? AND user_id = ?';
+  db.query(getTaskSql, [id, req.user.id], (err, results) => {
+    if (err || !results.length) {
+      console.error('Ошибка при получении задачи:', err);
       return res.status(404).json({ message: 'Задача не найдена' });
     }
 
-    console.log(`Задача с ID ${id} успешно обновлена`);
-    res.json({ 
-      message: 'Задача успешно обновлена',
-      updatedTask: {
-        id: parseInt(id),
-        title,
-        dueDate,
-        startTime,
-        endTime,
-        category,
-        completed
-      }
-    });
+    const oldTask = results[0];
+    const wasCompleted = oldTask.completed;
+    const nowCompleted = !!completed;
+    const hasFinanceInfo = financeType && financeAmount && financeAmount > 0;
+
+    let financeOperationId = oldTask.finance_operation_id;
+
+    // Обновить саму задачу
+    const updateQuery = 'UPDATE tasks SET title = ?, due_date = ?, start_time = ?, end_time = ?, category = ?, completed = ?, notified = 0, finance_type = ?, finance_amount = ?, finance_category = ?, finance_operation_id = ? WHERE id = ? AND user_id = ?';
+
+    const dbFinanceType = financeType && String(financeType).trim() !== '' ? financeType : null;
+    const dbFinanceAmount = financeAmount && !isNaN(financeAmount) && financeAmount > 0 ? parseFloat(financeAmount) : null;
+    const dbFinanceCategory = financeCategory && String(financeCategory).trim() !== '' ? financeCategory : null;
+
+    if (!wasCompleted && nowCompleted && hasFinanceInfo) {
+      // Задача завершена впервые - создать финансовую операцию
+      createFinanceOperation(req.user.id, dbFinanceType, dbFinanceAmount, dbFinanceCategory, dueDate, title, (newOpId) => {
+        financeOperationId = newOpId || null;
+        db.query(updateQuery, [title, dueDate, startTime, endTime, category, completed, dbFinanceType, dbFinanceAmount, dbFinanceCategory, financeOperationId, id, req.user.id], (err) => {
+          if (err) {
+            console.error('Ошибка при обновлении задачи:', err);
+            return res.status(500).json({ message: 'Ошибка сервера', error: err.sqlMessage });
+          }
+          console.log(`Задача с ID ${id} успешно обновлена с финансовой операцией ${financeOperationId}`);
+          res.json({ 
+            message: 'Задача успешно обновлена',
+            updatedTask: {
+              id: parseInt(id),
+              title,
+              dueDate,
+              startTime,
+              endTime,
+              category,
+              completed,
+              financeType: dbFinanceType,
+              financeAmount: dbFinanceAmount,
+              financeCategory: dbFinanceCategory,
+              financeOperationId
+            }
+          });
+        });
+      });
+    } else if (wasCompleted && nowCompleted && hasFinanceInfo && financeOperationId) {
+      // Задача остаётся выполненной - обновить финансовую операцию
+      updateFinanceOperation(req.user.id, financeOperationId, dbFinanceAmount, dbFinanceCategory, dbFinanceType, () => {
+        db.query(updateQuery, [title, dueDate, startTime, endTime, category, completed, dbFinanceType, dbFinanceAmount, dbFinanceCategory, financeOperationId, id, req.user.id], (err) => {
+          if (err) {
+            console.error('Ошибка при обновлении задачи:', err);
+            return res.status(500).json({ message: 'Ошибка сервера', error: err.sqlMessage });
+          }
+          console.log(`Задача с ID ${id} успешно обновлена`);
+          res.json({ 
+            message: 'Задача успешно обновлена',
+            updatedTask: {
+              id: parseInt(id),
+              title,
+              dueDate,
+              startTime,
+              endTime,
+              category,
+              completed,
+              financeType: dbFinanceType,
+              financeAmount: dbFinanceAmount,
+              financeCategory: dbFinanceCategory,
+              financeOperationId
+            }
+          });
+        });
+      });
+    } else if (wasCompleted && !nowCompleted && financeOperationId) {
+      // Задача отмечена как не выполненная - удалить финансовую операцию
+      deleteFinanceOperation(req.user.id, financeOperationId, () => {
+        financeOperationId = null;
+        db.query(updateQuery, [title, dueDate, startTime, endTime, category, completed, dbFinanceType, dbFinanceAmount, dbFinanceCategory, null, id, req.user.id], (err) => {
+          if (err) {
+            console.error('Ошибка при обновлении задачи:', err);
+            return res.status(500).json({ message: 'Ошибка сервера', error: err.sqlMessage });
+          }
+          console.log(`Задача с ID ${id} отмечена как не выполненная и финансовая операция удалена`);
+          res.json({ 
+            message: 'Задача успешно обновлена',
+            updatedTask: {
+              id: parseInt(id),
+              title,
+              dueDate,
+              startTime,
+              endTime,
+              category,
+              completed,
+              financeType: dbFinanceType,
+              financeAmount: dbFinanceAmount,
+              financeCategory: dbFinanceCategory,
+              financeOperationId: null
+            }
+          });
+        });
+      });
+    } else {
+      // Стандартное обновление без изменения финансовой операции
+      db.query(updateQuery, [title, dueDate, startTime, endTime, category, completed, dbFinanceType, dbFinanceAmount, dbFinanceCategory, financeOperationId, id, req.user.id], (err) => {
+        if (err) {
+          console.error('Ошибка при обновлении задачи:', err);
+          return res.status(500).json({ message: 'Ошибка сервера', error: err.sqlMessage });
+        }
+        console.log(`Задача с ID ${id} успешно обновлена`);
+        res.json({ 
+          message: 'Задача успешно обновлена',
+          updatedTask: {
+            id: parseInt(id),
+            title,
+            dueDate,
+            startTime,
+            endTime,
+            category,
+            completed,
+            financeType: dbFinanceType,
+            financeAmount: dbFinanceAmount,
+            financeCategory: dbFinanceCategory,
+            financeOperationId
+          }
+        });
+      });
+    }
   });
 });
 
 app.patch('/tasks/:id', authenticateToken, (req, res) => {
   const { id } = req.params;
-  let { title, dueDate, startTime, endTime, category, completed } = req.body;
+  let { title, dueDate, startTime, endTime, category, completed, financeType, financeAmount, financeCategory } = req.body;
 
   // Гарантируем, что обязательные поля не null и не undefined
   if (!title) title = '';
@@ -295,34 +494,145 @@ app.patch('/tasks/:id', authenticateToken, (req, res) => {
   if (typeof category === 'undefined') category = null;
   if (typeof completed === 'undefined' || completed === null) completed = 0;
 
-  console.log(`PATCH задачи с ID ${id}:`, { title, dueDate, startTime, endTime, category, completed });
+  console.log(`PATCH задачи с ID ${id}:`, { title, dueDate, startTime, endTime, category, completed, financeType, financeAmount, financeCategory });
 
-  const query = 'UPDATE tasks SET title = ?, due_date = ?, start_time = ?, end_time = ?, category = ?, completed = ? WHERE id = ? AND user_id = ?';
-
-  db.query(query, [title, dueDate, startTime, endTime, category, completed, id, req.user.id], (err, result) => {
-    if (err) {
-      console.error('Ошибка при обновлении задачи:', err);
-      return res.status(500).json({ message: 'Ошибка сервера', error: err.sqlMessage });
-    }
-
-    if (result.affectedRows === 0) {
-      console.log(`Задача с ID ${id} не найдена`);
+  // Сначала получить текущую задачу
+  const getTaskSql = 'SELECT * FROM tasks WHERE id = ? AND user_id = ?';
+  db.query(getTaskSql, [id, req.user.id], (err, results) => {
+    if (err || !results.length) {
+      console.error('Ошибка при получении задачи:', err);
       return res.status(404).json({ message: 'Задача не найдена' });
     }
 
-    console.log(`Задача с ID ${id} успешно обновлена`);
-    res.json({
-      message: 'Задача успешно обновлена',
-      updatedTask: {
-        id: parseInt(id),
-        title,
-        dueDate,
-        startTime,
-        endTime,
-        category,
-        completed
-      }
-    });
+    const oldTask = results[0];
+    const wasCompleted = oldTask.completed;
+    const nowCompleted = !!completed;
+    const hasFinanceInfo = financeType && financeAmount && financeAmount > 0;
+
+    let financeOperationId = oldTask.finance_operation_id;
+
+    // Обновить саму задачу
+    const updateQuery = 'UPDATE tasks SET title = ?, due_date = ?, start_time = ?, end_time = ?, category = ?, completed = ?, finance_type = ?, finance_amount = ?, finance_category = ?, finance_operation_id = ? WHERE id = ? AND user_id = ?';
+
+    const dbFinanceType = financeType && String(financeType).trim() !== '' ? financeType : null;
+    const dbFinanceAmount = financeAmount && !isNaN(financeAmount) && financeAmount > 0 ? parseFloat(financeAmount) : null;
+    const dbFinanceCategory = financeCategory && String(financeCategory).trim() !== '' ? financeCategory : null;
+
+    // Логика для финансовых операций:
+    // 1. Если задача была не выполнена, а теперь выполнена - создать операцию
+    // 2. Если задача была выполнена и остаётся выполненной - обновить операцию
+    // 3. Если задача была выполнена, а теперь не выполнена - удалить операцию
+    // 4. Если нет финансовой информации - удалить операцию (если была)
+
+    if (!wasCompleted && nowCompleted && hasFinanceInfo) {
+      // Задача завершена впервые - создать финансовую операцию
+      createFinanceOperation(req.user.id, dbFinanceType, dbFinanceAmount, dbFinanceCategory, dueDate, title, (newOpId) => {
+        financeOperationId = newOpId || null;
+        db.query(updateQuery, [title, dueDate, startTime, endTime, category, completed, dbFinanceType, dbFinanceAmount, dbFinanceCategory, financeOperationId, id, req.user.id], (err) => {
+          if (err) {
+            console.error('Ошибка при обновлении задачи:', err);
+            return res.status(500).json({ message: 'Ошибка сервера', error: err.sqlMessage });
+          }
+          console.log(`Задача с ID ${id} успешно обновлена с финансовой операцией ${financeOperationId}`);
+          res.json({
+            message: 'Задача успешно обновлена',
+            updatedTask: {
+              id: parseInt(id),
+              title,
+              dueDate,
+              startTime,
+              endTime,
+              category,
+              completed,
+              financeType: dbFinanceType,
+              financeAmount: dbFinanceAmount,
+              financeCategory: dbFinanceCategory,
+              financeOperationId
+            }
+          });
+        });
+      });
+    } else if (wasCompleted && nowCompleted && hasFinanceInfo && financeOperationId) {
+      // Задача остаётся выполненной - обновить финансовую операцию
+      updateFinanceOperation(req.user.id, financeOperationId, dbFinanceAmount, dbFinanceCategory, dbFinanceType, () => {
+        db.query(updateQuery, [title, dueDate, startTime, endTime, category, completed, dbFinanceType, dbFinanceAmount, dbFinanceCategory, financeOperationId, id, req.user.id], (err) => {
+          if (err) {
+            console.error('Ошибка при обновлении задачи:', err);
+            return res.status(500).json({ message: 'Ошибка сервера', error: err.sqlMessage });
+          }
+          console.log(`Задача с ID ${id} успешно обновлена`);
+          res.json({
+            message: 'Задача успешно обновлена',
+            updatedTask: {
+              id: parseInt(id),
+              title,
+              dueDate,
+              startTime,
+              endTime,
+              category,
+              completed,
+              financeType: dbFinanceType,
+              financeAmount: dbFinanceAmount,
+              financeCategory: dbFinanceCategory,
+              financeOperationId
+            }
+          });
+        });
+      });
+    } else if (wasCompleted && !nowCompleted && financeOperationId) {
+      // Задача отмечена как не выполненная - удалить финансовую операцию
+      deleteFinanceOperation(req.user.id, financeOperationId, () => {
+        financeOperationId = null;
+        db.query(updateQuery, [title, dueDate, startTime, endTime, category, completed, dbFinanceType, dbFinanceAmount, dbFinanceCategory, null, id, req.user.id], (err) => {
+          if (err) {
+            console.error('Ошибка при обновлении задачи:', err);
+            return res.status(500).json({ message: 'Ошибка сервера', error: err.sqlMessage });
+          }
+          console.log(`Задача с ID ${id} отмечена как не выполненная и финансовая операция удалена`);
+          res.json({
+            message: 'Задача успешно обновлена',
+            updatedTask: {
+              id: parseInt(id),
+              title,
+              dueDate,
+              startTime,
+              endTime,
+              category,
+              completed,
+              financeType: dbFinanceType,
+              financeAmount: dbFinanceAmount,
+              financeCategory: dbFinanceCategory,
+              financeOperationId: null
+            }
+          });
+        });
+      });
+    } else {
+      // Стандартное обновление без изменения финансовой операции
+      db.query(updateQuery, [title, dueDate, startTime, endTime, category, completed, dbFinanceType, dbFinanceAmount, dbFinanceCategory, financeOperationId, id, req.user.id], (err) => {
+        if (err) {
+          console.error('Ошибка при обновлении задачи:', err);
+          return res.status(500).json({ message: 'Ошибка сервера', error: err.sqlMessage });
+        }
+        console.log(`Задача с ID ${id} успешно обновлена`);
+        res.json({
+          message: 'Задача успешно обновлена',
+          updatedTask: {
+            id: parseInt(id),
+            title,
+            dueDate,
+            startTime,
+            endTime,
+            category,
+            completed,
+            financeType: dbFinanceType,
+            financeAmount: dbFinanceAmount,
+            financeCategory: dbFinanceCategory,
+            financeOperationId
+          }
+        });
+      });
+    }
   });
 });
 
@@ -635,6 +945,111 @@ app.delete('/finance/categories/:id', authenticateToken, (req, res) => {
       return res.status(404).json({ message: 'Категория не найдена' });
     }
     res.json({ message: 'Категория удалена' });
+  });
+});
+
+// --- Финансы: цели ---
+// Получить все финансовые цели пользователя
+app.get('/finance/goals', authenticateToken, (req, res) => {
+  const sql = 'SELECT g.id, g.name, g.amount, g.type, g.category_id, g.completed, c.name as category FROM finance_goals g LEFT JOIN finance_categories c ON g.category_id = c.id WHERE g.user_id = ? ORDER BY g.created_at DESC';
+  db.query(sql, [req.user.id], (err, results) => {
+    if (err) {
+      console.error('Ошибка при получении целей:', err.message);
+      return res.status(500).json({ message: 'Ошибка сервера' });
+    }
+    res.json(results || []);
+  });
+});
+
+// Создать финансовую цель
+app.post('/finance/goals', authenticateToken, (req, res) => {
+  const { name, amount, type, category } = req.body;
+  if (!name || !amount || !type) {
+    return res.status(400).json({ message: 'Название, сумма и тип обязательны' });
+  }
+  
+  // Найти category_id по названию
+  const findCategorySql = 'SELECT id FROM finance_categories WHERE user_id = ? AND name = ? AND type = ?';
+  db.query(findCategorySql, [req.user.id, category || 'Другое', type], (err, catResults) => {
+    const categoryId = catResults && catResults.length > 0 ? catResults[0].id : null;
+    
+    const sql = 'INSERT INTO finance_goals (user_id, name, amount, type, category_id) VALUES (?, ?, ?, ?, ?)';
+    db.query(sql, [req.user.id, name, Math.abs(amount), type, categoryId], (err, result) => {
+      if (err) {
+        console.error('Ошибка при создании цели:', err.message);
+        return res.status(500).json({ message: 'Ошибка сервера' });
+      }
+      res.json({ 
+        id: result.insertId, 
+        name, 
+        amount: Math.abs(amount), 
+        type, 
+        category_id: categoryId,
+        category: category || 'Другое',
+        completed: false
+      });
+    });
+  });
+});
+
+// Обновить финансовую цель
+app.put('/finance/goals/:id', authenticateToken, (req, res) => {
+  const { id } = req.params;
+  const { name, amount, type, category, completed } = req.body;
+  
+  const findCategorySql = 'SELECT id FROM finance_categories WHERE user_id = ? AND name = ? AND type = ?';
+  db.query(findCategorySql, [req.user.id, category || 'Другое', type], (err, catResults) => {
+    const categoryId = catResults && catResults.length > 0 ? catResults[0].id : null;
+    
+    const sql = 'UPDATE finance_goals SET name = ?, amount = ?, type = ?, category_id = ?, completed = ? WHERE id = ? AND user_id = ?';
+    db.query(sql, [name, Math.abs(amount), type, categoryId, completed ? 1 : 0, id, req.user.id], (err, result) => {
+      if (err) {
+        console.error('Ошибка при обновлении цели:', err.message);
+        return res.status(500).json({ message: 'Ошибка сервера' });
+      }
+      if (result.affectedRows === 0) {
+        return res.status(404).json({ message: 'Цель не найдена' });
+      }
+      res.json({ message: 'Цель обновлена' });
+    });
+  });
+});
+
+// Удалить финансовую цель
+app.delete('/finance/goals/:id', authenticateToken, (req, res) => {
+  const { id } = req.params;
+  // Отвязать все задачи от этой цели
+  db.query('UPDATE tasks SET finance_goal_id = NULL WHERE finance_goal_id = ? AND user_id = ?', [id, req.user.id], (err) => {
+    if (err) {
+      console.error('Ошибка при отвязке задач:', err.message);
+      return res.status(500).json({ message: 'Ошибка сервера' });
+    }
+    
+    const sql = 'DELETE FROM finance_goals WHERE id = ? AND user_id = ?';
+    db.query(sql, [id, req.user.id], (err, result) => {
+      if (err) {
+        console.error('Ошибка при удалении цели:', err.message);
+        return res.status(500).json({ message: 'Ошибка сервера' });
+      }
+      if (result.affectedRows === 0) {
+        return res.status(404).json({ message: 'Цель не найдена' });
+      }
+      res.json({ message: 'Цель удалена' });
+    });
+  });
+});
+
+// Получить задачи для финансовой цели
+app.get('/finance/goals/:id/tasks', authenticateToken, (req, res) => {
+  const { id } = req.params;
+  const sql = 'SELECT id, title, completed FROM tasks WHERE finance_goal_id = ? AND user_id = ?';
+  db.query(sql, [id, req.user.id], (err, results) => {
+    if (err) {
+      console.error('Ошибка при получении задач:', err.message);
+      return res.status(500).json({ message: 'Ошибка сервера' });
+    }
+    const allCompleted = results.length > 0 && results.every(t => t.completed);
+    res.json({ tasks: results || [], allCompleted });
   });
 });
 
