@@ -7,7 +7,7 @@ import { getSettings, updateSettings } from './api';
 
 const sampleOperations = [];
 
-const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOperation, categories = [], financeCategories, onAddFinanceCategory, onUpdateFinanceCategory, onDeleteFinanceCategory, onUpdateOperation, onDeleteOperation }) => {
+const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOperation, categories = [], financeCategories, onAddFinanceCategory, onUpdateFinanceCategory, onDeleteFinanceCategory, onUpdateOperation, onDeleteOperation, tasks = [], onNavigateToTask }) => {
   // Date range filter for Finance section (independent from Task calendar)
   const [showDateRangePicker, setShowDateRangePicker] = useState(false);
   const [dateRangeStart, setDateRangeStart] = useState(() => {
@@ -98,6 +98,38 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
   const addFinance = onAddFinanceCategory || onAddCategory;
   const updateFinance = onUpdateFinanceCategory;
   const deleteFinance = onDeleteFinanceCategory;
+
+  const renderComment = (comment) => {
+    if (!comment) return '—';
+    // Try to detect an ID like #123 or task:123 or задача:123
+    const idMatch = String(comment).match(/(?:#|(?:task[:\s]*))(\d+)/i) || String(comment).match(/задача[:\s#]*(\d+)/i);
+    if (idMatch) {
+      const id = Number(idMatch[1]);
+      return (
+        <span style={{ color: '#0b66c3', cursor: 'pointer', textDecoration: 'underline' }} onClick={(e) => { e.stopPropagation(); onNavigateToTask && onNavigateToTask(id); }}>
+          {comment}
+        </span>
+      );
+    }
+
+    // Try to detect a title reference like "Задача: <title>" or "Task: <title>"
+    const titleMatch = String(comment).match(/(?:Задача|Task)[:\-\s]+(.+)/i);
+    if (titleMatch && titleMatch[1] && tasks && tasks.length) {
+      const title = titleMatch[1].trim();
+      // try to find task by exact or partial match
+      let found = tasks.find(t => t.title && (t.title === title || t.title.includes(title) || title.includes(t.title)));
+      if (found) {
+        return (
+          <span style={{ color: '#0b66c3', cursor: 'pointer', textDecoration: 'underline' }} onClick={(e) => { e.stopPropagation(); onNavigateToTask && onNavigateToTask(found.id); }}>
+            {comment}
+          </span>
+        );
+      }
+    }
+
+    // fallback: plain text
+    return comment;
+  };
 
   const handleSaveCategory = async () => {
     const payload = { name: newCategoryName || 'Новая категория', color: newCategoryColor, type: newCategoryType };
@@ -536,7 +568,7 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
                     <div style={{fontSize:15}}>
                       <span style={{display:'inline-block', padding:'4px 10px', borderRadius:6, background: Number(op.amount) > 0 ? '#eaf7ee' : '#f5e6ff', color: Number(op.amount) > 0 ? '#1b8a3a' : '#4a2d52', fontSize:13, fontWeight:700}}>{op.category || 'Другое'}</span>
                     </div>
-                    <div style={{fontSize:15, color:'#6b5878'}}>{op.comment || '—'}</div>
+                    <div style={{fontSize:15, color:'#6b5878'}}>{renderComment(op.comment)}</div>
                     <div style={{fontSize:15, fontWeight:700, textAlign:'right', color: Number(op.amount) > 0 ? '#1b8a3a' : '#8f5494'}}>{Number(op.amount) > 0 ? `+${Number(op.amount).toLocaleString('ru-RU')} ₽` : `-${Math.abs(Number(op.amount)).toLocaleString('ru-RU')} ₽`}</div>
                   </div>
                 )) : (
@@ -738,7 +770,7 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
                       <div style={{fontSize:13}}>
                         <span style={{display:'inline-block', padding:'2px 8px', borderRadius:6, background:'#f5e6ff', color:'#4a2d52', fontSize:12, fontWeight:700}}>{op.category || 'Другое'}</span>
                       </div>
-                      <div style={{fontSize:13, color:'#6b5878'}}>{op.comment || '—'}</div>
+                      <div style={{fontSize:13, color:'#6b5878'}}>{renderComment(op.comment)}</div>
                       <div style={{fontSize:13, fontWeight:700, textAlign:'right', color: Number(op.amount) > 0 ? '#1b8a3a' : '#8f5494'}}>{Number(op.amount) > 0 ? `+${Number(op.amount).toLocaleString('ru-RU')} ₽` : `-${Math.abs(Number(op.amount)).toLocaleString('ru-RU')} ₽`}</div>
                     </div>
                   ));
@@ -907,7 +939,7 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
                                   {Math.abs(op.amount).toLocaleString('ru-RU')} ₽
                                 </span>
                               </div>
-                              {op.comment && <div style={{ fontSize: '12px', color: '#999', marginTop: '4px' }}>{op.comment}</div>}
+                              {op.comment && <div style={{ fontSize: '12px', color: '#999', marginTop: '4px' }}>{renderComment(op.comment)}</div>}
                             </div>
                           ))}
                         </>

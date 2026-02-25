@@ -116,6 +116,7 @@ const TaskList = ({
 
           return (
             <li
+              id={`task-${task.id}`}
               key={index}
               className={`task-item ${task.completed ? 'completed' : ''}`}
               style={style}

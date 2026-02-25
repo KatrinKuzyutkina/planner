@@ -12,6 +12,7 @@ import ProductivityChartSection from './ProductivityChartSection';
 import FinanceSection from './FinanceSection';
 import CustomSelect from './CustomSelect';
 import './style/Notes.css';
+import './style/Finance.css';
 
 import {
   getTasks, addTask as apiAddTask, updateTask as apiUpdateTask, deleteTask as apiDeleteTask,
@@ -513,6 +514,35 @@ function App() {
 
   const tasksForHistogram = tasks.filter(task => task.dueDate && task.startTime && task.endTime);
 
+  const navigateToTask = (identifier) => {
+    if (!identifier) return;
+    let found = null;
+    if (typeof identifier === 'number' || (/^\d+$/.test(String(identifier)))) {
+      const idNum = Number(identifier);
+      found = tasks.find(t => Number(t.id) === idNum);
+    }
+    if (!found && typeof identifier === 'string') {
+      const m = identifier.match(/#(\d+)/);
+      if (m) {
+        const idNum = Number(m[1]);
+        found = tasks.find(t => Number(t.id) === idNum);
+      }
+    }
+    if (!found && typeof identifier === 'string') {
+      found = tasks.find(t => t.title && identifier.includes(t.title));
+      if (!found) found = tasks.find(t => t.title && t.title.includes(identifier));
+    }
+    if (found) {
+      setSelectedNoteCategory(null);
+      setSelectedCategory(found.category || 'all');
+      try { setCalendarDate(new Date(found.dueDate)); } catch (e) {}
+      setTimeout(() => {
+        const el = document.getElementById(`task-${found.id}`);
+        if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 350);
+    }
+  };
+
   if (!currentUser) {
     return (
       <div className="App" style={{ backgroundColor: '#ffffff', minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -651,6 +681,7 @@ function App() {
             onDeleteNoteCategory={handleDeleteNoteCategory}
           />
         </div>
+        
         <div className="content">
           {showBgPicker && (
             <div className="color-picker-right">
@@ -672,7 +703,9 @@ function App() {
           {/* --- Финансы --- */}
           {selectedCategory === 'finances' && (
             <FinanceSection
+              tasks={tasks}
               financeCategories={financeCategories}
+              onNavigateToTask={navigateToTask}
               onAddFinanceCategory={addFinanceCategory}
               operations={operations}
               onAddOperation={async (op) => {
@@ -769,7 +802,7 @@ function App() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
                   <h4 style={{ margin: 0 }}>Задачи на {formatDateISO(calendarDate)}</h4>
                   <div className="note-category-select-wrapper" style={{ width: '220px' }} ref={filterDropdownRef}>
-                    <div className="custom-select">
+                    <div className="custom-select-container" style={{ width: '100%' }}>
                       <button
                         type="button"
                         className="custom-select-button"
@@ -779,12 +812,15 @@ function App() {
                         style={{ justifyContent: 'space-between' }}
                       >
                         <span>{filterStatus === 'all' ? 'Все задачи' : filterStatus === 'completed' ? 'Только выполненные' : 'Только невыполненные'}</span>
+                        <svg className={`custom-select-arrow ${isFilterDropdownOpen ? 'open' : ''}`} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <polyline points="6 9 12 15 18 9"></polyline>
+                        </svg>
                       </button>
                       {isFilterDropdownOpen && (
-                        <div className="custom-select-list" role="listbox">
-                          <div className="custom-select-item" onClick={() => { setFilterStatus('all'); setIsFilterDropdownOpen(false); }}>Все задачи</div>
-                          <div className="custom-select-item" onClick={() => { setFilterStatus('completed'); setIsFilterDropdownOpen(false); }}>Только выполненные</div>
-                          <div className="custom-select-item" onClick={() => { setFilterStatus('incomplete'); setIsFilterDropdownOpen(false); }}>Только невыполненные</div>
+                        <div className="custom-select-dropdown" role="listbox">
+                          <button type="button" className="custom-select-option" onClick={() => { setFilterStatus('all'); setIsFilterDropdownOpen(false); }}>Все задачи</button>
+                          <button type="button" className="custom-select-option" onClick={() => { setFilterStatus('completed'); setIsFilterDropdownOpen(false); }}>Только выполненные</button>
+                          <button type="button" className="custom-select-option" onClick={() => { setFilterStatus('incomplete'); setIsFilterDropdownOpen(false); }}>Только невыполненные</button>
                         </div>
                       )}
                     </div>
@@ -1042,43 +1078,67 @@ const TaskForm = ({
                 )}
                 <div style={{ borderTop: '1px solid #dee2e6', paddingTop: '12px', marginTop: '12px' }}>
                   <h4 style={{ margin: '0 0 12px 0', fontSize: '14px', color: '#495057' }}>Финансовая информация (необязательно)</h4>
-                  <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-                    <select
-                      value={newFinanceType}
-                      onChange={onChangeFinanceType}
-                      style={{ ...pastelStyle, width: '160px' }}
+                  {/* Первая строка: кнопки выбора типа */}
+                  <div style={{ display: 'flex', gap: '8px', width: '100%', maxWidth: '560px', marginBottom: 8 }}>
+                    <button
+                      type="button"
+                      className={`op-type modal-compact ${!newFinanceType ? 'active' : ''}`}
+                      onClick={() => {
+                        onChangeFinanceType({ target: { value: '' } });
+                        onChangeFinanceAmount({ target: { value: '' } });
+                        onChangeFinanceCategory({ target: { value: '' } });
+                      }}
+                      style={{ flex: '1 1 auto' }}
                     >
-                      <option value="">Не указано</option>
-                      <option value="income">Доход</option>
-                      <option value="expense">Расход</option>
-                    </select>
-                    <input
-                      type="number"
-                      value={newFinanceAmount}
-                      onChange={onChangeFinanceAmount}
-                      placeholder="Сумма"
-                      min="0"
-                      step="0.01"
-                      style={{ ...pastelStyle, width: '140px' }}
-                    />
-                    {newFinanceType && (
-                      <select
-                        value={newFinanceCategory}
-                        onChange={onChangeFinanceCategory}
-                        style={{ ...pastelStyle, flex: 1, minWidth: '160px' }}
-                      >
-                        <option value="">Выберите категорию</option>
-                        {financeCategories
-                          .filter(cat => cat.type === newFinanceType)
-                          .map(cat => (
-                            <option key={cat.id} value={cat.name}>{cat.name}</option>
-                          ))
-                        }
-                      </select>
-                    )}
+                      Не выбрано
+                    </button>
+                    <button
+                      type="button"
+                      className={`op-type modal-compact ${newFinanceType === 'income' ? 'active' : ''}`}
+                      onClick={() => onChangeFinanceType({ target: { value: 'income' } })}
+                      style={{ flex: '1 1 auto' }}
+                    >
+                      Доходы
+                    </button>
+                    <button
+                      type="button"
+                      className={`op-type modal-compact ${newFinanceType === 'expense' ? 'active' : ''}`}
+                      onClick={() => onChangeFinanceType({ target: { value: 'expense' } })}
+                      style={{ flex: '1 1 auto' }}
+                    >
+                      Расходы
+                    </button>
                   </div>
+
+                  {/* Вторая строка: сумма и категория (появляются при выборе доход/расход) */}
+                  {newFinanceType ? (
+                    <div style={{ display: 'flex', gap: '10px', alignItems: 'center', width: '100%', marginTop: 4 }}>
+                      <input
+                        type="number"
+                        value={newFinanceAmount}
+                        onChange={onChangeFinanceAmount}
+                        placeholder="Сумма"
+                        min="0"
+                        step="0.01"
+                        style={{ ...pastelStyle, width: '160px' }}
+                      />
+                      <div style={{ width: '100%', maxWidth: '420px' }}>
+                        <CustomSelect
+                          value={newFinanceCategory}
+                          onChange={(value) => onChangeFinanceCategory({ target: { value } })}
+                          placeholder="Выберите категорию"
+                          options={[
+                            { value: '', label: 'Другое', normalWeight: true },
+                            ...financeCategories
+                              .filter(cat => cat.type === newFinanceType)
+                              .map(cat => ({ value: cat.name, label: cat.name }))
+                          ]}
+                        />
+                      </div>
+                    </div>
+                  ) : null}
                 </div>
-                <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
+                <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', width: '100%' }}>
                   <button
                     type="submit"
                     className="save-button"
