@@ -10,6 +10,7 @@ import 'react-quill/dist/quill.snow.css';
 import TaskHistogram from './TaskHistogram';
 import ProductivityChartSection from './ProductivityChartSection';
 import FinanceSection from './FinanceSection';
+import ProjectsSection from './ProjectsSection';
 import CustomSelect from './CustomSelect';
 import './style/Notes.css';
 import './style/Finance.css';
@@ -29,7 +30,10 @@ import {
   getFinanceOperations as apiGetFinanceOperations,
   addFinanceOperation as apiAddFinanceOperation,
   updateFinanceOperation as apiUpdateFinanceOperation,
-  deleteFinanceOperation as apiDeleteFinanceOperation
+  deleteFinanceOperation as apiDeleteFinanceOperation,
+  // projects
+  getProjects, addProject as apiAddProject, deleteProject as apiDeleteProject,
+  getProjectDetails, addTaskToProject, addFinanceToProject, addNoteToProject
 } from './api';
 
 function App() {
@@ -41,6 +45,9 @@ function App() {
 
   const [tasks, setTasks] = useState([]);
   const [notes, setNotes] = useState([]);
+  const [notesProjectMap, setNotesProjectMap] = useState({}); // noteId -> projectId mapping
+  const [projects, setProjects] = useState([]);
+  const [selectedProjectId, setSelectedProjectId] = useState(null);
   const [currentUser, setCurrentUser] = useState(null);
   const [authMode, setAuthMode] = useState('login');
   const [authUsername, setAuthUsername] = useState('');
@@ -121,13 +128,20 @@ function App() {
         getNotes(),
         getSettings(),
         apiGetFinanceCategories(),
-        apiGetFinanceOperations()
+        apiGetFinanceOperations(),
+        getProjects()
       ]);
       setTasks(tasksData);
       setCategories(categoriesData);
       setNoteCategories(noteCategoriesData);
-      setNotes(notesData);
+      // apply saved project associations
+      const adjustedNotes = (notesData || []).map(n => ({
+        ...n,
+        projectId: notesProjectMap[n.id] || n.projectId || n.project_id || (n.project && (n.project.id || n.project.projectId || n.project.project_id))
+      }));
+      setNotes(adjustedNotes);
       setFinanceCategories(financeCatsData);
+      setProjects(projectsData || []);
       setOperations((financeOpsData || []).map(o => ({ ...o, amount: (o && o.type === 'expense') ? -Math.abs(Number(o.amount)) : Math.abs(Number(o.amount)) })));
       // Важно: если у пользователя нет сохранённого цвета, сбрасываем в белый по умолчанию
       setAppBackgroundColor(settingsData.backgroundColor || '#ffffff');
@@ -142,6 +156,7 @@ function App() {
     // Сброс выбора при старте
     setSelectedCategory('all');
     setSelectedNoteCategory(null);
+    setSelectedProjectId(null);
     localStorage.setItem('selectedCategory', 'all');
     localStorage.setItem('selectedNoteCategory', 'null');
 
@@ -188,6 +203,8 @@ function App() {
     setCurrentUser(null);
     setTasks([]);
     setNotes([]);
+    setProjects([]);
+    setSelectedProjectId(null);
     // Сбрасываем фон в белый для следующего входа
     setAppBackgroundColor('#ffffff');
   };
@@ -267,6 +284,30 @@ function App() {
       await fetchAllData();
     } catch (error) {
       alert('Ошибка при добавлении категории.');
+    }
+  };
+
+  // проекты
+  const addProject = async (project) => {
+    try {
+      const newProj = await apiAddProject(project);
+      await fetchAllData();
+      return newProj;
+    } catch (error) {
+      console.error('Ошибка при создании проекта:', error);
+      alert('Ошибка при создании проекта');
+      throw error;
+    }
+  };
+
+  const deleteProject = async (id) => {
+    try {
+      await apiDeleteProject(id);
+      await fetchAllData();
+      setSelectedProjectId(prev => (prev === id ? null : prev));
+    } catch (error) {
+      console.error('Ошибка при удалении проекта:', error);
+      alert('Ошибка при удалении проекта.');
     }
   };
 
@@ -366,9 +407,9 @@ function App() {
       alert('Ошибка при удалении заметки.');
     }
   };
-  const editNote = async (id, newText, category) => {
+  const editNote = async (id, newTitle, newText, category) => {
     try {
-      await apiUpdateNote(id, { text: newText, category }); 
+      await apiUpdateNote(id, { title: newTitle, text: newText, category }); 
       await fetchAllData(); 
     } catch (error) {
       alert('Ошибка при редактировании заметки.');
@@ -431,13 +472,20 @@ function App() {
   };
 
 
-  const addNote = async (noteText, category) => {
+  const addNote = async (noteTitle, noteText, category) => {
     try {
-      await apiAddNote({ text: noteText, category });
+      await apiAddNote({ title: noteTitle, text: noteText, category });
       await fetchAllData();
     } catch (error) {
       alert('Ошибка при добавлении заметки.');
     }
+  };
+
+  // called when a note is created inside a project
+  const noteAddedToProject = (note, projectId) => {
+    const n = { ...note, projectId };
+    setNotes(prev => [...prev, n]);
+    setNotesProjectMap(prev => ({ ...prev, [note.id]: projectId }));
   };
 
   const filteredTasks =
@@ -541,6 +589,14 @@ function App() {
         if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }, 350);
     }
+  };
+
+  const navigateToProject = (id) => {
+    if (!id) return;
+    // switch to projects view and show selected project
+    setSelectedNoteCategory(null);
+    setSelectedCategory('projects');
+    setSelectedProjectId(id);
   };
 
   if (!currentUser) {
@@ -667,6 +723,9 @@ function App() {
             onCategoryClick={(cat) => {
               setSelectedCategory(cat);
               setSelectedNoteCategory(null);
+              if (cat !== 'projects') {
+                setSelectedProjectId(null);
+              }
               setIsSidebarOpen(false);
             }}
             onAddCategory={addCategory}
@@ -706,6 +765,7 @@ function App() {
               tasks={tasks}
               financeCategories={financeCategories}
               onNavigateToTask={navigateToTask}
+              onNavigateToProject={navigateToProject}
               onAddFinanceCategory={addFinanceCategory}
               operations={operations}
               onAddOperation={async (op) => {
@@ -730,8 +790,23 @@ function App() {
             />
           )}
 
+          {/* --- Проекты --- */}
+          {selectedCategory === 'projects' && (
+            <ProjectsSection
+              projects={projects}
+              onCreateProject={addProject}
+              onDeleteProject={deleteProject}
+              onSelectProject={(id) => setSelectedProjectId(id)}
+              selectedProjectId={selectedProjectId}
+              categories={categories}
+              financeCategories={financeCategories}
+              noteCategories={noteCategories}
+              onProjectsUpdate={fetchAllData}
+            />
+          )}
+
           {/* --- Если выбраны задачи --- */}
-          {selectedNoteCategory === null && selectedCategory !== 'productivity' && selectedCategory !== 'finances' && (
+          {selectedNoteCategory === null && selectedCategory !== 'productivity' && selectedCategory !== 'finances' && selectedCategory !== 'projects' && (
             <>
               <TaskForm
                 newTask={newTask}
@@ -854,6 +929,8 @@ function App() {
                       selectedCategory={selectedCategory}
                       onEditTask={editTask}
                       onDeleteTask={deleteTask}
+                      projects={projects}
+                      onOpenProject={(id) => { setSelectedProjectId(id); setSelectedCategory('projects'); }}
                       filterStatus={filterStatus}
                     />
                   );
@@ -872,15 +949,40 @@ function App() {
                 onNoteCategoryChange={setSelectedNoteCategory}
               />
               <NotesList
-                notes={selectedNoteCategory === 'all'
+                notes={(selectedNoteCategory === 'all'
                   ? notes
                   : selectedNoteCategory === 'no-category'
                     ? notes.filter(note => !note.category)
-                    : notes.filter(note => note.category === selectedNoteCategory)}
+                    : notes.filter(note => note.category === selectedNoteCategory))
+                  .map((note) => {
+                    const projectIdRaw =
+                      note.projectId ??
+                      note.project_id ??
+                      (note.project && (note.project.id || note.project.projectId || note.project.project_id)) ??
+                      notesProjectMap[note.id] ??
+                      null;
+                    const projectId = projectIdRaw == null ? null : Number(projectIdRaw);
+                    const linkedProject = Number.isFinite(projectId)
+                      ? (projects || []).find((p) => Number(p.id) === projectId)
+                      : null;
+                    const projectName =
+                      note.projectName ||
+                      note.project_name ||
+                      (note.project && (note.project.name || note.project.title)) ||
+                      (linkedProject && (linkedProject.name || linkedProject.title)) ||
+                      null;
+                    return {
+                      ...note,
+                      projectId: Number.isFinite(projectId) ? projectId : null,
+                      projectName
+                    };
+                  })}
                 onEditNote={editNote}
                 onDeleteNote={deleteNote}
                 noteCategories={noteCategories}
                 selectedNoteCategory={selectedNoteCategory}
+                projects={projects}
+                onOpenProject={navigateToProject}
               />
             </>
           )}
@@ -1175,25 +1277,27 @@ const TaskForm = ({
 };
 
 const NotesForm = ({ onAddNote, noteCategories, selectedNoteCategory, onNoteCategoryChange }) => {
+  const [noteTitle, setNoteTitle] = useState('');
   const [noteText, setNoteText] = useState('');
   const [isFormVisible, setIsFormVisible] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState('');
 
   const toggleForm = () => {
     setIsFormVisible(!isFormVisible);
+    setNoteTitle('');
     setNoteText('');
     setSelectedCategory('');
   };
 
   const addNote = async () => {
-    if (noteText.trim() === '') return;
+    if (noteText.trim() === '' && noteTitle.trim() === '') return;
     let categoryToSave = selectedCategory;
     if (selectedNoteCategory === 'no-category') {
       categoryToSave = '';
     } else if (selectedNoteCategory && selectedNoteCategory !== 'all') {
       categoryToSave = selectedNoteCategory;
     }
-    await onAddNote(noteText, categoryToSave || '');
+    await onAddNote(noteTitle, noteText, categoryToSave || '');
     toggleForm();
   };
 
@@ -1257,6 +1361,19 @@ const NotesForm = ({ onAddNote, noteCategories, selectedNoteCategory, onNoteCate
             maxWidth: '1200px',
           }}
         >
+          <input
+            type="text"
+            value={noteTitle}
+            onChange={(e) => setNoteTitle(e.target.value)}
+            placeholder="Название заметки"
+            style={{
+              padding: '8px 12px',
+              border: '1px solid #ced4da',
+              borderRadius: '6px',
+              fontSize: '14px',
+              width: '98%'
+            }}
+          />
           <ReactQuill
             value={noteText}
             onChange={setNoteText}
@@ -1328,12 +1445,14 @@ const NotesForm = ({ onAddNote, noteCategories, selectedNoteCategory, onNoteCate
     </div>
   );
 };
-const NotesList = ({ notes, onEditNote, onDeleteNote, noteCategories, selectedNoteCategory }) => {
+const NotesList = ({ notes, onEditNote, onDeleteNote, noteCategories, selectedNoteCategory, projects, onOpenProject }) => {
   const [editingNoteId, setEditingNoteId] = useState(null); 
+  const [editedTitle, setEditedTitle] = useState(''); 
   const [editedText, setEditedText] = useState(''); 
 
   const startEditing = (note) => {
     setEditingNoteId(note.id);
+    setEditedTitle(note.title || '');
     setEditedText(note.text);
   };
 
@@ -1343,7 +1462,7 @@ const NotesList = ({ notes, onEditNote, onDeleteNote, noteCategories, selectedNo
     const currentNote = notes.find((note) => note.id === id);
     if (!currentNote) return;
   
-    await onEditNote(id, editedText, currentNote.category); 
+    await onEditNote(id, editedTitle, editedText, currentNote.category); 
     setEditingNoteId(null); 
   };
 
@@ -1359,14 +1478,33 @@ const NotesList = ({ notes, onEditNote, onDeleteNote, noteCategories, selectedNo
         <div
           key={note.id}
           className="note-item"
+          onClick={() => {
+            if (editingNoteId !== note.id) startEditing(note);
+          }}
           style={{
             borderColor: getNoteCategoryColor(note.category, noteCategories),
             marginBottom: '10px',
             marginTop: '-5px',
+            cursor: editingNoteId === note.id ? 'default' : 'pointer',
           }}
         >
           {editingNoteId === note.id ? (
             <div>
+              <input
+                type="text"
+                value={editedTitle}
+                onChange={(e) => setEditedTitle(e.target.value)}
+                placeholder="Название заметки"
+                style={{
+                  padding: '6px 10px',
+                  border: '1px solid #ced4da',
+                  borderRadius: '4px',
+                  fontSize: '14px',
+                  width: '100%',
+                  maxWidth: '1225px',
+                  marginBottom: '8px'
+                }}
+              />
               <ReactQuill
                 value={editedText}
                 onChange={setEditedText}
@@ -1380,7 +1518,7 @@ const NotesList = ({ notes, onEditNote, onDeleteNote, noteCategories, selectedNo
                 }}
                 style={{ backgroundColor: '#fff', marginBottom: '10px', minHeight: '150px' }}
               />
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: '10px' }}>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
                 <button
                   onClick={() => saveEdit(note.id)}
                   style={{
@@ -1391,14 +1529,13 @@ const NotesList = ({ notes, onEditNote, onDeleteNote, noteCategories, selectedNo
                     borderRadius: '4px',
                     cursor: 'pointer',
                     transition: 'background-color 0.3s',
-                    marginRight: '100px',
                     marginTop: '10px',
                   }}
                 >
                   Сохранить
                 </button>
                 <button
-                  onClick={() => setEditingNoteId(null)}
+                  onClick={() => { setEditingNoteId(null); setEditedTitle(''); setEditedText(''); }}
                   style={{
                     padding: '6px 12px',
                     borderRadius: '4px',
@@ -1415,6 +1552,45 @@ const NotesList = ({ notes, onEditNote, onDeleteNote, noteCategories, selectedNo
             </div>
           ) : (
             <div>
+              {note.title && (
+              <h4 style={{ margin: '0 0 8px 0', color: '#212529' }}>{note.title}</h4>
+            )}
+              {(() => {
+                const pidRaw = note.projectId ?? note.project_id ?? null;
+                const pid = pidRaw == null ? null : Number(pidRaw);
+                const projectName = note.projectName || note.project_name || null;
+                const projectLabel = projectName || (Number.isFinite(pid) ? `#${pid}` : null);
+
+                if (!projectLabel) return null;
+
+                return (
+                  <div style={{ marginTop: '0px', marginBottom: '8px' }}>
+                    {Number.isFinite(pid) ? (
+                      <button
+                        key={`proj-top-${note.id}`}
+                        title={`Открыть проект ${projectLabel}`}
+                        onClick={(e) => { e.stopPropagation(); onOpenProject && onOpenProject(pid); }}
+                        style={{
+                          position: 'static',
+                          background: 'none',
+                          border: 'none',
+                          color: '#5a2c63',
+                          cursor: 'pointer',
+                          padding: 0,
+                          fontSize: '12px',
+                          fontWeight: 600
+                        }}
+                      >
+                        {`Проект: ${projectLabel}`}
+                      </button>
+                    ) : (
+                      <div style={{ color: '#5a2c63', fontSize: '12px', fontWeight: 600 }}>
+                        {`Проект: ${projectLabel}`}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
               <div
                 style={{
                   wordBreak: 'break-word',
@@ -1423,35 +1599,22 @@ const NotesList = ({ notes, onEditNote, onDeleteNote, noteCategories, selectedNo
                 }}
                 dangerouslySetInnerHTML={{ __html: note.text }}
               />
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: '10px', marginTop: '16px' }}>
-                <button
-                  onClick={() => startEditing(note)}
-                  style={{
-                    padding: '6px 12px',
-                    backgroundColor: 'white',
-                    color: '#212529',
-                    border: '1px solid #ced4da',
-                    borderRadius: '4px',
-                    cursor: 'pointer',
-                    transition: 'background-color 0.3s',
-                    marginRight: '85px',
-                  }}
-                >
-                  Редактировать
-                </button>
-                <button
-                  onClick={() => onDeleteNote(note.id)}
-                  style={{
-                    backgroundColor: '#e6d6ea',
-                    color: '#5a2c63',
-                    border: '1px solid #d1b8d9',
-                    padding: '6px 12px',
-                    borderRadius: '4px',
-                    cursor: 'pointer',
-                  }}
-                >
-                  Удалить
-                </button>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '6px', alignItems: 'center' }}>
+                <div style={{ display: 'flex', gap: '10px' }}>
+                  <button
+                    onClick={(e) => { e.stopPropagation(); onDeleteNote(note.id); }}
+                    style={{
+                      backgroundColor: '#e6d6ea',
+                      color: '#5a2c63',
+                      border: '1px solid #d1b8d9',
+                      padding: '6px 12px',
+                      borderRadius: '4px',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Удалить
+                  </button>
+                </div>
               </div>
             </div>
           )}

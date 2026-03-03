@@ -240,6 +240,7 @@ app.get('/tasks', authenticateToken, (req, res) => {
       startTime: task.start_time,
       endTime: task.end_time,
       category: task.category,
+      projectId: task.project_id || null,
       completed: !!task.completed,
       financeType: task.finance_type,
       financeAmount: task.finance_amount,
@@ -254,13 +255,14 @@ app.get('/tasks', authenticateToken, (req, res) => {
 });
 
 app.post('/tasks', authenticateToken, (req, res) => {
-  const { title, dueDate, startTime, endTime, category, financeType, financeAmount, financeCategory } = req.body;
+  const { title, dueDate, startTime, endTime, category, financeType, financeAmount, financeCategory, projectId } = req.body;
 
   const userId = req.user.id;
+  // allow optional project association
   const query = `
     INSERT INTO tasks 
-    (title, due_date, start_time, end_time, category, user_id, finance_type, finance_amount, finance_category) 
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    (title, due_date, start_time, end_time, category, user_id, finance_type, finance_amount, finance_category, project_id) 
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `;
 
   const dbCategory = category && String(category).trim() !== '' ? category : null;
@@ -269,8 +271,9 @@ app.post('/tasks', authenticateToken, (req, res) => {
   const dbFinanceType = financeType && String(financeType).trim() !== '' ? financeType : null;
   const dbFinanceAmount = financeAmount && !isNaN(financeAmount) && financeAmount > 0 ? parseFloat(financeAmount) : null;
   const dbFinanceCategory = financeCategory && String(financeCategory).trim() !== '' ? financeCategory : null;
+  const dbProjectId = projectId && !isNaN(projectId) ? projectId : null;
 
-  db.query(query, [title, dueDate, dbStart, dbEnd, dbCategory, userId, dbFinanceType, dbFinanceAmount, dbFinanceCategory], (err, result) => {
+  db.query(query, [title, dueDate, dbStart, dbEnd, dbCategory, userId, dbFinanceType, dbFinanceAmount, dbFinanceCategory, dbProjectId], (err, result) => {
     if (err) {
       console.error('Ошибка при добавлении задачи:', err);
       return res.status(500).send('Ошибка сервера');
@@ -287,6 +290,7 @@ app.post('/tasks', authenticateToken, (req, res) => {
       financeType: dbFinanceType,
       financeAmount: dbFinanceAmount,
       financeCategory: dbFinanceCategory,
+      projectId: dbProjectId,
       financeOperationId: null
     });
   });
@@ -636,6 +640,192 @@ app.patch('/tasks/:id', authenticateToken, (req, res) => {
   });
 });
 
+
+// --- Проекты ---
+
+// Получить список проектов с агрегированными статистиками
+app.get('/projects', authenticateToken, (req, res) => {
+  const sql = `
+    SELECT
+      p.id, p.name, p.description, p.status,
+      (SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id AND t.user_id = ?) as taskCount,
+      -- число завершённых задач влияет на прогресс
+      (SELECT COALESCE(SUM(CASE WHEN t.completed = 1 THEN 1 ELSE 0 END),0) FROM tasks t WHERE t.project_id = p.id AND t.user_id = ?) as completedCount,
+      (SELECT COUNT(*) FROM notes n WHERE n.project_id = p.id AND n.user_id = ?) as noteCount,
+      (SELECT COALESCE(SUM(CASE WHEN f.type = 'income' THEN ABS(f.amount) ELSE 0 END),0) FROM finance_operations f WHERE f.project_id = p.id AND f.user_id = ?) as totalIncome,
+      (SELECT COALESCE(SUM(CASE WHEN f.type = 'expense' THEN ABS(f.amount) ELSE 0 END),0) FROM finance_operations f WHERE f.project_id = p.id AND f.user_id = ?) as totalExpense
+    FROM projects p
+    WHERE p.user_id = ?
+  `;
+  const userId = req.user.id;
+  db.query(sql, [userId, userId, userId, userId, userId, userId], (err, results) => {
+    if (err) {
+      console.error('Ошибка при получении проектов:', err.message);
+      return res.status(500).json({ message: 'Ошибка сервера' });
+    }
+    const projects = (results || []).map(r => ({
+      ...r,
+      totalIncome: r.totalIncome || 0,
+      totalExpense: r.totalExpense || 0,
+      profit: (r.totalIncome || 0) - (r.totalExpense || 0),
+      // чтобы клиент не ломался
+      totalTasks: r.taskCount || 0,
+      completedTasks: r.completedCount || 0
+    }));
+    res.json(projects);
+  });
+});
+
+// Создать новый проект
+app.post('/projects', authenticateToken, (req, res) => {
+  const { name, description } = req.body;
+  if (!name || !name.trim()) {
+    return res.status(400).json({ message: 'Название проекта обязательно' });
+  }
+  const userId = req.user.id;
+  const sql = 'INSERT INTO projects (user_id, name, description, status) VALUES (?, ?, ?, ?)';
+  db.query(sql, [userId, name, description || '', 'active'], (err, result) => {
+    if (err) {
+      console.error('Ошибка при создании проекта:', err.message);
+      return res.status(500).json({ message: 'Ошибка сервера' });
+    }
+    res.status(201).json({ id: result.insertId, user_id: userId, name, description: description || '', status: 'active', taskCount:0, noteCount:0, totalIncome:0, totalExpense:0, profit:0 });
+  });
+});
+
+// Обновить проект
+app.put('/projects/:id', authenticateToken, (req, res) => {
+  const { id } = req.params;
+  const { name, description, status } = req.body;
+  const updates = [];
+  const params = [];
+  if (typeof name !== 'undefined') { updates.push('name = ?'); params.push(name); }
+  if (typeof description !== 'undefined') { updates.push('description = ?'); params.push(description); }
+  if (typeof status !== 'undefined') { updates.push('status = ?'); params.push(status); }
+  if (updates.length === 0) return res.status(400).json({ message: 'Нечего обновлять' });
+  const sql = `UPDATE projects SET ${updates.join(', ')} WHERE id = ? AND user_id = ?`;
+  params.push(id, req.user.id);
+  db.query(sql, params, (err, result) => {
+    if (err) {
+      console.error('Ошибка при обновлении проекта:', err.message);
+      return res.status(500).json({ message: 'Ошибка сервера' });
+    }
+    if (result.affectedRows === 0) return res.status(404).json({ message: 'Проект не найден' });
+    res.json({ message: 'Проект обновлён' });
+  });
+});
+
+// Удалить проект и отвязать связанные сущности
+app.delete('/projects/:id', authenticateToken, (req, res) => {
+  const { id } = req.params;
+  const userId = req.user.id;
+  // отвязать задачи, заметки, финансы
+  db.query('UPDATE tasks SET project_id = NULL WHERE project_id = ? AND user_id = ?', [id, userId], (err) => {
+    if (err) console.error('Ошибка при отвязке задач:', err.message);
+    db.query('UPDATE notes SET project_id = NULL WHERE project_id = ? AND user_id = ?', [id, userId], (err2) => {
+      if (err2) console.error('Ошибка при отвязке заметок:', err2.message);
+      db.query('UPDATE finance_operations SET project_id = NULL WHERE project_id = ? AND user_id = ?', [id, userId], (err3) => {
+        if (err3) console.error('Ошибка при отвязке финансов:', err3.message);
+        db.query('DELETE FROM projects WHERE id = ? AND user_id = ?', [id, userId], (err4, result) => {
+          if (err4) {
+            console.error('Ошибка при удалении проекта:', err4.message);
+            return res.status(500).json({ message: 'Ошибка сервера' });
+          }
+          if (result.affectedRows === 0) return res.status(404).json({ message: 'Проект не найден' });
+          return res.json({ message: 'Проект удалён' });
+        });
+      });
+    });
+  });
+});
+
+// Детали проекта (задачи, заметки, финансы)
+app.get('/projects/:id/details', authenticateToken, (req, res) => {
+  const { id } = req.params;
+  const userId = req.user.id;
+  const details = {};
+  const tasksSql = 'SELECT id, title, due_date AS dueDate, start_time AS startTime, end_time AS endTime, category, completed FROM tasks WHERE project_id = ? AND user_id = ?';
+  const notesSql = 'SELECT id, title, text, category FROM notes WHERE project_id = ? AND user_id = ?';
+  const financeSql = `SELECT fo.id, fo.amount, fo.type, fo.date, fo.comment, fc.name as category
+                      FROM finance_operations fo
+                      LEFT JOIN finance_categories fc ON fc.id = fo.category_id
+                      WHERE fo.project_id = ? AND fo.user_id = ? ORDER BY fo.date DESC`;
+  db.query(tasksSql, [id, userId], (err, tasks) => {
+    if (err) return res.status(500).json({ message: 'Ошибка сервера' });
+    details.tasks = tasks || [];
+    db.query(notesSql, [id, userId], (err2, notes) => {
+      if (err2) return res.status(500).json({ message: 'Ошибка сервера' });
+      details.notes = notes || [];
+      db.query(financeSql, [id, userId], (err3, finances) => {
+        if (err3) return res.status(500).json({ message: 'Ошибка сервера' });
+        details.finances = finances || [];
+        res.json(details);
+      });
+    });
+  });
+});
+
+// Добавление задачи в проект
+app.post('/projects/:id/tasks', authenticateToken, (req, res) => {
+  const projectId = req.params.id;
+  const { title, dueDate, category, startTime, endTime } = req.body;
+  const userId = req.user.id;
+  const dbCategory = category && String(category).trim() !== '' ? category : null;
+  const dbStart = startTime && String(startTime).trim() !== '' ? startTime : '00:00:00';
+  const dbEnd = endTime && String(endTime).trim() !== '' ? endTime : '00:00:00';
+  const sql = `INSERT INTO tasks (title, due_date, start_time, end_time, category, user_id, project_id) VALUES (?, ?, ?, ?, ?, ?, ?)`;
+  db.query(sql, [title, dueDate, dbStart, dbEnd, dbCategory, userId, projectId], (err, result) => {
+    if (err) {
+      console.error('Ошибка при добавлении задачи в проект:', err.message);
+      return res.status(500).json({ message: 'Ошибка сервера' });
+    }
+    res.status(201).json({ id: result.insertId, title, dueDate, startTime: dbStart, endTime: dbEnd, category: dbCategory, completed: false, projectId });
+  });
+});
+
+// Добавление финансовой операции в проект
+app.post('/projects/:id/finance', authenticateToken, (req, res) => {
+  const projectId = req.params.id;
+  const { type, amount, date, comment, category } = req.body;
+  const userId = req.user.id;
+  if (!amount || !type || !date) {
+    return res.status(400).json({ message: 'Сумма, тип и дата обязательны' });
+  }
+  const findCategorySql = 'SELECT id FROM finance_categories WHERE user_id = ? AND name = ? AND type = ?';
+  db.query(findCategorySql, [userId, category || 'Другое', type], (err, catResults) => {
+    const categoryId = catResults && catResults.length > 0 ? catResults[0].id : null;
+    const sql = 'INSERT INTO finance_operations (user_id, category_id, amount, type, date, comment, project_id) VALUES (?, ?, ?, ?, ?, ?, ?)';
+    db.query(sql, [userId, categoryId, Math.abs(amount), type, date, comment || '', projectId], (err2, result) => {
+      if (err2) {
+        console.error('Ошибка при добавлении операции в проект:', err2.message);
+        return res.status(500).json({ message: 'Ошибка сервера' });
+      }
+      res.json({ id: result.insertId, amount: type === 'expense' ? -Math.abs(amount) : Math.abs(amount), type, date, comment: comment || '', category: category || 'Другое', projectId });
+    });
+  });
+});
+
+// Добавление заметки в проект
+app.post('/projects/:id/notes', authenticateToken, (req, res) => {
+  const projectId = req.params.id;
+  const { title, text, category } = req.body;
+  const userId = req.user.id;
+  const dbCategory = category && String(category).trim() !== '' ? category : null;
+  const dbTitle = title && String(title).trim() !== '' ? title : null;
+  const sql = 'INSERT INTO notes (title, text, category, user_id, project_id) VALUES (?, ?, ?, ?, ?)';
+  db.query(sql, [dbTitle, text, dbCategory, userId, projectId], (err, result) => {
+    if (err) {
+      console.error('Ошибка при добавлении заметки в проект:', err.message);
+      return res.status(500).json({ message: 'Ошибка сервера' });
+    }
+    // Get project name
+    db.query('SELECT name FROM projects WHERE id = ?', [projectId], (err2, projResults) => {
+      const projectName = (projResults && projResults.length) ? projResults[0].name : null;
+      res.status(201).json({ id: result.insertId, title: dbTitle, text, category: dbCategory, projectId, projectName });
+    });
+  });
+});
+
 // --- Категории задач ---
 app.get('/categories', authenticateToken, (req, res) => {
   db.query('SELECT * FROM categories WHERE user_id = ?', [req.user.id], (err, results) => {
@@ -743,25 +933,32 @@ app.delete('/note-categories/:id', authenticateToken, (req, res) => {
 
 // --- Заметки ---
 app.get('/notes', authenticateToken, (req, res) => {
-  db.query('SELECT * FROM notes WHERE user_id = ?', [req.user.id], (err, results) => {
+  // include title column when returning notes, and project info if note is linked to a project
+  db.query(`
+    SELECT n.id, n.title, n.text, n.category, n.project_id, p.name as projectName
+    FROM notes n
+    LEFT JOIN projects p ON n.project_id = p.id AND p.user_id = ?
+    WHERE n.user_id = ?
+  `, [req.user.id, req.user.id], (err, results) => {
     if (err) return res.status(500).send('Ошибка сервера');
     res.json(results);
   });
 });
 
 app.post('/notes', authenticateToken, (req, res) => {
-  const { text, category } = req.body;
+  const { title, text, category } = req.body;
   const dbCategory = category && String(category).trim() !== '' ? category : null;
-  db.query('INSERT INTO notes (text, category, user_id) VALUES (?, ?, ?)', [text, dbCategory, req.user.id], (err, result) => {
+  const dbTitle = title && String(title).trim() !== '' ? title : null;
+  db.query('INSERT INTO notes (title, text, category, user_id) VALUES (?, ?, ?, ?)', [dbTitle, text, dbCategory, req.user.id], (err, result) => {
     if (err) return res.status(500).send('Ошибка сервера');
-    res.status(201).json({ id: result.insertId, text, category: dbCategory });
+    res.status(201).json({ id: result.insertId, title: dbTitle, text, category: dbCategory });
   });
 });
 
 app.put('/notes/:id', authenticateToken, (req, res) => {
   const { id } = req.params;
-  const { text, category } = req.body;
-  db.query('UPDATE notes SET text = ?, category = ? WHERE id = ? AND user_id = ?', [text, category, id, req.user.id], (err, result) => {
+  const { title, text, category } = req.body;
+  db.query('UPDATE notes SET title = ?, text = ?, category = ? WHERE id = ? AND user_id = ?', [title, text, category, id, req.user.id], (err, result) => {
     if (err) return res.status(500).send('Ошибка сервера');
     if (result.affectedRows === 0) return res.status(404).json({ message: 'Заметка не найдена' });
     res.json({ message: 'Заметка обновлена' });
@@ -1056,7 +1253,13 @@ app.get('/finance/goals/:id/tasks', authenticateToken, (req, res) => {
 // --- Финансы: операции ---
 // Получить все операции пользователя
 app.get('/finance/operations', authenticateToken, (req, res) => {
-  const sql = 'SELECT id, category_id, amount, type, date, comment FROM finance_operations WHERE user_id = ? ORDER BY date DESC';
+  // Include project info if linked
+  const sql = `SELECT fo.id, fo.category_id, fo.amount, fo.type, fo.date, fo.comment,
+                      fo.project_id, p.name AS project_name
+               FROM finance_operations fo
+               LEFT JOIN projects p ON p.id = fo.project_id
+               WHERE fo.user_id = ?
+               ORDER BY fo.date DESC`;
   db.query(sql, [req.user.id], (err, results) => {
     if (err) {
       console.error('Ошибка при получении операций:', err.message);
@@ -1072,7 +1275,9 @@ app.get('/finance/operations', authenticateToken, (req, res) => {
       cats.forEach(c => { categories[c.id] = c.name; });
       const enriched = results.map(op => ({
         ...op,
-        category: categories[op.category_id] || 'Другое'
+        category: categories[op.category_id] || 'Другое',
+        projectId: op.project_id || null,
+        projectName: op.project_name || null
       }));
       res.json(enriched);
     });
@@ -1081,7 +1286,7 @@ app.get('/finance/operations', authenticateToken, (req, res) => {
 
 // Добавить операцию
 app.post('/finance/operations', authenticateToken, (req, res) => {
-  const { amount, type, date, comment, category } = req.body;
+  const { amount, type, date, comment, category, projectId } = req.body;
   if (!amount || !type || !date) {
     return res.status(400).json({ message: 'Сумма, тип и дата обязательны' });
   }
@@ -1091,19 +1296,23 @@ app.post('/finance/operations', authenticateToken, (req, res) => {
   db.query(findCategorySql, [req.user.id, category || 'Другое', type], (err, catResults) => {
     const categoryId = catResults && catResults.length > 0 ? catResults[0].id : null;
     
-    const sql = 'INSERT INTO finance_operations (user_id, category_id, amount, type, date, comment) VALUES (?, ?, ?, ?, ?, ?)';
-    db.query(sql, [req.user.id, categoryId, Math.abs(amount), type, date, comment || ''], (err, result) => {
+    // include project_id column so that operations can optionally be linked to a project
+    const sql = 'INSERT INTO finance_operations (user_id, category_id, amount, type, date, comment, project_id) VALUES (?, ?, ?, ?, ?, ?, ?)';
+    db.query(sql, [req.user.id, categoryId, Math.abs(amount), type, date, comment || '', projectId || null], (err, result) => {
       if (err) {
         console.error('Ошибка при добавлении операции:', err.message);
         return res.status(500).json({ message: 'Ошибка сервера' });
       }
+      // return project info if provided
       res.json({ 
         id: result.insertId, 
         amount: type === 'expense' ? -Math.abs(amount) : Math.abs(amount),
         type, 
         date, 
         comment: comment || '',
-        category: category || 'Другое'
+        category: category || 'Другое',
+        projectId: projectId || null,
+        projectName: null // will be filled when fetched globally
       });
     });
   });
@@ -1112,14 +1321,15 @@ app.post('/finance/operations', authenticateToken, (req, res) => {
 // Обновить операцию
 app.put('/finance/operations/:id', authenticateToken, (req, res) => {
   const { id } = req.params;
-  const { amount, type, date, comment, category } = req.body;
+  const { amount, type, date, comment, category, projectId } = req.body;
   
   const findCategorySql = 'SELECT id FROM finance_categories WHERE user_id = ? AND name = ? AND type = ?';
   db.query(findCategorySql, [req.user.id, category || 'Другое', type], (err, catResults) => {
     const categoryId = catResults && catResults.length > 0 ? catResults[0].id : null;
     
-    const sql = 'UPDATE finance_operations SET category_id = ?, amount = ?, type = ?, date = ?, comment = ? WHERE id = ? AND user_id = ?';
-    db.query(sql, [categoryId, Math.abs(amount), type, date, comment || '', id, req.user.id], (err, result) => {
+    // include project_id in update so that linking can be changed
+    const sql = 'UPDATE finance_operations SET category_id = ?, amount = ?, type = ?, date = ?, comment = ?, project_id = ? WHERE id = ? AND user_id = ?';
+    db.query(sql, [categoryId, Math.abs(amount), type, date, comment || '', projectId || null, id, req.user.id], (err, result) => {
       if (err) {
         console.error('Ошибка при обновлении операции:', err.message);
         return res.status(500).json({ message: 'Ошибка сервера' });
@@ -1127,7 +1337,27 @@ app.put('/finance/operations/:id', authenticateToken, (req, res) => {
       if (result.affectedRows === 0) {
         return res.status(404).json({ message: 'Операция не найдена' });
       }
-      res.json({ message: 'Операция обновлена' });
+      // Вернём клиенту обновлённую операцию с именем категории и знаком суммы
+      const selectSql = `SELECT fo.id, fo.amount, fo.type, fo.date, fo.comment, fc.name as category,
+                                 fo.project_id, p.name AS project_name
+                         FROM finance_operations fo
+                         LEFT JOIN finance_categories fc ON fc.id = fo.category_id
+                         LEFT JOIN projects p ON p.id = fo.project_id
+                         WHERE fo.id = ? AND fo.user_id = ?`;
+      db.query(selectSql, [id, req.user.id], (err2, rows) => {
+        if (err2) {
+          console.error('Ошибка при выборке обновлённой операции:', err2.message);
+          return res.json({ message: 'Операция обновлена' });
+        }
+        if (!rows || rows.length === 0) return res.status(404).json({ message: 'Операция не найдена после обновления' });
+        const op = rows[0];
+        // вернуть amount со знаком в соответствии с типом
+        op.amount = op.type === 'expense' ? -Math.abs(op.amount) : Math.abs(op.amount);
+        op.category = op.category || 'Другое';
+        op.projectId = op.project_id || null;
+        op.projectName = op.project_name || null;
+        res.json(op);
+      });
     });
   });
 });

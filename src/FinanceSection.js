@@ -7,7 +7,7 @@ import { getSettings, updateSettings } from './api';
 
 const sampleOperations = [];
 
-const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOperation, categories = [], financeCategories, onAddFinanceCategory, onUpdateFinanceCategory, onDeleteFinanceCategory, onUpdateOperation, onDeleteOperation, tasks = [], onNavigateToTask }) => {
+const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOperation, categories = [], financeCategories, onAddFinanceCategory, onUpdateFinanceCategory, onDeleteFinanceCategory, onUpdateOperation, onDeleteOperation, tasks = [], onNavigateToTask, onNavigateToProject }) => {
   // Date range filter for Finance section (independent from Task calendar)
   const [showDateRangePicker, setShowDateRangePicker] = useState(false);
   const [dateRangeStart, setDateRangeStart] = useState(() => {
@@ -99,6 +99,19 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
   const updateFinance = onUpdateFinanceCategory;
   const deleteFinance = onDeleteFinanceCategory;
 
+  const renderProjectLink = (op) => {
+    if (op && op.projectId && op.projectName) {
+      return (
+        <div className="op-project-link" style={{fontSize: '12px', color: '#0b66c3', cursor: 'pointer', marginTop: 2}} onClick={(e) => {
+            e.stopPropagation();
+            onNavigateToProject && onNavigateToProject(op.projectId);
+        }}>
+          {`Проект: ${op.projectName}`}
+        </div>
+      );
+    }
+    return null;
+  }
   const renderComment = (comment) => {
     if (!comment) return '—';
     // Try to detect an ID like #123 or task:123 or задача:123
@@ -451,10 +464,16 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
                 return recent.map(op => (
                   <div key={op.id} className="op-row" onClick={() => openOpDetail(op)}>
                     <div className="op-left">
-                      <div className="op-date">{formatDisplayDate(op.date)}</div>
-                      <div className="op-cat">{op.category || 'Другое'}</div>
+                      <div className="op-cat" style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                        <span className="op-date">{formatDisplayDate(op.date)}</span>
+                        <span>{op.category || 'Другое'}</span>
+                        {op.comment ? <span style={{ color: '#6b5878' }}>{renderComment(op.comment)}</span> : null}
+                      </div>
+                      {renderProjectLink(op)}
                     </div>
-                    <div className={`op-amount ${Number(op.amount) > 0 ? 'pos' : 'neg'}`}>{Number(op.amount) > 0 ? `+${Number(op.amount).toLocaleString('ru-RU')} ₽` : `-${Math.abs(Number(op.amount)).toLocaleString('ru-RU')} ₽`}</div>
+                    <div className={`op-amount ${Number(op.amount) > 0 ? 'pos' : 'neg'}`}> 
+                      {Number(op.amount) > 0 ? `+${Number(op.amount).toLocaleString('ru-RU')} ₽` : `-${Math.abs(Number(op.amount)).toLocaleString('ru-RU')} ₽`}
+                    </div>
                   </div>
                 ));
               })()}
@@ -565,8 +584,9 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
                 return filtered.length > 0 ? filtered.map(op => (
                   <div key={op.id} style={{display:'grid', gridTemplateColumns:'1fr 1.2fr 2fr 1fr', gap:16, padding:16, borderBottom:'1px solid #f2eef8', alignItems:'center', cursor:'pointer'}} onClick={() => { openOpDetail(op); }}>
                     <div style={{fontSize:15, color:'#6b5878'}}>{formatDisplayDate(op.date)}</div>
-                    <div style={{fontSize:15}}>
-                      <span style={{display:'inline-block', padding:'4px 10px', borderRadius:6, background: Number(op.amount) > 0 ? '#eaf7ee' : '#f5e6ff', color: Number(op.amount) > 0 ? '#1b8a3a' : '#4a2d52', fontSize:13, fontWeight:700}}>{op.category || 'Другое'}</span>
+                    <div style={{fontSize:15, display:'flex', flexDirection:'column', gap:4}}>
+                      <span style={{color: Number(op.amount) > 0 ? '#1b8a3a' : '#8f5494', fontSize:13, fontWeight:700}}>{op.category || 'Другое'}</span>
+                      {renderProjectLink(op)}
                     </div>
                     <div style={{fontSize:15, color:'#6b5878'}}>{renderComment(op.comment)}</div>
                     <div style={{fontSize:15, fontWeight:700, textAlign:'right', color: Number(op.amount) > 0 ? '#1b8a3a' : '#8f5494'}}>{Number(op.amount) > 0 ? `+${Number(op.amount).toLocaleString('ru-RU')} ₽` : `-${Math.abs(Number(op.amount)).toLocaleString('ru-RU')} ₽`}</div>
@@ -615,18 +635,17 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
                   <button className={`op-type modal-compact ${modalCatType==='income'?'active':''}`} onClick={() => setModalCatType('income')}>Доходы</button>
                   <button className={`op-type modal-compact ${modalCatType==='expense'?'active':''}`} onClick={() => setModalCatType('expense')}>Расходы</button>
                   <div style={{flex:1}} />
-                  <button className="modal-btn modal-save modal-btn-compact" onClick={() => { setEditingCategoryId(null); setNewCategoryName(''); setNewCategoryColor('#d9c7f2'); setNewCategoryType(modalCatType); setShowCategoriesModal(false); setShowCategoryModal(true); }}>Добавить категорию</button>
+                  <button className="add-category-link" onClick={() => { setEditingCategoryId(null); setNewCategoryName(''); setNewCategoryColor('#d9c7f2'); setNewCategoryType(modalCatType); setShowCategoriesModal(false); setShowCategoryModal(true); }}>+ Добавить категорию</button>
                 </div>
                 <div style={{display:'flex', flexDirection:'column', gap:10}}>
                   {cats.filter(c => (modalCatType==='income' ? c.type==='income' : c.type!=='income')).map(c => (
-                    <div key={c.id || c.name} style={{display:'flex', justifyContent:'space-between', alignItems:'center', padding:8, borderRadius:8, background:'#fbf9fd'}}>
+                    <div key={c.id || c.name} style={{display:'flex', justifyContent:'space-between', alignItems:'center', padding:8, borderRadius:8, background:'#fbf9fd', cursor:'pointer', transition:'background 0.2s'}} onClick={() => { openEditCategory(c); setShowCategoriesModal(false); }} onMouseEnter={(e) => e.currentTarget.style.background='#f5f2f9'} onMouseLeave={(e) => e.currentTarget.style.background='#fbf9fd'}>
                       <div style={{display:'flex', alignItems:'center', gap:10}}>
                         <span className="category-swatch" style={{background:c.color || '#d9c7f2'}}></span>
                         <div style={{fontSize:13}}>{c.name}</div>
                       </div>
                       <div style={{display:'flex', gap:6}}>
-                        <button className="modal-btn modal-btn-small" onClick={() => { openEditCategory(c); setShowCategoriesModal(false); }}>Редактировать</button>
-                        <button className="modal-btn modal-btn-small modal-delete" onClick={() => handleDeleteCategory(c)}>Удалить</button>
+                        <button className="modal-btn modal-btn-small modal-delete" onClick={(e) => { e.stopPropagation(); handleDeleteCategory(c); }}>Удалить</button>
                       </div>
                     </div>
                   ))}
@@ -666,7 +685,7 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
               <label className="modal-label">Дата</label>
               <input type="date" className="modal-input" value={opDate} onChange={(e)=>setOpDate(e.target.value)} />
 
-              <label className="modal-label">Комментарий (опционально)</label>
+              <label className="modal-label">Комментарий</label>
               <textarea className="modal-input" value={opComment} onChange={(e)=>setOpComment(e.target.value)} placeholder="Добавьте заметку..." />
             </div>
             <div className="modal-actions">
@@ -682,6 +701,11 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
           <div className="modal modal-detail" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <h3>Детали операции</h3>
+          {detailOp && detailOp.projectName && (
+            <div style={{marginBottom: '8px'}}>
+              Проект: <span style={{color:'#0b66c3', cursor:'pointer', textDecoration:'underline'}} onClick={(e)=>{ e.stopPropagation(); onNavigateToProject && onNavigateToProject(detailOp.projectId); }}>{detailOp.projectName}</span>
+            </div>
+          )}
             </div>
             <div className="modal-body">
               <label className="modal-label">Тип</label>
@@ -767,8 +791,9 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
                   return filtered.map(op => (
                     <div key={op.id} style={{display:'grid', gridTemplateColumns:'1fr 1.2fr 2fr 1fr', gap:16, padding:12, borderBottom:'1px solid #f2eef8', alignItems:'center', cursor:'pointer'}} onClick={() => { openOpDetail(op); setShowAllOpsModal(false); }}>
                       <div style={{fontSize:13, color:'#6b5878'}}>{formatDisplayDate(op.date)}</div>
-                      <div style={{fontSize:13}}>
-                        <span style={{display:'inline-block', padding:'2px 8px', borderRadius:6, background:'#f5e6ff', color:'#4a2d52', fontSize:12, fontWeight:700}}>{op.category || 'Другое'}</span>
+                      <div style={{fontSize:13, display:'flex', flexDirection:'column', gap:2}}>
+                        <span style={{color: Number(op.amount) > 0 ? '#1b8a3a' : '#8f5494', fontSize:12, fontWeight:700}}>{op.category || 'Другое'}</span>
+                        {renderProjectLink(op)}
                       </div>
                       <div style={{fontSize:13, color:'#6b5878'}}>{renderComment(op.comment)}</div>
                       <div style={{fontSize:13, fontWeight:700, textAlign:'right', color: Number(op.amount) > 0 ? '#1b8a3a' : '#8f5494'}}>{Number(op.amount) > 0 ? `+${Number(op.amount).toLocaleString('ru-RU')} ₽` : `-${Math.abs(Number(op.amount)).toLocaleString('ru-RU')} ₽`}</div>

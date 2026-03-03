@@ -25,6 +25,8 @@ const TaskList = ({
   selectedCategory,
   onEditTask,
   onDeleteTask,
+  projects,
+  onOpenProject,
 }) => {
   const [editIndex, setEditIndex] = useState(null);
   const [editData, setEditData] = useState({});
@@ -208,7 +210,7 @@ const TaskList = ({
                   </div>
                 </div>
               ) : (
-                <div className="task-item-content" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', gap: '15px' }}>
+                <div className="task-item-content" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', gap: '15px', cursor: 'pointer' }} onClick={() => openEditDialog(index, task)}>
                   {/* Левая часть: чекбокс и информация */}
                   <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1, minWidth: 0 }}>
                     <span className="custom-checkbox-wrapper">
@@ -227,11 +229,42 @@ const TaskList = ({
                       <span className={task.completed ? 'task-title completed' : 'task-title'} style={{ margin: 0 }}>{task.title}</span>
                       <div style={{ display: 'flex', gap: '8px', fontSize: '12px', color: '#666', alignItems: 'center', flexWrap: 'wrap' }}>
                         {(() => {
-                          const start = (task.startTime || '').slice(0, 5);
                           const items = [];
+
+                          // If task is linked to a project, show project name first (left-most)
+                          // support various shapes: projectId camelCase, project_id from server, or embedded project object
+                          const pid = task.projectId || task.project_id || (task.project && (task.project.id || task.project.projectId || task.project.project_id));
+                          const proj = pid && projects ? projects.find(p => p.id === pid) : null;
+                          if (proj) {
+                            items.push(
+                              <button
+                                key="proj"
+                                title={`Открыть проект ${proj.name}`}
+                                onClick={(e) => { e.stopPropagation(); onOpenProject && onOpenProject(pid); }}
+                                style={{
+                                  appearance: 'none',
+                                  background: 'none',
+                                  border: 'none',
+                                  color: '#5a2c63',
+                                  cursor: 'pointer',
+                                  margin: 0,
+                                  padding: 0,
+                                  fontSize: '12px',
+                                  textAlign: 'left',
+                                  fontWeight: 600
+                                }}
+                              >
+                                {`Проект: ${proj.name}`}
+                              </button>
+                            );
+                          }
+
+                          const start = (task.startTime || '').slice(0, 5);
                           if (start && start !== '00:00') {
+                            if (items.length > 0) items.push(<span key="sep_time">•</span>);
                             items.push(<span key="time">{start}</span>);
                           }
+
                           if (task.category) {
                             if (items.length > 0) items.push(<span key="sep1">•</span>);
                             items.push(<span key="cat">{task.category}</span>);
@@ -248,25 +281,10 @@ const TaskList = ({
                     </div>
                   </div>
 
-                  {/* Правая часть: кнопки */}
+                  {/* Правая часть: только кнопка Удалить */}
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
                     <button
-                      onClick={() => openEditDialog(index, task)}
-                      style={{
-                        padding: '6px 12px',
-                        border: '1px solid #d1b8d9',
-                        borderRadius: '5px',
-                        backgroundColor: '#e6d6ea',
-                        color: '#5a2c63',
-                        cursor: 'pointer',
-                        fontSize: '13px',
-                        fontWeight: '500',
-                      }}
-                    >
-                      Редактировать
-                    </button>
-                    <button
-                      onClick={() => onDeleteTask(task.id)}
+                      onClick={(e) => { e.stopPropagation(); onDeleteTask(task.id); }}
                       style={{
                         padding: '6px 12px',
                         border: '1px solid #d1b8d9',

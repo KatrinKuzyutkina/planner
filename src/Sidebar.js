@@ -322,6 +322,15 @@ const Sidebar = ({
           </li>
         </ul>
       </div>
+
+      {/* Проекты */}
+      <div>
+        <ul>
+          <li className={`sidebar-main-item ${selectedCategory === 'projects' ? 'active' : ''}`} onClick={() => onCategoryClick('projects')} style={{ cursor: 'pointer' }}>
+            <span className="sidebar-item-label">Проекты</span>
+          </li>
+        </ul>
+      </div>
     </div>
   );
 };

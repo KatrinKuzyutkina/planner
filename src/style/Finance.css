@@ -193,6 +193,21 @@
 }
 .categories-btn:hover { opacity: 0.95 }
 
+.add-category-link {
+  background: none;
+  border: none;
+  color: #8b7aa3;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  padding: 0;
+  box-shadow: none;
+  transition: color 0.2s ease;
+}
+.add-category-link:hover {
+  color: #6b5878;
+}
+
 .add-operation { background:#d9c7f2; color:#4a2d52; border:none; padding:12px 18px; border-radius:12px; font-weight:700; box-shadow:0 10px 30px rgba(127,89,168,0.08); cursor:pointer }
 
 @media (max-width: 900px) {
@@ -209,7 +224,7 @@
 .modal:not(.modal-detail) .modal-input { padding: 6px 8px; font-size: 13px }
 .modal:not(.modal-detail) .op-type { padding: 8px 10px; font-size: 13px }
 .modal-btn-small { padding: 6px 10px !important; font-size: 12px !important; min-width: auto !important; background: #efe7fb; color: #4a2d52; border: 1px solid #e6d6ea }
-.modal-btn-small.modal-delete { background: #fff; color: #2b2133; border: 1px solid #e0e0e0 }
+.modal-btn-small.modal-delete { background: #e8dff5; color: #7f59a8; border: 1px solid #e6d6ea }
 
 /* All operations modal */
 .modal-all-ops {
@@ -269,7 +284,8 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  background: rgba(217, 199, 242, 0.25);
+  /* lighter background for better contrast */
+  background: rgba(217, 199, 242, 0.15);
   border-radius: 12px;
   padding: 16px;
 }
