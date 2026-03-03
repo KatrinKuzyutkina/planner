@@ -185,6 +185,31 @@ function buildSpec(serverUrl) {
               }
             }
           }
+        },
+        put: {
+          tags: ['Auth'],
+          summary: 'Update current user profile',
+          security: [{ bearerAuth: [] }],
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    username: { type: 'string', example: 'katarina_new' },
+                    password: { type: 'string', example: 'new-strong-password-123' }
+                  }
+                }
+              }
+            }
+          },
+          responses: {
+            200: { description: 'Profile updated' },
+            400: { description: 'Validation error' },
+            401: { description: 'Unauthorized' },
+            409: { description: 'Username already taken' }
+          }
         }
       },
       '/admin/users': {
@@ -313,6 +338,53 @@ function buildSpec(serverUrl) {
           }
         }
       },
+      '/tasks/{id}': {
+        put: {
+          tags: ['Tasks'],
+          summary: 'Update task',
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            { in: 'path', name: 'id', required: true, schema: { type: 'integer' } }
+          ],
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    title: { type: 'string', example: 'Обновленный заголовок задачи' },
+                    dueDate: { type: 'string', example: '2026-03-05' },
+                    startTime: { type: 'string', example: '11:00' },
+                    endTime: { type: 'string', example: '12:00' },
+                    category: { type: 'string', example: 'Работа' },
+                    completed: { type: 'boolean', example: false }
+                  }
+                }
+              }
+            }
+          },
+          responses: {
+            200: { description: 'Task updated' },
+            400: { description: 'Validation error' },
+            401: { description: 'Unauthorized' },
+            404: { description: 'Task not found' }
+          }
+        },
+        delete: {
+          tags: ['Tasks'],
+          summary: 'Delete task',
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            { in: 'path', name: 'id', required: true, schema: { type: 'integer' } }
+          ],
+          responses: {
+            200: { description: 'Task deleted' },
+            401: { description: 'Unauthorized' },
+            404: { description: 'Task not found' }
+          }
+        }
+      },
       '/notes': {
         get: {
           tags: ['Notes'],
@@ -361,6 +433,49 @@ function buildSpec(serverUrl) {
                 }
               }
             }
+          }
+        }
+      },
+      '/notes/{id}': {
+        put: {
+          tags: ['Notes'],
+          summary: 'Update note',
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            { in: 'path', name: 'id', required: true, schema: { type: 'integer' } }
+          ],
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    title: { type: 'string', example: 'Обновленная заметка' },
+                    text: { type: 'string', example: 'Новый текст заметки' },
+                    category: { type: 'string', example: 'Личное' }
+                  }
+                }
+              }
+            }
+          },
+          responses: {
+            200: { description: 'Note updated' },
+            401: { description: 'Unauthorized' },
+            404: { description: 'Note not found' }
+          }
+        },
+        delete: {
+          tags: ['Notes'],
+          summary: 'Delete note',
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            { in: 'path', name: 'id', required: true, schema: { type: 'integer' } }
+          ],
+          responses: {
+            200: { description: 'Note deleted' },
+            401: { description: 'Unauthorized' },
+            404: { description: 'Note not found' }
           }
         }
       },
@@ -415,6 +530,49 @@ function buildSpec(serverUrl) {
           }
         }
       },
+      '/projects/{id}': {
+        put: {
+          tags: ['Projects'],
+          summary: 'Update project',
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            { in: 'path', name: 'id', required: true, schema: { type: 'integer' } }
+          ],
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    name: { type: 'string', example: 'Обновленное имя проекта' },
+                    description: { type: 'string', example: 'Обновленное описание проекта' },
+                    status: { type: 'string', example: 'active' }
+                  }
+                }
+              }
+            }
+          },
+          responses: {
+            200: { description: 'Project updated' },
+            401: { description: 'Unauthorized' },
+            404: { description: 'Project not found' }
+          }
+        },
+        delete: {
+          tags: ['Projects'],
+          summary: 'Delete project',
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            { in: 'path', name: 'id', required: true, schema: { type: 'integer' } }
+          ],
+          responses: {
+            200: { description: 'Project deleted' },
+            401: { description: 'Unauthorized' },
+            404: { description: 'Project not found' }
+          }
+        }
+      },
       '/finance/operations': {
         get: {
           tags: ['Finance'],
@@ -466,6 +624,52 @@ function buildSpec(serverUrl) {
                 }
               }
             }
+          }
+        }
+      },
+      '/finance/operations/{id}': {
+        put: {
+          tags: ['Finance'],
+          summary: 'Update finance operation',
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            { in: 'path', name: 'id', required: true, schema: { type: 'integer' } }
+          ],
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['amount', 'type', 'date'],
+                  properties: {
+                    amount: { type: 'number', example: 1000 },
+                    type: { type: 'string', enum: ['income', 'expense'], example: 'expense' },
+                    date: { type: 'string', example: '2026-03-04' },
+                    comment: { type: 'string', example: 'Обновленный комментарий' },
+                    category: { type: 'string', example: 'Другое' }
+                  }
+                }
+              }
+            }
+          },
+          responses: {
+            200: { description: 'Operation updated' },
+            401: { description: 'Unauthorized' },
+            404: { description: 'Operation not found' }
+          }
+        },
+        delete: {
+          tags: ['Finance'],
+          summary: 'Delete finance operation',
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            { in: 'path', name: 'id', required: true, schema: { type: 'integer' } }
+          ],
+          responses: {
+            200: { description: 'Operation deleted' },
+            401: { description: 'Unauthorized' },
+            404: { description: 'Operation not found' }
           }
         }
       },

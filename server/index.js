@@ -1,4 +1,4 @@
-﻿const express = require('express');
+const express = require('express');
 const mysql = require('mysql2');
 const cors = require('cors');
 const bcrypt = require('bcrypt');
@@ -523,7 +523,7 @@ function createFinanceOperation(userId, financeType, financeAmount, financeCateg
 
   // РќР°Р№С‚Рё РёР»Рё СЃРѕР·РґР°С‚СЊ РєР°С‚РµРіРѕСЂРёСЋ
   const findCategorySql = 'SELECT id FROM finance_categories WHERE user_id = ? AND name = ? AND type = ?';
-  db.query(findCategorySql, [userId, financeCategory || 'Р”СЂСѓРіРѕРµ', financeType], (err, catResults) => {
+  db.query(findCategorySql, [userId, financeCategory || 'Другое', financeType], (err, catResults) => {
     let categoryId = null;
     if (catResults && catResults.length > 0) {
       categoryId = catResults[0].id;
@@ -548,7 +548,7 @@ function updateFinanceOperation(userId, operationId, financeAmount, financeCateg
   if (!operationId) return callback();
   
   const findCategorySql = 'SELECT id FROM finance_categories WHERE user_id = ? AND name = ? AND type = ?';
-  db.query(findCategorySql, [userId, financeCategory || 'Р”СЂСѓРіРѕРµ', financeType], (err, catResults) => {
+  db.query(findCategorySql, [userId, financeCategory || 'Другое', financeType], (err, catResults) => {
     const categoryId = catResults && catResults.length > 0 ? catResults[0].id : null;
     
     const updateSql = 'UPDATE finance_operations SET amount = ?, category_id = ?, type = ? WHERE id = ? AND user_id = ?';
@@ -1140,7 +1140,7 @@ app.post('/projects/:id/finance', authenticateToken, (req, res) => {
     return res.status(400).json({ message: 'РЎСѓРјРјР°, С‚РёРї Рё РґР°С‚Р° РѕР±СЏР·Р°С‚РµР»СЊРЅС‹' });
   }
   const findCategorySql = 'SELECT id FROM finance_categories WHERE user_id = ? AND name = ? AND type = ?';
-  db.query(findCategorySql, [userId, category || 'Р”СЂСѓРіРѕРµ', type], (err, catResults) => {
+  db.query(findCategorySql, [userId, category || 'Другое', type], (err, catResults) => {
     const categoryId = catResults && catResults.length > 0 ? catResults[0].id : null;
     const sql = 'INSERT INTO finance_operations (user_id, category_id, amount, type, date, comment, project_id) VALUES (?, ?, ?, ?, ?, ?, ?)';
     db.query(sql, [userId, categoryId, Math.abs(amount), type, date, comment || '', projectId], (err2, result) => {
@@ -1148,7 +1148,7 @@ app.post('/projects/:id/finance', authenticateToken, (req, res) => {
         console.error('РћС€РёР±РєР° РїСЂРё РґРѕР±Р°РІР»РµРЅРёРё РѕРїРµСЂР°С†РёРё РІ РїСЂРѕРµРєС‚:', err2.message);
         return res.status(500).json({ message: 'РћС€РёР±РєР° СЃРµСЂРІРµСЂР°' });
       }
-      res.json({ id: result.insertId, amount: type === 'expense' ? -Math.abs(amount) : Math.abs(amount), type, date, comment: comment || '', category: category || 'Р”СЂСѓРіРѕРµ', projectId });
+      res.json({ id: result.insertId, amount: type === 'expense' ? -Math.abs(amount) : Math.abs(amount), type, date, comment: comment || '', category: category || 'Другое', projectId });
     });
   });
 });
@@ -1515,7 +1515,7 @@ app.post('/finance/goals', authenticateToken, (req, res) => {
   
   // РќР°Р№С‚Рё category_id РїРѕ РЅР°Р·РІР°РЅРёСЋ
   const findCategorySql = 'SELECT id FROM finance_categories WHERE user_id = ? AND name = ? AND type = ?';
-  db.query(findCategorySql, [req.user.id, category || 'Р”СЂСѓРіРѕРµ', type], (err, catResults) => {
+  db.query(findCategorySql, [req.user.id, category || 'Другое', type], (err, catResults) => {
     const categoryId = catResults && catResults.length > 0 ? catResults[0].id : null;
     
     const sql = 'INSERT INTO finance_goals (user_id, name, amount, type, category_id) VALUES (?, ?, ?, ?, ?)';
@@ -1530,7 +1530,7 @@ app.post('/finance/goals', authenticateToken, (req, res) => {
         amount: Math.abs(amount), 
         type, 
         category_id: categoryId,
-        category: category || 'Р”СЂСѓРіРѕРµ',
+        category: category || 'Другое',
         completed: false
       });
     });
@@ -1543,7 +1543,7 @@ app.put('/finance/goals/:id', authenticateToken, (req, res) => {
   const { name, amount, type, category, completed } = req.body;
   
   const findCategorySql = 'SELECT id FROM finance_categories WHERE user_id = ? AND name = ? AND type = ?';
-  db.query(findCategorySql, [req.user.id, category || 'Р”СЂСѓРіРѕРµ', type], (err, catResults) => {
+  db.query(findCategorySql, [req.user.id, category || 'Другое', type], (err, catResults) => {
     const categoryId = catResults && catResults.length > 0 ? catResults[0].id : null;
     
     const sql = 'UPDATE finance_goals SET name = ?, amount = ?, type = ?, category_id = ?, completed = ? WHERE id = ? AND user_id = ?';
@@ -1623,7 +1623,7 @@ app.get('/finance/operations', authenticateToken, (req, res) => {
       cats.forEach(c => { categories[c.id] = c.name; });
       const enriched = results.map(op => ({
         ...op,
-        category: categories[op.category_id] || 'Р”СЂСѓРіРѕРµ',
+        category: categories[op.category_id] || 'Другое',
         projectId: op.project_id || null,
         projectName: op.project_name || null
       }));
@@ -1641,7 +1641,7 @@ app.post('/finance/operations', authenticateToken, (req, res) => {
   
   // РќР°Р№С‚Рё category_id РїРѕ РЅР°Р·РІР°РЅРёСЋ
   const findCategorySql = 'SELECT id FROM finance_categories WHERE user_id = ? AND name = ? AND type = ?';
-  db.query(findCategorySql, [req.user.id, category || 'Р”СЂСѓРіРѕРµ', type], (err, catResults) => {
+  db.query(findCategorySql, [req.user.id, category || 'Другое', type], (err, catResults) => {
     const categoryId = catResults && catResults.length > 0 ? catResults[0].id : null;
     
     // include project_id column so that operations can optionally be linked to a project
@@ -1658,7 +1658,7 @@ app.post('/finance/operations', authenticateToken, (req, res) => {
         type, 
         date, 
         comment: comment || '',
-        category: category || 'Р”СЂСѓРіРѕРµ',
+        category: category || 'Другое',
         projectId: projectId || null,
         projectName: null // will be filled when fetched globally
       });
@@ -1672,7 +1672,7 @@ app.put('/finance/operations/:id', authenticateToken, (req, res) => {
   const { amount, type, date, comment, category, projectId } = req.body;
   
   const findCategorySql = 'SELECT id FROM finance_categories WHERE user_id = ? AND name = ? AND type = ?';
-  db.query(findCategorySql, [req.user.id, category || 'Р”СЂСѓРіРѕРµ', type], (err, catResults) => {
+  db.query(findCategorySql, [req.user.id, category || 'Другое', type], (err, catResults) => {
     const categoryId = catResults && catResults.length > 0 ? catResults[0].id : null;
     
     // include project_id in update so that linking can be changed
@@ -1701,7 +1701,7 @@ app.put('/finance/operations/:id', authenticateToken, (req, res) => {
         const op = rows[0];
         // РІРµСЂРЅСѓС‚СЊ amount СЃРѕ Р·РЅР°РєРѕРј РІ СЃРѕРѕС‚РІРµС‚СЃС‚РІРёРё СЃ С‚РёРїРѕРј
         op.amount = op.type === 'expense' ? -Math.abs(op.amount) : Math.abs(op.amount);
-        op.category = op.category || 'Р”СЂСѓРіРѕРµ';
+        op.category = op.category || 'Другое';
         op.projectId = op.project_id || null;
         op.projectName = op.project_name || null;
         res.json(op);

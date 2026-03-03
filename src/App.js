@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import './style/App.css';
 import './style/calendar-overrides.css';
 import Sidebar from './Sidebar';
@@ -180,7 +180,7 @@ function App() {
     setAuthError('');
     try {
       if (authMode === 'register' && (!authPassword || authPassword.length < 8)) {
-        setAuthError('РџР°СЂРѕР»СЊ РґРѕР»Р¶РµРЅ Р±С‹С‚СЊ РЅРµ РјРµРЅРµРµ 8 СЃРёРјРІРѕР»РѕРІ');
+        setAuthError('Пароль должен быть не менее 8 символов');
         return;
       }
       if (authMode === 'login') {
@@ -197,7 +197,7 @@ function App() {
       setAuthPassword('');
       await fetchAllData();
     } catch (err) {
-      setAuthError(err?.message || ('РќРµ СѓРґР°Р»РѕСЃСЊ РІС‹РїРѕР»РЅРёС‚СЊ ' + (authMode === 'login' ? 'РІС…РѕРґ' : 'СЂРµРіРёСЃС‚СЂР°С†РёСЋ')));
+      setAuthError(err?.message || ('Не удалось выполнить ' + (authMode === 'login' ? 'вход' : 'регистрацию')));
     }
   };
 
@@ -208,7 +208,7 @@ function App() {
     setNotes([]);
     setProjects([]);
     setSelectedProjectId(null);
-    // РЎР±СЂР°СЃС‹РІР°РµРј С„РѕРЅ РІ Р±РµР»С‹Р№ РґР»СЏ СЃР»РµРґСѓСЋС‰РµРіРѕ РІС…РѕРґР°
+    // РЎР±СЂР°СЃС‹РІР°РµРј С„РѕРЅ РІ Р±РµР»С‹Р№ РґР»СЏ СЃР»РµРґСѓСЋС‰РµРіРѕ входР°
     setAppBackgroundColor('#ffffff');
   };
 
@@ -221,13 +221,6 @@ function App() {
   const addTask = async () => {
     if (newTask.trim() === '' || newDueDate === '') {
       return 'empty';
-    }
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const selectedDate = new Date(newDueDate);
-    selectedDate.setHours(0, 0, 0, 0);
-    if (selectedDate < today) {
-      return 'past_date';
     }
     if (newStartTime && newEndTime && newStartTime > newEndTime) {
       return 'time_order';
@@ -785,28 +778,28 @@ function App() {
     return (
       <div className="App" style={{ backgroundColor: '#ffffff', minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <form onSubmit={handleAuthSubmit} style={{ background: '#fff', padding: 24, borderRadius: 12, boxShadow: '0 6px 24px rgba(0,0,0,0.08)', width: 360 }}>
-          <h2 style={{ marginTop: 0, marginBottom: 16 }}>{authMode === 'login' ? 'Р’С…РѕРґ' : 'Р РµРіРёСЃС‚СЂР°С†РёСЏ'}</h2>
+          <h2 style={{ marginTop: 0, marginBottom: 16 }}>{authMode === 'login' ? 'Вход' : 'Регистрация'}</h2>
           <input
             type="text"
-            placeholder="Р›РѕРіРёРЅ"
+            placeholder="Логин"
             value={authUsername}
             onChange={(e) => setAuthUsername(e.target.value)}
             style={{ width: '100%', padding: 10, marginBottom: 10, borderRadius: 8, border: '1px solid #ccc' }}
           />
           <input
             type="password"
-            placeholder="РџР°СЂРѕР»СЊ"
+            placeholder="Пароль"
             value={authPassword}
             onChange={(e) => setAuthPassword(e.target.value)}
             style={{ width: '100%', padding: 10, marginBottom: 10, borderRadius: 8, border: '1px solid #ccc' }}
           />
           {authError && <div style={{ color: '#c00', marginBottom: 10 }}>{authError}</div>}
           <button type="submit" style={{ width: '100%', padding: 10, borderRadius: 8, border: '1px solid #aaa', background: '#c7c3dc', fontWeight: 'bold' }}>
-            {authMode === 'login' ? 'Р’РѕР№С‚Рё' : 'Р—Р°СЂРµРіРёСЃС‚СЂРёСЂРѕРІР°С‚СЊСЃСЏ'}
+            {authMode === 'login' ? 'Войти' : 'Зарегистрироваться'}
           </button>
           <div style={{ marginTop: 12, textAlign: 'center' }}>
             <button type="button" onClick={() => setAuthMode(authMode === 'login' ? 'register' : 'login')} style={{ background: 'transparent', border: 'none', color: '#5a2c63', cursor: 'pointer' }}>
-              {authMode === 'login' ? 'РќРµС‚ Р°РєРєР°СѓРЅС‚Р°? Р РµРіРёСЃС‚СЂР°С†РёСЏ' : 'РЈР¶Рµ РµСЃС‚СЊ Р°РєРєР°СѓРЅС‚? Р’РѕР№С‚Рё'}
+              {authMode === 'login' ? 'Нет аккаунта? Регистрация' : 'Уже есть аккаунт? Войти'}
             </button>
           </div>
         </form>
@@ -1037,7 +1030,7 @@ function App() {
                       type: op.amount > 0 ? 'income' : 'expense',
                       date: op.date,
                       comment: op.comment || '',
-                      category: op.category || 'Р”СЂСѓРіРѕРµ'
+                      category: op.category || 'Другое'
                     });
                     setOperations(prev => [...prev, { ...newOp, id: newOp.id, amount: (newOp && newOp.type === 'expense') ? -Math.abs(Number(newOp.amount)) : Math.abs(Number(newOp.amount)) }]);
                   } catch (error) {
@@ -1230,6 +1223,8 @@ function App() {
 }
 
 export default App;
+
+
 
 
 

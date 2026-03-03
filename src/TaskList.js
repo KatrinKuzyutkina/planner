@@ -70,13 +70,7 @@ const TaskList = ({
       alert('Пожалуйста, укажите название задачи и её срок.');
       return;
     }
-    const today = new Date();
     const selectedDateStart = new Date(`${editData.dueDate}T${editData.startTime || '00:00'}`);
-    const todayStartOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-    if (selectedDateStart < todayStartOfDay) {
-      alert('Нельзя указать задачу на прошедшую дату.');
-      return;
-    }
     const selectedDateEnd = new Date(`${editData.dueDate}T${editData.endTime || '23:59'}`);
     if (selectedDateStart > selectedDateEnd) {
       alert('Время начала должно быть раньше времени окончания.');

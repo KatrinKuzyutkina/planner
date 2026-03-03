@@ -60,10 +60,6 @@ const TaskForm = ({
       setDateError('Пожалуйста, укажите название задачи и её дату.');
       return;
     }
-    if (result === 'past_date') {
-      setDateError('Нельзя добавить задачу на прошедшую дату.');
-      return;
-    }
     if (result === 'time_order') {
       setDateError('Время начала не может быть позже времени окончания.');
       return;

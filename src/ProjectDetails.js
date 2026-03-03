@@ -132,13 +132,7 @@ const ProjectDetails = ({ project, onBack, onUpdate, financeCategories, categori
       return;
     }
     
-    const today = new Date();
     const selectedDateStart = new Date(`${newTaskDate}T${newTaskStartTime || '00:00'}`);
-    const todayStartOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-    if (selectedDateStart < todayStartOfDay) {
-      alert('Нельзя указать задачу на прошедшую дату.');
-      return;
-    }
     
     const selectedDateEnd = new Date(`${newTaskDate}T${newTaskEndTime || '23:59'}`);
     if (newTaskStartTime && newTaskEndTime && selectedDateStart > selectedDateEnd) {

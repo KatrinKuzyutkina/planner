@@ -591,7 +591,7 @@ const ProjectDetailsContent = ({
                       boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
                       display: 'flex',
                       flexDirection: 'column',
-                      justifyContent: 'space-between',
+                      justifyContent: 'flex-start',
                       minHeight: '120px',
                       border: '1px solid #dee2e6',
                       cursor: 'pointer',
@@ -610,16 +610,12 @@ const ProjectDetailsContent = ({
                       <div style={{ fontWeight: '600', marginBottom: '6px', color: '#212529' }}>{note.title}</div>
                     )}
                     <div style={{
-                      flex: 1,
                       marginBottom: '12px',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      display: '-webkit-box',
-                      WebkitLineClamp: 3,
-                      WebkitBoxOrient: 'vertical'
+                      whiteSpace: 'normal',
+                      wordBreak: 'break-word'
                     }}
                     dangerouslySetInnerHTML={{ __html: note.text }} />
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'auto' }}>
                       <div style={{ color: '#888', fontSize: '12px' }}>
                         {note.category}
                       </div>
