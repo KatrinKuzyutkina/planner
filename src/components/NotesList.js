@@ -149,10 +149,11 @@ const NotesList = ({ notes, onEditNote, onDeleteNote, noteCategories, selectedNo
                 );
               })()}
               <div
+                className="note-text-content"
                 style={{
                   wordBreak: 'break-word',
                   marginBottom: '10px',
-                  lineHeight: '1.6',
+                  lineHeight: '1.25',
                 }}
                 dangerouslySetInnerHTML={{ __html: note.text }}
               />

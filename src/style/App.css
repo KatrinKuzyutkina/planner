@@ -498,6 +498,7 @@
   min-height: 150px;
   padding: 12px;
   background-color: #fff;
+  line-height: 0;
 }
 
 .ql-editor.ql-blank::before {

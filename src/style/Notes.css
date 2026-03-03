@@ -31,8 +31,54 @@
   margin-bottom: 10px;
   resize: none;
 }
+
+.note-text-content p {
+  margin: 0 0 4px 0 !important;
+}
+
+.note-text-content p:last-child {
+  margin-bottom: 0 !important;
+}
+
+.note-text-content ul,
+.note-text-content ol {
+  margin: 0 0 4px 0 !important;
+  padding-left: 18px;
+}
+
+.note-text-content li {
+  margin: 0 !important;
+}
 .notes-list {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+/* Tighter spacing inside note editors (ReactQuill) */
+.notes-form .ql-editor,
+.note-item .ql-editor {
+  line-height: 1.2 !important;
+}
+
+.notes-form .ql-editor p,
+.note-item .ql-editor p {
+  margin: 0 0 4px 0 !important;
+}
+
+.notes-form .ql-editor p:last-child,
+.note-item .ql-editor p:last-child {
+  margin-bottom: 0 !important;
+}
+
+.notes-form .ql-editor ul,
+.notes-form .ql-editor ol,
+.note-item .ql-editor ul,
+.note-item .ql-editor ol {
+  margin: 0 0 4px 0 !important;
+}
+
+.notes-form .ql-editor li,
+.note-item .ql-editor li {
+  margin: 0 !important;
 }
