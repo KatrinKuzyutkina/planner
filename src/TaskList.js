@@ -59,6 +59,12 @@ const TaskList = ({
     });
   };
 
+  const handleTaskItemClick = (event, index, task) => {
+    // Clicking checkbox area should only toggle completion, not open edit mode.
+    if (event.target.closest('.custom-checkbox-wrapper')) return;
+    openEditDialog(index, task);
+  };
+
   const saveEdit = async () => {
     if (!editData.title || !editData.dueDate) {
       alert('Пожалуйста, укажите название задачи и её срок.');
@@ -210,20 +216,25 @@ const TaskList = ({
                   </div>
                 </div>
               ) : (
-                <div className="task-item-content" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', gap: '15px', cursor: 'pointer' }} onClick={() => openEditDialog(index, task)}>
+                <div className="task-item-content" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', gap: '15px', cursor: 'pointer' }} onClick={(e) => handleTaskItemClick(e, index, task)}>
                   {/* Левая часть: чекбокс и информация */}
                   <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1, minWidth: 0 }}>
-                    <span className="custom-checkbox-wrapper">
+                    <span className="custom-checkbox-wrapper" onClick={(e) => e.stopPropagation()}>
                       <input
                         type="checkbox"
                         checked={!!task.completed}
+                        onClick={(e) => e.stopPropagation()}
                         onChange={() => {
                           onEditTask(task.id, { ...task, completed: !task.completed });
                         }}
                         className="custom-checkbox"
                         id={`checkbox-${task.id}`}
                       />
-                      <label htmlFor={`checkbox-${task.id}`} className="custom-checkbox-label"></label>
+                      <label
+                        htmlFor={`checkbox-${task.id}`}
+                        className="custom-checkbox-label"
+                        onClick={(e) => e.stopPropagation()}
+                      ></label>
                     </span>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', flex: 1, minWidth: 0 }}>
                       <span className={task.completed ? 'task-title completed' : 'task-title'} style={{ margin: 0 }}>{task.title}</span>

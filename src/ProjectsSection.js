@@ -43,19 +43,21 @@ const ProjectsSection = ({ projects, onCreateProject, onDeleteProject, onSelectP
   return (
     <div className="projects-section">
       {selectedProject ? (
-        <ProjectDetails
-          project={selectedProject}
-          onBack={() => onSelectProject(null)}
-          onUpdate={() => {
-            if (onProjectsUpdate) {
-              onProjectsUpdate();
-            }
-          }}
-          categories={categories || []}
-          financeCategories={financeCategories || []}
-          noteCategories={noteCategories || []}
-          onNoteAddedToProject={onNoteAddedToProject}
-        />
+        <div style={{ marginTop: '-78px' }}>
+          <ProjectDetails
+            project={selectedProject}
+            onBack={() => onSelectProject(null)}
+            onUpdate={() => {
+              if (onProjectsUpdate) {
+                onProjectsUpdate();
+              }
+            }}
+            categories={categories || []}
+            financeCategories={financeCategories || []}
+            noteCategories={noteCategories || []}
+            onNoteAddedToProject={onNoteAddedToProject}
+          />
+        </div>
       ) : (
         <>
           <div className="projects-header" style={{ justifyContent: 'flex-start' }}>

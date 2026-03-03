@@ -284,8 +284,9 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  /* lighter background for better contrast */
-  background: rgba(217, 199, 242, 0.15);
+  /* slightly stronger violet tone */
+  background: rgba(217, 199, 242, 0.22);
+  border: 1px solid rgba(127, 89, 168, 0.14);
   border-radius: 12px;
   padding: 16px;
 }

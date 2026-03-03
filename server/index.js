@@ -34,6 +34,10 @@ db.connect((err) => {
 
 // --- Аутентификация ---
 const JWT_SECRET = process.env.JWT_SECRET || 'dev_secret_change_me';
+const NEURO_API_BASE_URL = process.env.NEURO_API_BASE_URL || '';
+const NEURO_CHAT_PATH = process.env.NEURO_CHAT_PATH || '/chat/completions';
+const NEURO_MODEL = process.env.NEURO_MODEL || 'gpt-4o-mini';
+const NEURO_REQUEST_FORMAT = process.env.NEURO_REQUEST_FORMAT || 'openai';
 
 function generateToken(user) {
   return jwt.sign({ id: user.id, username: user.username }, JWT_SECRET, { expiresIn: '7d' });
@@ -47,10 +51,288 @@ function authenticateToken(req, res, next) {
     if (err) return res.status(401).json({ message: 'Недействительный токен' });
     req.user = { id: payload.id, username: payload.username };
     next();
+  });}
+
+let aiStorageReady = false;
+let aiStoragePromise = null;
+
+function dbQuery(sql, params = []) {
+  return new Promise((resolve, reject) => {
+    db.query(sql, params, (err, rows) => {
+      if (err) return reject(err);
+      resolve(rows);
+    });
   });
 }
 
-// Регистрация
+async function ensureAiChatStorage() {
+  if (aiStorageReady) return;
+  if (aiStoragePromise) return aiStoragePromise;
+
+  aiStoragePromise = (async () => {
+    await dbQuery("CREATE TABLE IF NOT EXISTS ai_chat_sessions (" +
+      " id INT AUTO_INCREMENT PRIMARY KEY," +
+      " user_id INT NOT NULL," +
+      " project_id INT NULL," +
+      " title VARCHAR(255) NOT NULL DEFAULT 'New chat'," +
+      " created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP," +
+      " updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP," +
+      " INDEX idx_ai_sessions_user_project_updated (user_id, project_id, updated_at)" +
+      ")");
+
+    await dbQuery("CREATE TABLE IF NOT EXISTS ai_chat_messages (" +
+      " id INT AUTO_INCREMENT PRIMARY KEY," +
+      " user_id INT NOT NULL," +
+      " project_id INT NULL," +
+      " session_id INT NULL," +
+      " role ENUM('user', 'assistant') NOT NULL," +
+      " content TEXT NOT NULL," +
+      " created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP," +
+      " INDEX idx_ai_chat_user_project_time (user_id, project_id, created_at)," +
+      " INDEX idx_ai_chat_session_time (session_id, created_at)" +
+      ")");
+
+    try {
+      await dbQuery('ALTER TABLE ai_chat_messages ADD COLUMN session_id INT NULL AFTER project_id');
+    } catch (_) {}
+    try {
+      await dbQuery('ALTER TABLE ai_chat_messages ADD INDEX idx_ai_chat_session_time (session_id, created_at)');
+    } catch (_) {}
+
+    await dbQuery("INSERT INTO ai_chat_sessions (user_id, project_id, title) " +
+      "SELECT DISTINCT m.user_id, m.project_id, 'Imported chat' " +
+      "FROM ai_chat_messages m " +
+      "LEFT JOIN ai_chat_sessions s ON s.user_id = m.user_id AND (s.project_id <=> m.project_id) AND s.title = 'Imported chat' " +
+      "WHERE m.session_id IS NULL AND s.id IS NULL");
+
+    await dbQuery("UPDATE ai_chat_messages m " +
+      "JOIN ai_chat_sessions s ON s.user_id = m.user_id AND (s.project_id <=> m.project_id) AND s.title = 'Imported chat' " +
+      "SET m.session_id = s.id " +
+      "WHERE m.session_id IS NULL");
+
+    aiStorageReady = true;
+  })();
+
+  try {
+    await aiStoragePromise;
+  } catch (error) {
+    aiStoragePromise = null;
+    throw error;
+  }
+}
+
+async function createAiSession(userId, projectId, title = '') {
+  const sessionTitle = String(title || '').trim() || 'New chat';
+  const result = await dbQuery('INSERT INTO ai_chat_sessions (user_id, project_id, title) VALUES (?, ?, ?)', [userId, projectId, sessionTitle]);
+  return { id: result.insertId, title: sessionTitle };
+}
+
+async function resolveSessionId(userId, projectId, rawSessionId) {
+  const parsedSessionId =
+    rawSessionId !== null && rawSessionId !== undefined && rawSessionId !== '' && !isNaN(Number(rawSessionId))
+      ? Number(rawSessionId)
+      : null;
+
+  if (parsedSessionId !== null) {
+    const rows = await dbQuery('SELECT id FROM ai_chat_sessions WHERE id = ? AND user_id = ?', [parsedSessionId, userId]);
+    if (!rows.length) {
+      const error = new Error('Session not found');
+      error.code = 404;
+      throw error;
+    }
+    return parsedSessionId;
+  }
+
+  const created = await createAiSession(userId, projectId, 'New chat');
+  return created.id;
+}
+
+function saveAiChatMessage(userId, projectId, sessionId, role, content) {
+  return dbQuery('INSERT INTO ai_chat_messages (user_id, project_id, session_id, role, content) VALUES (?, ?, ?, ?, ?)',
+    [userId, projectId, sessionId, role, content]);
+}
+
+app.get('/ai/assistant/sessions', authenticateToken, async (req, res) => {
+  try {
+    await ensureAiChatStorage();
+    const rawProjectId = req.query.projectId;
+    const projectId = rawProjectId && !isNaN(Number(rawProjectId)) ? Number(rawProjectId) : null;
+
+    let sql = 'SELECT id, title, project_id, created_at, updated_at FROM ai_chat_sessions WHERE user_id = ?';
+    const params = [req.user.id];
+    if (projectId !== null) {
+      sql += ' AND project_id = ?';
+      params.push(projectId);
+    } else {
+      sql += ' AND project_id IS NULL';
+    }
+    sql += ' ORDER BY updated_at DESC, id DESC LIMIT 100';
+
+    const rows = await dbQuery(sql, params);
+    return res.json({
+      sessions: (rows || []).map((s) => ({
+        id: s.id,
+        title: s.title,
+        projectId: s.project_id,
+        createdAt: s.created_at,
+        updatedAt: s.updated_at
+      }))
+    });
+  } catch (error) {
+    console.error('AI sessions load error:', error.message);
+    return res.status(500).json({ message: 'Server error' });
+  }
+});
+
+app.post('/ai/assistant/sessions', authenticateToken, async (req, res) => {
+  try {
+    await ensureAiChatStorage();
+    const rawProjectId = req.body?.projectId;
+    const projectId = rawProjectId !== null && rawProjectId !== undefined && rawProjectId !== '' && !isNaN(Number(rawProjectId))
+      ? Number(rawProjectId)
+      : null;
+
+    const created = await createAiSession(req.user.id, projectId, req.body?.title);
+    return res.status(201).json({ session: { id: created.id, title: created.title, projectId } });
+  } catch (error) {
+    console.error('AI session create error:', error.message);
+    return res.status(500).json({ message: 'Server error' });
+  }
+});
+
+app.get('/ai/assistant/history', authenticateToken, async (req, res) => {
+  try {
+    await ensureAiChatStorage();
+
+    const rawSessionId = req.query.sessionId;
+    const sessionId = rawSessionId && !isNaN(Number(rawSessionId)) ? Number(rawSessionId) : null;
+    const rawProjectId = req.query.projectId;
+    const projectId = rawProjectId && !isNaN(Number(rawProjectId)) ? Number(rawProjectId) : null;
+
+    let sql = 'SELECT role, content, created_at FROM ai_chat_messages WHERE user_id = ?';
+    const params = [req.user.id];
+
+    if (sessionId !== null) {
+      sql += ' AND session_id = ?';
+      params.push(sessionId);
+    } else if (projectId !== null) {
+      sql += ' AND project_id = ?';
+      params.push(projectId);
+    } else {
+      sql += ' AND project_id IS NULL';
+    }
+
+    sql += ' ORDER BY created_at ASC, id ASC LIMIT 400';
+    const rows = await dbQuery(sql, params);
+    return res.json({
+      messages: (rows || []).map((item) => ({
+        role: item.role,
+        content: item.content,
+        createdAt: item.created_at
+      }))
+    });
+  } catch (error) {
+    console.error('AI history load error:', error.message);
+    return res.status(500).json({ message: 'Server error' });
+  }
+});
+
+app.post('/ai/assistant', authenticateToken, async (req, res) => {
+  try {
+    const neuroApiKey = process.env.NEURO_API_KEY;
+    const neuroBaseUrl = (NEURO_API_BASE_URL || '').trim();
+    if (!neuroApiKey) {
+      return res.status(500).json({ message: 'NEURO_API_KEY is not configured on server' });
+    }
+    if (!neuroBaseUrl) {
+      return res.status(500).json({ message: 'NEURO_API_BASE_URL is not configured on server' });
+    }
+
+    await ensureAiChatStorage();
+
+    const { message, history = [], context = null, projectId: rawProjectId = null, sessionId: rawSessionId = null } = req.body || {};
+    const trimmedMessage = String(message || '').trim();
+    const projectId = rawProjectId !== null && rawProjectId !== '' && !isNaN(Number(rawProjectId))
+      ? Number(rawProjectId)
+      : null;
+
+    if (!trimmedMessage) {
+      return res.status(400).json({ message: 'Message is required' });
+    }
+    if (trimmedMessage.length > 2000) {
+      return res.status(400).json({ message: 'Message is too long' });
+    }
+
+    let sessionId;
+    try {
+      sessionId = await resolveSessionId(req.user.id, projectId, rawSessionId);
+    } catch (sessionError) {
+      const code = sessionError.code || 500;
+      return res.status(code).json({ message: sessionError.message || 'Session error' });
+    }
+
+    const safeHistory = Array.isArray(history)
+      ? history.filter((item) => item && (item.role === 'user' || item.role === 'assistant') && typeof item.content === 'string')
+          .slice(-12)
+          .map((item) => ({ role: item.role, content: item.content.slice(0, 2000) }))
+      : [];
+
+    const messages = [{
+      role: 'system',
+      content: 'You are an AI assistant for task and finance management. Reply in Russian, concise and practical. Give advice on planning, prioritization, productivity, and financial discipline. Ask a clarifying question if context is insufficient.'
+    }];
+
+    if (context && typeof context === 'object') {
+      messages.push({ role: 'system', content: `User context (JSON): ${JSON.stringify(context).slice(0, 5000)}` });
+    }
+    messages.push(...safeHistory, { role: 'user', content: trimmedMessage });
+
+    const endpoint = `${neuroBaseUrl.replace(/\/$/, '')}${NEURO_CHAT_PATH}`;
+    const requestBody = NEURO_REQUEST_FORMAT === 'apifreellm'
+      ? { message: trimmedMessage, model: NEURO_MODEL || 'apifreellm' }
+      : { model: NEURO_MODEL, messages, temperature: 0.5, max_tokens: 600 };
+
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${neuroApiKey}` },
+      body: JSON.stringify(requestBody)
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error('AI provider error:', response.status, errorText);
+      let providerMessage = '';
+      try {
+        const parsed = JSON.parse(errorText);
+        providerMessage = parsed?.error?.message || parsed?.message || '';
+      } catch (_) {
+        providerMessage = '';
+      }
+      const message = providerMessage ? `AI provider request failed: ${providerMessage}` : 'AI provider request failed';
+      return res.status(502).json({ message, providerStatus: response.status });
+    }
+
+    const data = await response.json();
+    const answer = data?.choices?.[0]?.message?.content || data?.message?.content || data?.message || data?.response || data?.answer || data?.text;
+    if (!answer) {
+      return res.status(502).json({ message: 'Empty AI response' });
+    }
+
+    try {
+      await saveAiChatMessage(req.user.id, projectId, sessionId, 'user', trimmedMessage);
+      await saveAiChatMessage(req.user.id, projectId, sessionId, 'assistant', String(answer));
+      await dbQuery('UPDATE ai_chat_sessions SET updated_at = CURRENT_TIMESTAMP WHERE id = ? AND user_id = ?', [sessionId, req.user.id]);
+    } catch (saveErr) {
+      console.error('AI history save error:', saveErr.message);
+    }
+
+    return res.json({ answer, sessionId });
+  } catch (error) {
+    console.error('Error in /ai/assistant:', error);
+    return res.status(500).json({ message: 'Server error' });
+  }
+});
+
 app.post('/auth/register', async (req, res) => {
   try {
     const { username, password } = req.body;

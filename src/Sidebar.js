@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { SketchPicker } from 'react-color';
 import './style/Sidebar.css';
 
@@ -15,9 +15,12 @@ const Sidebar = ({
   selectedNoteCategory,
 }) => {
   const [showTaskColorPicker, setShowTaskColorPicker] = useState(false);
+  const [showTaskCategories, setShowTaskCategories] = useState(false);
   const [newTaskCategoryName, setNewTaskCategoryName] = useState('');
   const [newTaskCategoryColor, setNewTaskCategoryColor] = useState('#ffffff');
+
   const [showNoteColorPicker, setShowNoteColorPicker] = useState(false);
+  const [showNoteCategories, setShowNoteCategories] = useState(false);
   const [newNoteCategoryName, setNewNoteCategoryName] = useState('');
   const [newNoteCategoryColor, setNewNoteCategoryColor] = useState('#ffffff');
 
@@ -25,7 +28,7 @@ const Sidebar = ({
     borderRadius: '6px',
     padding: '0.4rem 0.8rem',
     fontSize: '14px',
-    cursor: 'pointer',
+    cursor: 'pointer'
   };
 
   const handleAddTaskCategory = async () => {
@@ -33,20 +36,18 @@ const Sidebar = ({
       alert('Пожалуйста, введите название категории');
       return;
     }
-    if (categories.some((cat) => cat.name.toLowerCase() === newTaskCategoryName.toLowerCase())) {
+    if ((categories || []).some((cat) => cat.name.toLowerCase() === newTaskCategoryName.toLowerCase())) {
       alert('Категория с таким названием уже существует');
       return;
     }
+
     try {
-      console.log('Добавляем категорию:', { name: newTaskCategoryName, color: newTaskCategoryColor });
       await onAddCategory({ name: newTaskCategoryName, color: newTaskCategoryColor });
-      console.log('Категория добавлена успешно');
       setShowTaskColorPicker(false);
       setNewTaskCategoryName('');
       setNewTaskCategoryColor('#ffffff');
     } catch (error) {
-      console.error('Ошибка при добавлении категории:', error);
-      alert('Ошибка при добавлении категории: ' + error.message);
+      alert(`Ошибка при добавлении категории: ${error.message}`);
     }
   };
 
@@ -61,17 +62,18 @@ const Sidebar = ({
       alert('Пожалуйста, введите название категории');
       return;
     }
-    if (noteCategories.some((cat) => cat.name.toLowerCase() === newNoteCategoryName.toLowerCase())) {
+    if ((noteCategories || []).some((cat) => cat.name.toLowerCase() === newNoteCategoryName.toLowerCase())) {
       alert('Категория с таким названием уже существует');
       return;
     }
+
     try {
       await onAddNoteCategory({ name: newNoteCategoryName, color: newNoteCategoryColor });
       setShowNoteColorPicker(false);
       setNewNoteCategoryName('');
       setNewNoteCategoryColor('#ffffff');
     } catch (error) {
-      alert('Ошибка при добавлении категории: ' + error.message);
+      alert(`Ошибка при добавлении категории: ${error.message}`);
     }
   };
 
@@ -87,29 +89,71 @@ const Sidebar = ({
         <h2>TaskFlow</h2>
       </div>
 
-      {/* Задачи */}
       <ul className="sidebar-main-list">
+        <li className={`sidebar-main-item ${selectedCategory === 'home' ? 'active' : ''}`} onClick={() => onCategoryClick('home')} style={{ cursor: 'pointer' }}>
+          <span className="sidebar-item-label">Главная</span>
+        </li>
+
         <li className={`sidebar-main-item ${selectedCategory === 'all' ? 'active' : ''}`}>
-          <span className="sidebar-item-label" onClick={() => onCategoryClick('all')} style={{ cursor: 'pointer' }}>Все задачи</span>
-          <button
-            className="add-category-inline-btn"
-            onClick={() => setShowTaskColorPicker(true)}
-            style={{
-              color: '#5a2c63',
-              width: '24px',
-              height: '24px',
-              fontSize: '16px',
-              cursor: 'pointer',
-              fontWeight: 'bold'
-            }}
-            title="Добавить категорию задач"
-          >+</button>
+          <span className="sidebar-item-label" onClick={() => onCategoryClick('all')} style={{ cursor: 'pointer' }}>
+            Все задачи
+          </span>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '2px' }}>
+            <button
+              className="add-category-inline-btn"
+              onClick={() => setShowTaskColorPicker(true)}
+              style={{
+                color: '#5a2c63',
+                width: '24px',
+                height: '24px',
+                fontSize: '16px',
+                cursor: 'pointer',
+                fontWeight: 'bold'
+              }}
+              title="Добавить категорию задач"
+            >
+              +
+            </button>
+
+            <button
+              onClick={() => setShowTaskCategories((prev) => !prev)}
+              style={{
+                background: 'none',
+                border: 'none',
+                color: '#5a2c63',
+                width: '20px',
+                height: '20px',
+                fontSize: '18px',
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                lineHeight: 1,
+                padding: 0,
+                position: 'relative',
+                top: '-3px',
+                transform: showTaskCategories ? 'rotate(180deg)' : 'rotate(0deg)',
+                transformOrigin: '50% 50%',
+                transition: 'transform 0.15s ease'
+              }}
+              title={showTaskCategories ? 'Скрыть категории задач' : 'Показать категории задач'}
+            >
+              ⌄
+            </button>
+          </div>
         </li>
-        <li className={`sidebar-main-item ${selectedCategory === 'no-category' ? 'active' : ''}`} style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-          <span style={{ color: '#bbb', fontSize: '18px', marginRight: '4px' }}>●</span>
-          <span className="sidebar-item-label" onClick={() => onCategoryClick('no-category')} style={{ cursor: 'pointer' }}>Задачи без категории</span>
-        </li>
-        {categories.map((category) => (
+
+        {showTaskCategories && (
+          <li className={`sidebar-main-item ${selectedCategory === 'no-category' ? 'active' : ''}`} style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+            <span style={{ color: '#bbb', fontSize: '18px', marginRight: '4px' }}>●</span>
+            <span className="sidebar-item-label" onClick={() => onCategoryClick('no-category')} style={{ cursor: 'pointer' }}>
+              Задачи без категории
+            </span>
+          </li>
+        )}
+
+        {showTaskCategories && (categories || []).map((category) => (
           <li
             key={category.id || category.name}
             onClick={() => onCategoryClick(category.name)}
@@ -136,7 +180,9 @@ const Sidebar = ({
                 cursor: 'pointer'
               }}
               title="Удалить категорию"
-            >×</button>
+            >
+              ×
+            </button>
           </li>
         ))}
       </ul>
@@ -149,6 +195,7 @@ const Sidebar = ({
             width={180}
             presetColors={['#f28b82', '#fbbc04', '#fff475', '#ccff90', '#a7ffeb', '#cbf0f8', '#aecbfa', '#d7aefb', '#fdcfe8']}
           />
+
           <input
             type="text"
             value={newTaskCategoryName}
@@ -161,9 +208,10 @@ const Sidebar = ({
               border: '1px solid #ccc',
               width: '100%',
               fontSize: '13px',
-              boxSizing: 'border-box',
+              boxSizing: 'border-box'
             }}
           />
+
           <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.4rem', gap: '8px' }}>
             <button
               style={{
@@ -179,6 +227,7 @@ const Sidebar = ({
             >
               Добавить категорию
             </button>
+
             <button
               style={{
                 ...pastelStyle,
@@ -197,29 +246,65 @@ const Sidebar = ({
         </div>
       )}
 
-      {/* Заметки */}
       <ul className="sidebar-main-list">
         <li className={`sidebar-main-item ${selectedNoteCategory === 'all' ? 'active' : ''}`}>
-          <span className="sidebar-item-label" onClick={() => onNoteCategoryClick('all')} style={{ cursor: 'pointer' }}>Все заметки</span>
-          <button
-            className="add-category-inline-btn"
-            onClick={() => setShowNoteColorPicker(true)}
-            style={{
-              color: '#5a2c63',
-              width: '24px',
-              height: '24px',
-              fontSize: '16px',
-              cursor: 'pointer',
-              fontWeight: 'bold'
-            }}
-            title="Добавить категорию заметок"
-          >+</button>
+          <span className="sidebar-item-label" onClick={() => onNoteCategoryClick('all')} style={{ cursor: 'pointer' }}>
+            Все заметки
+          </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '2px' }}>
+            <button
+              className="add-category-inline-btn"
+              onClick={() => setShowNoteColorPicker(true)}
+              style={{
+                color: '#5a2c63',
+                width: '24px',
+                height: '24px',
+                fontSize: '16px',
+                cursor: 'pointer',
+                fontWeight: 'bold'
+              }}
+              title="Добавить категорию заметок"
+            >
+              +
+            </button>
+            <button
+              onClick={() => setShowNoteCategories((prev) => !prev)}
+              style={{
+                background: 'none',
+                border: 'none',
+                color: '#5a2c63',
+                width: '20px',
+                height: '20px',
+                fontSize: '18px',
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                lineHeight: 1,
+                padding: 0,
+                position: 'relative',
+                top: '-3px',
+                transform: showNoteCategories ? 'rotate(180deg)' : 'rotate(0deg)',
+                transformOrigin: '50% 50%',
+                transition: 'transform 0.15s ease'
+              }}
+              title={showNoteCategories ? 'Скрыть категории заметок' : 'Показать категории заметок'}
+            >
+              ⌄
+            </button>
+          </div>
         </li>
-        <li className={`sidebar-main-item ${selectedNoteCategory === 'no-category' ? 'active' : ''}`} style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-          <span style={{ color: '#bbb', fontSize: '18px', marginRight: '4px' }}>●</span>
-          <span className="sidebar-item-label" onClick={() => onNoteCategoryClick('no-category')} style={{ cursor: 'pointer' }}>Заметки без категории</span>
-        </li>
-        {noteCategories.map((category) => (
+
+        {showNoteCategories && (
+          <li className={`sidebar-main-item ${selectedNoteCategory === 'no-category' ? 'active' : ''}`} style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+            <span style={{ color: '#bbb', fontSize: '18px', marginRight: '4px' }}>●</span>
+            <span className="sidebar-item-label" onClick={() => onNoteCategoryClick('no-category')} style={{ cursor: 'pointer' }}>
+              Заметки без категории
+            </span>
+          </li>
+        )}
+
+        {showNoteCategories && (noteCategories || []).map((category) => (
           <li
             key={category.id || category.name}
             onClick={() => onNoteCategoryClick(category.name)}
@@ -244,7 +329,9 @@ const Sidebar = ({
                 cursor: 'pointer'
               }}
               title="Удалить категорию"
-            >×</button>
+            >
+              ×
+            </button>
           </li>
         ))}
       </ul>
@@ -257,6 +344,7 @@ const Sidebar = ({
             width={180}
             presetColors={['#f28b82', '#fbbc04', '#fff475', '#ccff90', '#a7ffeb', '#cbf0f8', '#aecbfa', '#d7aefb', '#fdcfe8']}
           />
+
           <input
             type="text"
             value={newNoteCategoryName}
@@ -269,9 +357,10 @@ const Sidebar = ({
               border: '1px solid #ccc',
               width: '100%',
               fontSize: '13px',
-              boxSizing: 'border-box',
+              boxSizing: 'border-box'
             }}
           />
+
           <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.4rem', gap: '8px' }}>
             <button
               style={{
@@ -287,6 +376,7 @@ const Sidebar = ({
             >
               Добавить категорию
             </button>
+
             <button
               style={{
                 ...pastelStyle,
@@ -305,7 +395,6 @@ const Sidebar = ({
         </div>
       )}
 
-      {/* Диаграмма продуктивности */}
       <div>
         <ul>
           <li className={`sidebar-main-item ${selectedCategory === 'productivity' ? 'active' : ''}`} onClick={() => onCategoryClick('productivity')} style={{ cursor: 'pointer' }}>
@@ -314,7 +403,6 @@ const Sidebar = ({
         </ul>
       </div>
 
-      {/* Финансы */}
       <div>
         <ul>
           <li className={`sidebar-main-item ${selectedCategory === 'finances' ? 'active' : ''}`} onClick={() => onCategoryClick('finances')} style={{ cursor: 'pointer' }}>
@@ -323,7 +411,6 @@ const Sidebar = ({
         </ul>
       </div>
 
-      {/* Проекты */}
       <div>
         <ul>
           <li className={`sidebar-main-item ${selectedCategory === 'projects' ? 'active' : ''}`} onClick={() => onCategoryClick('projects')} style={{ cursor: 'pointer' }}>

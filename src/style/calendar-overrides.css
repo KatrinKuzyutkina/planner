@@ -116,7 +116,8 @@
 
 /* Old histogram styles (keeping for compatibility) */
 .histogram-container {
-  max-height: 270px;
+  max-height: 292px;
+  min-height: 292px;
   max-width: 350px;
   overflow-y: auto;
   border: 1px solid #ddd;

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+﻿import React, { useState, useEffect, useRef } from 'react';
 import './style/App.css';
 import './style/calendar-overrides.css';
 import Sidebar from './Sidebar';
@@ -8,10 +8,12 @@ import { SketchPicker } from 'react-color';
 import TaskHistogram from './TaskHistogram';
 import ProductivityChartSection from './ProductivityChartSection';
 import FinanceSection from './FinanceSection';
+import FinanceDateRangePicker from './FinanceDateRangePicker';
 import ProjectsSection from './ProjectsSection';
 import TaskForm from './components/TaskForm';
 import NotesForm from './components/NotesForm';
 import NotesList from './components/NotesList';
+import AiAssistantChat from './components/AiAssistantChat';
 import './style/Notes.css';
 import './style/Finance.css';
 
@@ -64,7 +66,7 @@ function App() {
   const [categories, setCategories] = useState([]);
   const [financeCategories, setFinanceCategories] = useState([]);
   const [noteCategories, setNoteCategories] = useState([]);
-  const [selectedCategory, setSelectedCategory] = useState(() => localStorage.getItem('selectedCategory') || 'all');
+  const [selectedCategory, setSelectedCategory] = useState(() => localStorage.getItem('selectedCategory') || 'home');
   const [selectedNoteCategory, setSelectedNoteCategory] = useState(() => {
     const val = localStorage.getItem('selectedNoteCategory');
     if (val === null || val === '' || val === 'null') return null;
@@ -80,6 +82,7 @@ function App() {
   const [editPassword, setEditPassword] = useState('');
   const [showTelegramModal, setShowTelegramModal] = useState(false);
   const [telegramCode, setTelegramCode] = useState('');
+  const [showAssistantChat, setShowAssistantChat] = useState(false);
   const [calendarDate, setCalendarDate] = useState(new Date());
   const [selectedDateTasks, setSelectedDateTasks] = useState([]);
 
@@ -143,24 +146,24 @@ function App() {
       setFinanceCategories(financeCatsData);
       setProjects(projectsData || []);
       setOperations((financeOpsData || []).map(o => ({ ...o, amount: (o && o.type === 'expense') ? -Math.abs(Number(o.amount)) : Math.abs(Number(o.amount)) })));
-      // Важно: если у пользователя нет сохранённого цвета, сбрасываем в белый по умолчанию
+      // Р’Р°Р¶РЅРѕ: РµСЃР»Рё Сѓ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ РЅРµС‚ СЃРѕС…СЂР°РЅС‘РЅРЅРѕРіРѕ С†РІРµС‚Р°, СЃР±СЂР°СЃС‹РІР°РµРј РІ Р±РµР»С‹Р№ РїРѕ СѓРјРѕР»С‡Р°РЅРёСЋ
       setAppBackgroundColor(settingsData.backgroundColor || '#ffffff');
       setTempBgColor(settingsData.backgroundColor || '#ffffff');
       setTempProdColor(settingsData.productivityBarColor || '#4caf50');
     } catch (error) {
-      console.error('Ошибка при загрузке данных:', error);
+      console.error('РћС€РёР±РєР° РїСЂРё Р·Р°РіСЂСѓР·РєРµ РґР°РЅРЅС‹С…:', error);
     }
   };
 
   useEffect(() => {
-    // Сброс выбора при старте
-    setSelectedCategory('all');
+    // РЎР±СЂРѕСЃ РІС‹Р±РѕСЂР° РїСЂРё СЃС‚Р°СЂС‚Рµ
+    setSelectedCategory('home');
     setSelectedNoteCategory(null);
     setSelectedProjectId(null);
-    localStorage.setItem('selectedCategory', 'all');
+    localStorage.setItem('selectedCategory', 'home');
     localStorage.setItem('selectedNoteCategory', 'null');
 
-    // Проверяем, авторизован ли пользователь по токену
+    // РџСЂРѕРІРµСЂСЏРµРј, Р°РІС‚РѕСЂРёР·РѕРІР°РЅ Р»Рё РїРѕР»СЊР·РѕРІР°С‚РµР»СЊ РїРѕ С‚РѕРєРµРЅСѓ
     (async () => {
       try {
         const me = await apiGetMe();
@@ -177,7 +180,7 @@ function App() {
     setAuthError('');
     try {
       if (authMode === 'register' && (!authPassword || authPassword.length < 8)) {
-        setAuthError('Пароль должен быть не менее 8 символов');
+        setAuthError('РџР°СЂРѕР»СЊ РґРѕР»Р¶РµРЅ Р±С‹С‚СЊ РЅРµ РјРµРЅРµРµ 8 СЃРёРјРІРѕР»РѕРІ');
         return;
       }
       if (authMode === 'login') {
@@ -187,14 +190,14 @@ function App() {
         const { user } = await apiRegister(authUsername, authPassword);
         setCurrentUser(user);
       }
-      // Сбрасываем фон перед загрузкой настроек нового пользователя,
-      // чтобы не отображался цвет предыдущего аккаунта
+      // РЎР±СЂР°СЃС‹РІР°РµРј С„РѕРЅ РїРµСЂРµРґ Р·Р°РіСЂСѓР·РєРѕР№ РЅР°СЃС‚СЂРѕРµРє РЅРѕРІРѕРіРѕ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ,
+      // С‡С‚РѕР±С‹ РЅРµ РѕС‚РѕР±СЂР°Р¶Р°Р»СЃСЏ С†РІРµС‚ РїСЂРµРґС‹РґСѓС‰РµРіРѕ Р°РєРєР°СѓРЅС‚Р°
       setAppBackgroundColor('#ffffff');
       setAuthUsername('');
       setAuthPassword('');
       await fetchAllData();
     } catch (err) {
-      setAuthError(err?.message || ('Не удалось выполнить ' + (authMode === 'login' ? 'вход' : 'регистрацию')));
+      setAuthError(err?.message || ('РќРµ СѓРґР°Р»РѕСЃСЊ РІС‹РїРѕР»РЅРёС‚СЊ ' + (authMode === 'login' ? 'РІС…РѕРґ' : 'СЂРµРіРёСЃС‚СЂР°С†РёСЋ')));
     }
   };
 
@@ -205,7 +208,7 @@ function App() {
     setNotes([]);
     setProjects([]);
     setSelectedProjectId(null);
-    // Сбрасываем фон в белый для следующего входа
+    // РЎР±СЂР°СЃС‹РІР°РµРј С„РѕРЅ РІ Р±РµР»С‹Р№ РґР»СЏ СЃР»РµРґСѓСЋС‰РµРіРѕ РІС…РѕРґР°
     setAppBackgroundColor('#ffffff');
   };
 
@@ -262,7 +265,7 @@ function App() {
       setNewFinanceCategory('');
       return true;
     } catch (error) {
-      alert('Ошибка при добавлении задачи.');
+      alert('РћС€РёР±РєР° РїСЂРё РґРѕР±Р°РІР»РµРЅРёРё Р·Р°РґР°С‡Рё.');
       return false;
     }
   };
@@ -273,8 +276,8 @@ function App() {
       await fetchAllData();
       setTasks(prev => prev.filter(task => task.id !== id));
     } catch (error) {
-      console.error('Ошибка при удалении задачи:', error);
-      alert('Ошибка при удалении задачи.');
+      console.error('РћС€РёР±РєР° РїСЂРё СѓРґР°Р»РµРЅРёРё Р·Р°РґР°С‡Рё:', error);
+      alert('РћС€РёР±РєР° РїСЂРё СѓРґР°Р»РµРЅРёРё Р·Р°РґР°С‡Рё.');
     }
   };
 
@@ -283,19 +286,19 @@ function App() {
       await apiAddCategory(category);
       await fetchAllData();
     } catch (error) {
-      alert('Ошибка при добавлении категории.');
+      alert('РћС€РёР±РєР° РїСЂРё РґРѕР±Р°РІР»РµРЅРёРё РєР°С‚РµРіРѕСЂРёРё.');
     }
   };
 
-  // проекты
+  // РїСЂРѕРµРєС‚С‹
   const addProject = async (project) => {
     try {
       const newProj = await apiAddProject(project);
       await fetchAllData();
       return newProj;
     } catch (error) {
-      console.error('Ошибка при создании проекта:', error);
-      alert('Ошибка при создании проекта');
+      console.error('РћС€РёР±РєР° РїСЂРё СЃРѕР·РґР°РЅРёРё РїСЂРѕРµРєС‚Р°:', error);
+      alert('РћС€РёР±РєР° РїСЂРё СЃРѕР·РґР°РЅРёРё РїСЂРѕРµРєС‚Р°');
       throw error;
     }
   };
@@ -306,8 +309,8 @@ function App() {
       await fetchAllData();
       setSelectedProjectId(prev => (prev === id ? null : prev));
     } catch (error) {
-      console.error('Ошибка при удалении проекта:', error);
-      alert('Ошибка при удалении проекта.');
+      console.error('РћС€РёР±РєР° РїСЂРё СѓРґР°Р»РµРЅРёРё РїСЂРѕРµРєС‚Р°:', error);
+      alert('РћС€РёР±РєР° РїСЂРё СѓРґР°Р»РµРЅРёРё РїСЂРѕРµРєС‚Р°.');
     }
   };
 
@@ -316,8 +319,8 @@ function App() {
       const newCat = await apiAddFinanceCategory({ name: category.name, color: category.color, type: category.type || 'expense' });
       setFinanceCategories(prev => [...prev, newCat]);
     } catch (error) {
-      console.error('Ошибка при добавлении категории финансов:', error);
-      alert('Ошибка при добавлении категории финансов.');
+      console.error('РћС€РёР±РєР° РїСЂРё РґРѕР±Р°РІР»РµРЅРёРё РєР°С‚РµРіРѕСЂРёРё С„РёРЅР°РЅСЃРѕРІ:', error);
+      alert('РћС€РёР±РєР° РїСЂРё РґРѕР±Р°РІР»РµРЅРёРё РєР°С‚РµРіРѕСЂРёРё С„РёРЅР°РЅСЃРѕРІ.');
     }
   };
 
@@ -326,8 +329,8 @@ function App() {
       await apiUpdateFinanceCategory(cat.id, { name: cat.name, color: cat.color, type: cat.type });
       setFinanceCategories(prev => prev.map(c => c.id === cat.id ? { ...c, ...cat } : c));
     } catch (error) {
-      console.error('Ошибка при обновлении категории финансов:', error);
-      alert('Ошибка при обновлении категории финансов.');
+      console.error('РћС€РёР±РєР° РїСЂРё РѕР±РЅРѕРІР»РµРЅРёРё РєР°С‚РµРіРѕСЂРёРё С„РёРЅР°РЅСЃРѕРІ:', error);
+      alert('РћС€РёР±РєР° РїСЂРё РѕР±РЅРѕРІР»РµРЅРёРё РєР°С‚РµРіРѕСЂРёРё С„РёРЅР°РЅСЃРѕРІ.');
     }
   };
 
@@ -336,8 +339,8 @@ function App() {
       await apiDeleteFinanceCategory(id);
       setFinanceCategories(prev => prev.filter(c => c.id !== id));
     } catch (error) {
-      console.error('Ошибка при удалении категории финансов:', error);
-      alert('Ошибка при удалении категории финансов.');
+      console.error('РћС€РёР±РєР° РїСЂРё СѓРґР°Р»РµРЅРёРё РєР°С‚РµРіРѕСЂРёРё С„РёРЅР°РЅСЃРѕРІ:', error);
+      alert('РћС€РёР±РєР° РїСЂРё СѓРґР°Р»РµРЅРёРё РєР°С‚РµРіРѕСЂРёРё С„РёРЅР°РЅСЃРѕРІ.');
     }
   };
 
@@ -352,8 +355,8 @@ function App() {
       });
       setOperations(prev => prev.map(o => o.id === op.id ? { ...o, ...op, amount: (op && op.type === 'expense') ? -Math.abs(Number(op.amount)) : Math.abs(Number(op.amount)) } : o));
     } catch (error) {
-      console.error('Ошибка при обновлении операции:', error);
-      alert('Ошибка при обновлении операции.');
+      console.error('РћС€РёР±РєР° РїСЂРё РѕР±РЅРѕРІР»РµРЅРёРё РѕРїРµСЂР°С†РёРё:', error);
+      alert('РћС€РёР±РєР° РїСЂРё РѕР±РЅРѕРІР»РµРЅРёРё РѕРїРµСЂР°С†РёРё.');
     }
   };
 
@@ -362,8 +365,8 @@ function App() {
       await apiDeleteFinanceOperation(id);
       setOperations(prev => prev.filter(o => o.id !== id));
     } catch (error) {
-      console.error('Ошибка при удалении операции:', error);
-      alert('Ошибка при удалении операции.');
+      console.error('РћС€РёР±РєР° РїСЂРё СѓРґР°Р»РµРЅРёРё РѕРїРµСЂР°С†РёРё:', error);
+      alert('РћС€РёР±РєР° РїСЂРё СѓРґР°Р»РµРЅРёРё РѕРїРµСЂР°С†РёРё.');
     }
   };
 
@@ -378,7 +381,7 @@ function App() {
       await apiDeleteCategory(id);
       await fetchAllData();
     } catch (error) {
-      alert('Ошибка при удалении категории.');
+      alert('РћС€РёР±РєР° РїСЂРё СѓРґР°Р»РµРЅРёРё РєР°С‚РµРіРѕСЂРёРё.');
     }
   };
 
@@ -387,7 +390,7 @@ function App() {
       await apiAddNoteCategory(category);
       await fetchAllData();
     } catch (error) {
-      alert('Ошибка при добавлении категории заметок.');
+      alert('РћС€РёР±РєР° РїСЂРё РґРѕР±Р°РІР»РµРЅРёРё РєР°С‚РµРіРѕСЂРёРё Р·Р°РјРµС‚РѕРє.');
     }
   };
 
@@ -404,7 +407,7 @@ function App() {
       await apiDeleteNote(id);
       await fetchAllData();
     } catch (error) {
-      alert('Ошибка при удалении заметки.');
+      alert('РћС€РёР±РєР° РїСЂРё СѓРґР°Р»РµРЅРёРё Р·Р°РјРµС‚РєРё.');
     }
   };
   const editNote = async (id, newTitle, newText, category) => {
@@ -412,7 +415,7 @@ function App() {
       await apiUpdateNote(id, { title: newTitle, text: newText, category }); 
       await fetchAllData(); 
     } catch (error) {
-      alert('Ошибка при редактировании заметки.');
+      alert('РћС€РёР±РєР° РїСЂРё СЂРµРґР°РєС‚РёСЂРѕРІР°РЅРёРё Р·Р°РјРµС‚РєРё.');
     }
   };
 
@@ -428,7 +431,7 @@ function App() {
       await apiUpdateTask(taskId, formattedTask);
       await fetchAllData();
     } catch (error) {
-      alert('Ошибка при редактировании задачи.');
+      alert('РћС€РёР±РєР° РїСЂРё СЂРµРґР°РєС‚РёСЂРѕРІР°РЅРёРё Р·Р°РґР°С‡Рё.');
     }
   };
 
@@ -442,7 +445,7 @@ function App() {
       setAppBackgroundColor(tempBgColor);
       setShowBgPicker(false);
     } catch (error) {
-      alert('Ошибка при сохранении цвета фона.');
+      alert('РћС€РёР±РєР° РїСЂРё СЃРѕС…СЂР°РЅРµРЅРёРё С†РІРµС‚Р° С„РѕРЅР°.');
     }
   };
 
@@ -460,12 +463,12 @@ function App() {
       setEditPassword('');
       setShowSettings(false);
     } catch (error) {
-      alert(error?.message || 'Ошибка при сохранении настроек.');
+      alert(error?.message || 'РћС€РёР±РєР° РїСЂРё СЃРѕС…СЂР°РЅРµРЅРёРё РЅР°СЃС‚СЂРѕРµРє.');
     }
   };
 
   const connectTelegram = async () => {
-    // Генерируем 6-значный код
+    // Р“РµРЅРµСЂРёСЂСѓРµРј 6-Р·РЅР°С‡РЅС‹Р№ РєРѕРґ
     const code = Math.floor(100000 + Math.random() * 900000).toString();
     setTelegramCode(code);
     setShowTelegramModal(true);
@@ -477,7 +480,7 @@ function App() {
       await apiAddNote({ title: noteTitle, text: noteText, category });
       await fetchAllData();
     } catch (error) {
-      alert('Ошибка при добавлении заметки.');
+      alert('РћС€РёР±РєР° РїСЂРё РґРѕР±Р°РІР»РµРЅРёРё Р·Р°РјРµС‚РєРё.');
     }
   };
 
@@ -599,32 +602,211 @@ function App() {
     setSelectedProjectId(id);
   };
 
+  const activeProjectId = selectedProjectId !== null && !isNaN(Number(selectedProjectId))
+    ? Number(selectedProjectId)
+    : null;
+  const activeProject = activeProjectId !== null
+    ? (projects || []).find((project) => Number(project.id) === activeProjectId) || null
+    : null;
+  const assistantContext = {
+    selectedProject: activeProject
+      ? {
+          id: activeProject.id,
+          name: activeProject.name,
+          description: activeProject.description || '',
+          status: activeProject.status || 'active',
+          totalIncome: activeProject.totalIncome || 0,
+          totalExpense: activeProject.totalExpense || 0,
+          profit: activeProject.profit || 0
+        }
+      : null
+  };
+  const [showHomeDateRangePicker, setShowHomeDateRangePicker] = useState(false);
+  const [homeDateRangeStart, setHomeDateRangeStart] = useState(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0];
+  });
+  const [homeDateRangeEnd, setHomeDateRangeEnd] = useState(() => new Date().toISOString().split('T')[0]);
+  const isInSelectedHomePeriod = (value) => {
+    if (!value) return false;
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return false;
+    const startDate = new Date(homeDateRangeStart);
+    const endDate = new Date(homeDateRangeEnd);
+    startDate.setHours(0, 0, 0, 0);
+    endDate.setHours(23, 59, 59, 999);
+    return date >= startDate && date <= endDate;
+  };
+
+  const completedTasksCount = (tasks || [])
+    .filter((task) => !!task.completed)
+    .filter((task) => isInSelectedHomePeriod(task?.dueDate))
+    .length;
+
+  const activeProjectsCount = (projects || [])
+    .filter((project) => project?.status !== 'completed')
+    .length;
+
+  const totalIncomeAmount = (operations || [])
+    .filter((op) => isInSelectedHomePeriod(op?.date))
+    .filter((op) => Number(op.amount) > 0)
+    .reduce((sum, op) => sum + Number(op.amount), 0);
+
+  const totalExpenseAmount = Math.abs((operations || [])
+    .filter((op) => isInSelectedHomePeriod(op?.date))
+    .filter((op) => Number(op.amount) < 0)
+    .reduce((sum, op) => sum + Number(op.amount), 0));
+  const totalProfitAmount = totalIncomeAmount - totalExpenseAmount;
+  const formatRub = (value) => `${Math.round(value).toLocaleString('ru-RU')} \u20BD`;
+  const stripHtml = (html) => String(html || '')
+    .replace(/<\s*br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|li|h[1-6])>/gi, '\n')
+    .replace(/<li[^>]*>/gi, '- ')
+    .replace(/<[^>]*>/g, '')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/\r\n/g, '\n')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  const completedTasksInRange = (tasks || [])
+    .filter((task) => !!task.completed)
+    .filter((task) => isInSelectedHomePeriod(task?.dueDate));
+  const weekdayLabels = ['\u041f\u043d', '\u0412\u0442', '\u0421\u0440', '\u0427\u0442', '\u041f\u0442', '\u0421\u0431', '\u0412\u0441'];
+  const weekdayFullLabels = [
+    '\u043f\u043e\u043d\u0435\u0434\u0435\u043b\u044c\u043d\u0438\u043a',
+    '\u0432\u0442\u043e\u0440\u043d\u0438\u043a',
+    '\u0441\u0440\u0435\u0434\u0430',
+    '\u0447\u0435\u0442\u0432\u0435\u0440\u0433',
+    '\u043f\u044f\u0442\u043d\u0438\u0446\u0430',
+    '\u0441\u0443\u0431\u0431\u043e\u0442\u0430',
+    '\u0432\u043e\u0441\u043a\u0440\u0435\u0441\u0435\u043d\u044c\u0435'
+  ];
+  const weekdayCounts = completedTasksInRange.reduce((acc, task) => {
+    const date = new Date(task?.dueDate);
+    if (Number.isNaN(date.getTime())) return acc;
+    const index = (date.getDay() + 6) % 7;
+    acc[index] += 1;
+    return acc;
+  }, [0, 0, 0, 0, 0, 0, 0]);
+  const maxWeekdayCount = Math.max(...weekdayCounts, 0);
+  const mostProductiveDayIndex = weekdayCounts.findIndex((count) => count === maxWeekdayCount);
+  const mostProductiveDayLabel = maxWeekdayCount > 0 && mostProductiveDayIndex >= 0
+    ? weekdayFullLabels[mostProductiveDayIndex]
+    : '-';
+  const averagePerDayCount = Math.round(
+    weekdayCounts.reduce((sum, value) => sum + value, 0) / weekdayCounts.length
+  );
+  const latestNotes = [...(notes || [])]
+    .sort((a, b) => {
+      const aTime = new Date(a?.updatedAt || a?.createdAt || 0).getTime();
+      const bTime = new Date(b?.updatedAt || b?.createdAt || 0).getTime();
+      if (!Number.isNaN(aTime) && !Number.isNaN(bTime) && aTime !== bTime) return bTime - aTime;
+      return Number(b?.id || 0) - Number(a?.id || 0);
+    })
+    .slice(0, 3);
+  const expenseOperationsInRange = (operations || [])
+    .filter((op) => isInSelectedHomePeriod(op?.date))
+    .filter((op) => Number(op?.amount) < 0);
+  const totalExpensesInRange = expenseOperationsInRange
+    .reduce((sum, op) => sum + Math.abs(Number(op?.amount) || 0), 0);
+  const expenseCategoryTotals = expenseOperationsInRange.reduce((acc, op) => {
+    const key = op?.category || '\u0414\u0440\u0443\u0433\u043e\u0435';
+    const value = Math.abs(Number(op?.amount) || 0);
+    acc[key] = (acc[key] || 0) + value;
+    return acc;
+  }, {});
+  const expenseCategoryStats = Object.keys(expenseCategoryTotals)
+    .map((name) => {
+      const category = (financeCategories || []).find((c) => c?.name === name);
+      const value = expenseCategoryTotals[name];
+      return {
+        name,
+        value,
+        percent: totalExpensesInRange > 0 ? Math.round((value / totalExpensesInRange) * 100) : 0,
+        color: category?.color || '#d9c7f2'
+      };
+    })
+    .sort((a, b) => b.value - a.value);
+  const donutGradient = (() => {
+    if (expenseCategoryStats.length === 0) return '#f1edf7';
+    let current = 0;
+    const stops = expenseCategoryStats.map((item) => {
+      const start = current;
+      const end = Math.min(100, current + (item.value / totalExpensesInRange) * 100);
+      current = end;
+      return `${item.color} ${start}% ${end}%`;
+    });
+    return `conic-gradient(${stops.join(', ')})`;
+  })();
+  const topExpenseCategory = expenseCategoryStats[0] || null;
+  const topExpenseCategoryShare = totalExpensesInRange > 0 && topExpenseCategory
+    ? Math.round((topExpenseCategory.value / totalExpensesInRange) * 100)
+    : 0;
+  const expenseByDay = expenseOperationsInRange.reduce((acc, op) => {
+    const key = String(op?.date || '').slice(0, 10);
+    if (!key) return acc;
+    acc[key] = (acc[key] || 0) + Math.abs(Number(op?.amount) || 0);
+    return acc;
+  }, {});
+  const topExpenseDayEntry = Object.entries(expenseByDay).sort((a, b) => b[1] - a[1])[0] || null;
+  const topExpenseDayLabel = topExpenseDayEntry
+    ? new Date(topExpenseDayEntry[0]).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })
+    : '-';
+  const topExpenseDayAmount = topExpenseDayEntry ? topExpenseDayEntry[1] : 0;
+  const activeProjectsForHome = (projects || [])
+    .filter((project) => project?.status !== 'completed')
+    .slice()
+    .sort((a, b) => Number(b?.id || 0) - Number(a?.id || 0))
+    .slice(0, 3)
+    .map((project) => {
+      const total = Number(project?.totalTasks || project?.taskCount || 0);
+      const done = Number(project?.completedTasks || 0);
+      const progress = total > 0 ? Math.round((done / total) * 100) : 0;
+      const computedProfit = Number(project?.totalIncome || 0) - Number(project?.totalExpense || 0);
+      const profit = Number.isFinite(Number(project?.profit)) ? Number(project?.profit) : computedProfit;
+      return { ...project, progress, profit };
+    });
+  const getHomeDateRangeDisplay = () => {
+    const start = new Date(homeDateRangeStart);
+    const end = new Date(homeDateRangeEnd);
+    const isSameDay = homeDateRangeStart === homeDateRangeEnd;
+    if (isSameDay) {
+      return start.toLocaleDateString('ru-RU');
+    }
+    return `${start.toLocaleDateString('ru-RU')} - ${end.toLocaleDateString('ru-RU')}`;
+  };
+  const handleHomeDateRangeApply = (startDate, endDate) => {
+    setHomeDateRangeStart(startDate);
+    setHomeDateRangeEnd(endDate);
+    setShowHomeDateRangePicker(false);
+  };
+
   if (!currentUser) {
     return (
       <div className="App" style={{ backgroundColor: '#ffffff', minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <form onSubmit={handleAuthSubmit} style={{ background: '#fff', padding: 24, borderRadius: 12, boxShadow: '0 6px 24px rgba(0,0,0,0.08)', width: 360 }}>
-          <h2 style={{ marginTop: 0, marginBottom: 16 }}>{authMode === 'login' ? 'Вход' : 'Регистрация'}</h2>
+          <h2 style={{ marginTop: 0, marginBottom: 16 }}>{authMode === 'login' ? 'Р’С…РѕРґ' : 'Р РµРіРёСЃС‚СЂР°С†РёСЏ'}</h2>
           <input
             type="text"
-            placeholder="Логин"
+            placeholder="Р›РѕРіРёРЅ"
             value={authUsername}
             onChange={(e) => setAuthUsername(e.target.value)}
             style={{ width: '100%', padding: 10, marginBottom: 10, borderRadius: 8, border: '1px solid #ccc' }}
           />
           <input
             type="password"
-            placeholder="Пароль"
+            placeholder="РџР°СЂРѕР»СЊ"
             value={authPassword}
             onChange={(e) => setAuthPassword(e.target.value)}
             style={{ width: '100%', padding: 10, marginBottom: 10, borderRadius: 8, border: '1px solid #ccc' }}
           />
           {authError && <div style={{ color: '#c00', marginBottom: 10 }}>{authError}</div>}
           <button type="submit" style={{ width: '100%', padding: 10, borderRadius: 8, border: '1px solid #aaa', background: '#c7c3dc', fontWeight: 'bold' }}>
-            {authMode === 'login' ? 'Войти' : 'Зарегистрироваться'}
+            {authMode === 'login' ? 'Р’РѕР№С‚Рё' : 'Р—Р°СЂРµРіРёСЃС‚СЂРёСЂРѕРІР°С‚СЊСЃСЏ'}
           </button>
           <div style={{ marginTop: 12, textAlign: 'center' }}>
             <button type="button" onClick={() => setAuthMode(authMode === 'login' ? 'register' : 'login')} style={{ background: 'transparent', border: 'none', color: '#5a2c63', cursor: 'pointer' }}>
-              {authMode === 'login' ? 'Нет аккаунта? Регистрация' : 'Уже есть аккаунт? Войти'}
+              {authMode === 'login' ? 'РќРµС‚ Р°РєРєР°СѓРЅС‚Р°? Р РµРіРёСЃС‚СЂР°С†РёСЏ' : 'РЈР¶Рµ РµСЃС‚СЊ Р°РєРєР°СѓРЅС‚? Р’РѕР№С‚Рё'}
             </button>
           </div>
         </form>
@@ -636,12 +818,28 @@ function App() {
     <div className="App" style={{ backgroundColor: showBgPicker ? tempBgColor : appBackgroundColor }}>
       <div className="container">
         <div style={{ position: 'absolute', top: 20, right: 20, display: 'flex', gap: 8, zIndex: 2002 }}>
+          <button
+            onClick={() => setShowAssistantChat(true)}
+            style={{ padding: '6px 10px', borderRadius: 8, border: '1px solid #c8d4f2', background: '#edf2ff', color: '#2f4fb6', cursor: 'pointer', fontWeight: 600 }}
+          > AI помощник
+          </button>
           <button onClick={() => { setEditUsername(currentUser?.username || ''); setEditPassword(''); setShowSettings(true); }} style={{ padding: '6px 10px', borderRadius: 8, border: '1px solid #ccc', background: '#e6d6ea', color: '#5a2c63', cursor: 'pointer' }} title="Настройки">👤 {currentUser?.username}</button>
           <button onClick={handleLogout} style={{ padding: '6px 10px', borderRadius: 8, border: '1px solid #ccc', background: '#e6d6ea', color: '#5a2c63', cursor: 'pointer' }}>Выйти</button>
         </div>
 
+        <AiAssistantChat
+          isOpen={showAssistantChat}
+          onClose={() => setShowAssistantChat(false)}
+          context={assistantContext}
+          projectId={activeProjectId}
+        />
+
         <div style={{ position: 'absolute', top: 60, right: 20, zIndex: 2001 }}>
-          <button className="bg-color-picker" onClick={() => setShowBgPicker(!showBgPicker)} style={{ minWidth: 'auto', padding: '6px 32px', background: '#e6d6ea', color: '#5a2c63' }}>
+          <button
+            className="bg-color-picker"
+            onClick={() => setShowBgPicker(!showBgPicker)}
+            style={{ minWidth: 'auto', padding: '6px 32px', background: '#e6d6ea', color: '#5a2c63' }}
+          >
             Изменить фон
           </button>
         </div>
@@ -649,22 +847,22 @@ function App() {
         {showSettings && (
           <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 3000 }}>
             <div style={{ width: 420, maxWidth: '90%', background: '#fff', borderRadius: 10, padding: 18, boxShadow: '0 10px 30px rgba(0,0,0,0.2)' }}>
-              <h3 style={{ marginTop: 0 }}>Настройки</h3>
-              <div style={{ marginBottom: 8 }}>Текущий пользователь: <strong>{currentUser?.username}</strong></div>
+              <h3 style={{ marginTop: 0 }}>РќР°СЃС‚СЂРѕР№РєРё</h3>
+              <div style={{ marginBottom: 8 }}>РўРµРєСѓС‰РёР№ РїРѕР»СЊР·РѕРІР°С‚РµР»СЊ: <strong>{currentUser?.username}</strong></div>
               <div style={{ marginBottom: 10, marginTop: 28 }}>
-                <label style={{ display: 'block', marginBottom: 6 }}>Никнейм</label>
-                <input value={editUsername} onChange={(e) => setEditUsername(e.target.value)} placeholder="Новый никнейм" style={{ width: '100%', padding: 8, borderRadius: 6, border: '1px solid #ccc' }} />
+                <label style={{ display: 'block', marginBottom: 6 }}>РќРёРєРЅРµР№Рј</label>
+                <input value={editUsername} onChange={(e) => setEditUsername(e.target.value)} placeholder="РќРѕРІС‹Р№ РЅРёРєРЅРµР№Рј" style={{ width: '100%', padding: 8, borderRadius: 6, border: '1px solid #ccc' }} />
               </div>
               <div style={{ marginBottom: 14 }}>
-                <label style={{ display: 'block', marginBottom: 6 }}>Новый пароль</label>
-                <input value={editPassword} onChange={(e) => setEditPassword(e.target.value)} type="password" placeholder="Оставьте пустым, если не менять" style={{ width: '100%', padding: 8, borderRadius: 6, border: '1px solid #ccc' }} />
+                <label style={{ display: 'block', marginBottom: 6 }}>РќРѕРІС‹Р№ РїР°СЂРѕР»СЊ</label>
+                <input value={editPassword} onChange={(e) => setEditPassword(e.target.value)} type="password" placeholder="РћСЃС‚Р°РІСЊС‚Рµ РїСѓСЃС‚С‹Рј, РµСЃР»Рё РЅРµ РјРµРЅСЏС‚СЊ" style={{ width: '100%', padding: 8, borderRadius: 6, border: '1px solid #ccc' }} />
               </div>
               <div style={{ marginBottom: 14 }}>
-                <button onClick={connectTelegram} style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: 'none', background: '#846eaf', color: '#fff', cursor: 'pointer', fontWeight: '500' }}>Подключиться к Telegram</button>
+                <button onClick={connectTelegram} style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: 'none', background: '#846eaf', color: '#fff', cursor: 'pointer', fontWeight: '500' }}>РџРѕРґРєР»СЋС‡РёС‚СЊСЃСЏ Рє Telegram</button>
               </div>
               <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-                <button onClick={() => setShowSettings(false)} style={{ padding: '8px 16px', borderRadius: 8, border: '1px solid #ccc', background: '#f5f5f5', cursor: 'pointer' }}>Отменить</button>
-                <button onClick={saveSettings} style={{ padding: '8px 16px', borderRadius: 8, border: 'none', background: '#c7c3dc', color: '#5a2c63', cursor: 'pointer', fontWeight: '500' }}>Сохранить</button>
+                <button onClick={() => setShowSettings(false)} style={{ padding: '8px 16px', borderRadius: 8, border: '1px solid #ccc', background: '#f5f5f5', cursor: 'pointer' }}>РћС‚РјРµРЅРёС‚СЊ</button>
+                <button onClick={saveSettings} style={{ padding: '8px 16px', borderRadius: 8, border: 'none', background: '#c7c3dc', color: '#5a2c63', cursor: 'pointer', fontWeight: '500' }}>РЎРѕС…СЂР°РЅРёС‚СЊ</button>
               </div>
             </div>
           </div>
@@ -673,31 +871,31 @@ function App() {
         {showTelegramModal && (
           <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 3001 }}>
             <div style={{ width: 420, maxWidth: '90%', background: '#fff', borderRadius: 10, padding: 24, boxShadow: '0 10px 30px rgba(0,0,0,0.2)', textAlign: 'center' }}>
-              <h3 style={{ marginTop: 0, marginBottom: 20 }}>Подключение к Telegram</h3>
+              <h3 style={{ marginTop: 0, marginBottom: 20 }}>РџРѕРґРєР»СЋС‡РµРЅРёРµ Рє Telegram</h3>
               <div style={{ marginBottom: 20 }}>
-                <p style={{ fontSize: 14, color: '#666', marginBottom: 8 }}>Ваш код подключения:</p>
+                <p style={{ fontSize: 14, color: '#666', marginBottom: 8 }}>Р’Р°С€ РєРѕРґ РїРѕРґРєР»СЋС‡РµРЅРёСЏ:</p>
                 <div style={{ fontSize: 48, fontWeight: 'bold', color: '#5a2c63', fontFamily: 'monospace', letterSpacing: 8, marginBottom: 20 }}>
                   {telegramCode}
                 </div>
               </div>
               <div style={{ marginBottom: 20, padding: 12, background: '#f5f5f5', borderRadius: 8 }}>
-                <p style={{ fontSize: 12, color: '#999', marginTop: 0 }}>Перейдите по ссылке и введите код:</p>
+                <p style={{ fontSize: 12, color: '#999', marginTop: 0 }}>РџРµСЂРµР№РґРёС‚Рµ РїРѕ СЃСЃС‹Р»РєРµ Рё РІРІРµРґРёС‚Рµ РєРѕРґ:</p>
                 <a href="https://t.me/FlowTasker_bot" target="_blank" rel="noopener noreferrer" style={{ fontSize: 16, color: '#0088cc', textDecoration: 'none', fontWeight: '500' }}>
                   https://t.me/FlowTasker_bot
                 </a>
               </div>
               <button onClick={() => setShowTelegramModal(false)} style={{ width: '100%', padding: '12px', borderRadius: 8, border: 'none', background: '#c7c3dc', color: '#5a2c63', cursor: 'pointer', fontWeight: '500', fontSize: 16 }}>
-                Готово
+                Р“РѕС‚РѕРІРѕ
               </button>
             </div>
           </div>
         )}
-        {/* Отступ сверху, чтобы избежать наложения элементов */}
+        {/* РћС‚СЃС‚СѓРї СЃРІРµСЂС…Сѓ, С‡С‚РѕР±С‹ РёР·Р±РµР¶Р°С‚СЊ РЅР°Р»РѕР¶РµРЅРёСЏ СЌР»РµРјРµРЅС‚РѕРІ */}
         <div style={{ height: 60 }} />
         <button
           className="hamburger-menu"
           onClick={toggleSidebar}
-          aria-label="Открыть меню"
+          aria-label="РћС‚РєСЂС‹С‚СЊ РјРµРЅСЋ"
           style={{
             display: typeof window !== 'undefined' && window.innerWidth <= 900 ? 'block' : 'none',
             position: 'absolute',
@@ -746,20 +944,297 @@ function App() {
             <div className="color-picker-right">
               <SketchPicker color={tempBgColor} onChangeComplete={(color) => setTempBgColor(color.hex)} />
               <div className="picker-buttons">
-                <button className="save-button" onClick={saveBgColor}>Сохранить</button>
+                <button className="save-button" onClick={saveBgColor}>РЎРѕС…СЂР°РЅРёС‚СЊ</button>
                 <button className="cancel-button" onClick={() => {
                   setTempBgColor(appBackgroundColor);
                   setShowBgPicker(false);
-                }}>Отмена</button>
+                }}>РћС‚РјРµРЅР°</button>
               </div>
             </div>
           )}
-          {/* --- Диаграмма продуктивности --- */}
+          {selectedCategory === 'home' && (
+            <div style={{ marginTop: '16px' }}>
+              <div style={{ display: 'flex', justifyContent: 'flex-start', marginBottom: '30px', marginTop: '2px' }}>
+                <button
+                  onClick={() => setShowHomeDateRangePicker(true)}
+                  style={{
+                    border: '1px solid #c9b2da',
+                    borderRadius: '10px',
+                    padding: '8px 14px',
+                    color: '#5a2c63',
+                    fontWeight: '500',
+                    background: '#dfd2eb',
+                    fontSize: '14px',
+                    lineHeight: 1,
+                    cursor: 'pointer'
+                  }}
+                >
+                  {getHomeDateRangeDisplay()}
+                </button>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(160px, 1fr))', gap: '14px', marginTop: '24px' }}>
+                <div
+                  onClick={() => {
+                    setSelectedCategory('all');
+                    setSelectedNoteCategory(null);
+                    setSelectedProjectId(null);
+                  }}
+                  style={{ background: '#fff', border: '1px solid #ece8f3', borderRadius: '12px', padding: '16px', cursor: 'pointer' }}
+                >
+                  <div style={{ fontSize: '12px', color: '#7b6b8b', marginBottom: '10px' }}>Выполнено задач</div>
+                  <div style={{ fontSize: '28px', color: '#2f2b35', fontWeight: '400', lineHeight: 1 }}>{completedTasksCount}</div>
+                </div>
+                <div
+                  onClick={() => {
+                    setSelectedCategory('projects');
+                    setSelectedNoteCategory(null);
+                    setSelectedProjectId(null);
+                  }}
+                  style={{ background: '#fff', border: '1px solid #ece8f3', borderRadius: '12px', padding: '16px', cursor: 'pointer' }}
+                >
+                  <div style={{ fontSize: '12px', color: '#7b6b8b', marginBottom: '10px' }}>Активных проектов</div>
+                  <div style={{ fontSize: '28px', color: '#2f2b35', fontWeight: '400', lineHeight: 1 }}>{activeProjectsCount}</div>
+                </div>
+                <div
+                  onClick={() => {
+                    setSelectedCategory('finances');
+                    setSelectedNoteCategory(null);
+                    setSelectedProjectId(null);
+                  }}
+                  style={{ background: '#fff', border: '1px solid #ece8f3', borderRadius: '12px', padding: '16px', cursor: 'pointer' }}
+                >
+                  <div style={{ fontSize: '12px', color: '#7b6b8b', marginBottom: '10px' }}>Доход</div>
+                  <div style={{ fontSize: '30px', color: '#1d7f3f', fontWeight: '400', lineHeight: 1 }}>{formatRub(totalIncomeAmount)}</div>
+                </div>
+                <div
+                  onClick={() => {
+                    setSelectedCategory('finances');
+                    setSelectedNoteCategory(null);
+                    setSelectedProjectId(null);
+                  }}
+                  style={{ background: '#fff', border: '1px solid #ece8f3', borderRadius: '12px', padding: '16px', cursor: 'pointer' }}
+                >
+                  <div style={{ fontSize: '12px', color: '#7b6b8b', marginBottom: '10px' }}>Расход</div>
+                  <div style={{ fontSize: '30px', color: '#5b466f', fontWeight: '400', lineHeight: 1 }}>{formatRub(totalExpenseAmount)}</div>
+                </div>
+                <div
+                  onClick={() => {
+                    setSelectedCategory('finances');
+                    setSelectedNoteCategory(null);
+                    setSelectedProjectId(null);
+                  }}
+                  style={{ background: '#d6c6eb', border: '1px solid #cbb7e6', borderRadius: '12px', padding: '16px', cursor: 'pointer' }}
+                >
+                  <div style={{ fontSize: '12px', color: '#5b466f', marginBottom: '10px' }}>Бюджет</div>
+                  <div style={{ fontSize: '30px', color: '#3a2d4c', fontWeight: '400', lineHeight: 1 }}>{formatRub(totalProfitAmount)}</div>
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(280px, 1fr)', gap: '16px', marginTop: '22px' }}>
+                <div
+                  onClick={() => {
+                    setSelectedCategory('productivity');
+                    setSelectedNoteCategory(null);
+                    setSelectedProjectId(null);
+                  }}
+                  style={{ background: '#fff', border: '1px solid #ece8f3', borderRadius: '12px', padding: '16px', cursor: 'pointer' }}
+                >
+                  <div style={{ fontSize: '28px', fontWeight: '400', color: '#33263f', marginBottom: '12px' }}>
+                    {'\u041f\u0440\u043e\u0434\u0443\u043a\u0442\u0438\u0432\u043d\u043e\u0441\u0442\u044c \u0437\u0430 \u043f\u0435\u0440\u0438\u043e\u0434'}
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(120px, 1fr))', gap: '10px', marginBottom: '14px' }}>
+                    <div style={{ background: '#f7f3fc', border: '1px solid #ece8f3', borderRadius: '10px', padding: '10px 12px' }}>
+                      <div style={{ fontSize: '12px', color: '#7a6b8a', marginBottom: '6px' }}>{'\u0421\u0430\u043c\u044b\u0439 \u043f\u0440\u043e\u0434\u0443\u043a\u0442\u0438\u0432\u043d\u044b\u0439 \u0434\u0435\u043d\u044c'}</div>
+                      <div style={{ fontSize: '23px', color: '#2f2b35', fontWeight: '400', lineHeight: 1.1, textTransform: 'capitalize' }}>{mostProductiveDayLabel}</div>
+                    </div>
+                    <div style={{ background: '#f7f3fc', border: '1px solid #ece8f3', borderRadius: '10px', padding: '10px 12px' }}>
+                      <div style={{ fontSize: '12px', color: '#7a6b8a', marginBottom: '6px' }}>{'\u0421\u0440\u0435\u0434\u043d\u0435\u0435 \u0432 \u0434\u0435\u043d\u044c'}</div>
+                      <div style={{ fontSize: '23px', color: '#2f2b35', fontWeight: '400', lineHeight: 1.1 }}>{`${averagePerDayCount} \u0437\u0430\u0434\u0430\u0447`}</div>
+                    </div>
+                    <div style={{ background: '#f7f3fc', border: '1px solid #ece8f3', borderRadius: '10px', padding: '10px 12px' }}>
+                      <div style={{ fontSize: '12px', color: '#7a6b8a', marginBottom: '6px' }}>{'\u041b\u0443\u0447\u0448\u0438\u0439 \u0440\u0435\u0437\u0443\u043b\u044c\u0442\u0430\u0442'}</div>
+                      <div style={{ fontSize: '23px', color: '#2f2b35', fontWeight: '400', lineHeight: 1.1 }}>{`${maxWeekdayCount} \u0437\u0430\u0434\u0430\u0447`}</div>
+                    </div>
+                  </div>
+
+                  <div style={{ height: '238px', border: '1px solid #f1edf7', borderRadius: '10px', padding: '12px 10px 8px', background: '#fcfaff' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', alignItems: 'end', gap: '8px', height: '100%' }}>
+                      {weekdayCounts.map((count, index) => {
+                        const denominator = maxWeekdayCount > 0 ? maxWeekdayCount : 1;
+                        const barHeight = count > 0 ? Math.max((count / denominator) * 150, 8) : 0;
+                        return (
+                          <div key={`weekday-${index}`} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', height: '100%' }}>
+                            <div style={{ minHeight: '20px', fontSize: '13px', color: '#6f6280', marginBottom: '6px' }}>{count > 0 ? count : ''}</div>
+                            <div style={{ width: '100%', maxWidth: '54px', height: `${barHeight}px`, borderRadius: '9px 9px 6px 6px', background: '#c7b0e8', transition: 'height 0.25s ease' }} />
+                            <div style={{ marginTop: '8px', fontSize: '13px', color: '#7b6b8b' }}>{weekdayLabels[index]}</div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                <div
+                  onClick={() => {
+                    setSelectedNoteCategory('all');
+                    setSelectedCategory(null);
+                    setSelectedProjectId(null);
+                  }}
+                  style={{ background: '#fff', border: '1px solid #ece8f3', borderRadius: '12px', padding: '16px', cursor: 'pointer' }}
+                >
+                  <div style={{ fontSize: '28px', fontWeight: '400', color: '#33263f', marginBottom: '12px' }}>
+                    {'\u041f\u043e\u0441\u043b\u0435\u0434\u043d\u0438\u0435 \u0437\u0430\u043c\u0435\u0442\u043a\u0438'}
+                  </div>
+                  <div style={{ display: 'grid', gap: '10px' }}>
+                    {latestNotes.length > 0 ? latestNotes.map((note) => {
+                      const noteTitle = (note?.title || '\u0411\u0435\u0437 \u043d\u0430\u0437\u0432\u0430\u043d\u0438\u044f').trim();
+                      const noteText = stripHtml(note?.text);
+                      return (
+                        <div key={`home-note-${note.id}`} style={{ border: '1px solid #ece8f3', borderRadius: '10px', padding: '8px 10px', background: '#fcfbff', height: '86px', overflow: 'hidden' }}>
+                          <div style={{ fontSize: '15px', fontWeight: '400', color: '#3b2f4d', marginBottom: '6px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            {noteTitle}
+                          </div>
+                          <div
+                            style={{
+                              fontSize: '13px',
+                              color: '#6f6280',
+                              lineHeight: 1.35,
+                              whiteSpace: 'pre-line',
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              display: '-webkit-box',
+                              WebkitLineClamp: 3,
+                              WebkitBoxOrient: 'vertical'
+                            }}
+                          >
+                            {noteText || '\u041f\u0443\u0441\u0442\u0430\u044f \u0437\u0430\u043c\u0435\u0442\u043a\u0430'}
+                          </div>
+                        </div>
+                      );
+                    }) : (
+                      <div style={{ border: '1px dashed #dccfed', borderRadius: '10px', padding: '16px', color: '#7a6b8a', fontSize: '14px' }}>
+                        {'\u041f\u043e\u043a\u0430 \u043d\u0435\u0442 \u0437\u0430\u043c\u0435\u0442\u043e\u043a'}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: '16px', marginTop: '16px' }}>
+                <div
+                  onClick={() => {
+                    setSelectedCategory('finances');
+                    setSelectedNoteCategory(null);
+                    setSelectedProjectId(null);
+                  }}
+                  style={{ background: '#fff', border: '1px solid #ece8f3', borderRadius: '12px', padding: '16px', cursor: 'pointer' }}
+                >
+                  <div style={{ fontSize: '24px', fontWeight: '400', color: '#33263f', marginBottom: '12px' }}>
+                    {'\u0424\u0438\u043d\u0430\u043d\u0441\u044b \u0437\u0430 \u043f\u0435\u0440\u0438\u043e\u0434'}
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '170px 1fr', gap: '14px', alignItems: 'center' }}>
+                    <div style={{ width: '170px', height: '170px', borderRadius: '50%', background: donutGradient, position: 'relative', justifySelf: 'center' }}>
+                      <div style={{ position: 'absolute', inset: '30px', borderRadius: '50%', background: '#fff' }} />
+                    </div>
+                    <div>
+                      <div style={{ color: '#7a6b8a', fontSize: '12px', marginBottom: '4px' }}>{'\u0421\u0430\u043c\u0430\u044f \u0437\u0430\u0442\u0440\u0430\u0442\u043d\u0430\u044f \u043a\u0430\u0442\u0435\u0433\u043e\u0440\u0438\u044f'}</div>
+                      <div style={{ color: '#352a45', fontSize: '23px', marginBottom: '8px' }}>
+                        {topExpenseCategory ? `${topExpenseCategory.name} (${topExpenseCategory.percent}%)` : '-'}
+                      </div>
+                      <div style={{ color: '#7a6b8a', fontSize: '12px', marginBottom: '4px' }}>{'\u0421\u0430\u043c\u044b\u0439 \u0437\u0430\u0442\u0440\u0430\u0442\u043d\u044b\u0439 \u0434\u0435\u043d\u044c'}</div>
+                      <div style={{ color: '#352a45', fontSize: '23px', marginBottom: '8px' }}>
+                        {topExpenseDayLabel}
+                      </div>
+                      <div style={{ color: '#7a6b8a', fontSize: '12px', marginBottom: '6px' }}>{'\u0414\u043e\u043b\u044f \u043a\u0440\u0443\u043f\u043d\u0435\u0439\u0448\u0435\u0439 \u043a\u0430\u0442\u0435\u0433\u043e\u0440\u0438\u0438'}</div>
+                      <div style={{ background: '#f1edf7', borderRadius: '999px', height: '8px', marginBottom: '6px', overflow: 'hidden' }}>
+                        <div style={{ height: '100%', width: `${topExpenseCategoryShare}%`, background: topExpenseCategory?.color || '#c7b0e8', borderRadius: '999px' }} />
+                      </div>
+                      <div style={{ color: '#6f6280', fontSize: '16px' }}>{`${topExpenseCategoryShare}%`}</div>
+                      {topExpenseDayAmount > 0 && (
+                        <div style={{ color: '#7a6b8a', fontSize: '12px', marginTop: '6px' }}>
+                          {`\u041f\u043e\u0442\u0440\u0430\u0447\u0435\u043d\u043e: ${formatRub(topExpenseDayAmount)}`}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '8px 16px', marginTop: '12px', borderTop: '1px solid #f1edf7', paddingTop: '10px' }}>
+                    {expenseCategoryStats.length > 0 ? expenseCategoryStats.map((item) => (
+                      <div key={`expense-legend-${item.name}`} style={{ display: 'flex', alignItems: 'center', color: '#6f6280', fontSize: '13px', minWidth: 0 }}>
+                        <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: item.color, marginRight: '8px' }} />
+                        <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {`${item.name} (${item.percent}%)`}
+                        </span>
+                      </div>
+                    )) : (
+                      <div style={{ color: '#7a6b8a', fontSize: '14px' }}>{'\u041d\u0435\u0442 \u0440\u0430\u0441\u0445\u043e\u0434\u043e\u0432 \u0437\u0430 \u043f\u0435\u0440\u0438\u043e\u0434'}</div>
+                    )}
+                  </div>
+                </div>
+
+                <div
+                  style={{ background: '#fff', border: '1px solid #ece8f3', borderRadius: '12px', padding: '16px' }}
+                >
+                  <div
+                    onClick={() => {
+                      setSelectedCategory('projects');
+                      setSelectedNoteCategory(null);
+                      setSelectedProjectId(null);
+                    }}
+                    style={{ fontSize: '24px', fontWeight: '400', color: '#33263f', marginBottom: '12px', cursor: 'pointer' }}
+                  >
+                    {'\u0410\u043a\u0442\u0438\u0432\u043d\u044b\u0435 \u043f\u0440\u043e\u0435\u043a\u0442\u044b'}
+                  </div>
+                  <div style={{ display: 'grid', gap: '10px' }}>
+                    {activeProjectsForHome.length > 0 ? activeProjectsForHome.map((project) => (
+                      <div
+                        key={`home-project-${project.id}`}
+                        onClick={() => {
+                          setSelectedCategory('projects');
+                          setSelectedNoteCategory(null);
+                          setSelectedProjectId(project.id);
+                        }}
+                        style={{ border: '1px solid #ece8f3', borderRadius: '10px', padding: '10px 12px', background: '#fcfbff', cursor: 'pointer' }}
+                      >
+                        <div style={{ fontSize: '20px', color: '#352a45', marginBottom: '4px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {project.name}
+                        </div>
+                        <div style={{ fontSize: '14px', color: '#7a6b8a', marginBottom: '6px' }}>{`\u041f\u0440\u043e\u0433\u0440\u0435\u0441\u0441: ${project.progress}%`}</div>
+                        <div style={{ background: '#efeaf7', borderRadius: '999px', height: '7px', marginBottom: '6px', overflow: 'hidden' }}>
+                          <div style={{ height: '100%', width: `${project.progress}%`, background: '#c7b0e8', borderRadius: '999px' }} />
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                          <span style={{ color: '#7a6b8a', fontSize: '14px' }}>{'\u041f\u0440\u0438\u0431\u044b\u043b\u044c'}</span>
+                          <span style={{ color: project.profit >= 0 ? '#239a45' : '#5b466f', fontSize: '20px' }}>
+                            {`${project.profit >= 0 ? '+' : '-'}${formatRub(Math.abs(project.profit))}`}
+                          </span>
+                        </div>
+                      </div>
+                    )) : (
+                      <div style={{ border: '1px dashed #dccfed', borderRadius: '10px', padding: '16px', color: '#7a6b8a', fontSize: '14px' }}>
+                        {'\u041d\u0435\u0442 \u0430\u043a\u0442\u0438\u0432\u043d\u044b\u0445 \u043f\u0440\u043e\u0435\u043a\u0442\u043e\u0432'}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <FinanceDateRangePicker
+            isOpen={showHomeDateRangePicker}
+            onClose={() => setShowHomeDateRangePicker(false)}
+            onApply={handleHomeDateRangeApply}
+            currentStartDate={homeDateRangeStart}
+            currentEndDate={homeDateRangeEnd}
+          />
+
           {selectedCategory === 'productivity' && (
             <ProductivityChartSection tasks={tasks} />
           )}
 
-          {/* --- Финансы --- */}
+          {/* --- Р¤РёРЅР°РЅСЃС‹ --- */}
           {selectedCategory === 'finances' && (
             <FinanceSection
               tasks={tasks}
@@ -775,12 +1250,12 @@ function App() {
                       type: op.amount > 0 ? 'income' : 'expense',
                       date: op.date,
                       comment: op.comment || '',
-                      category: op.category || 'Другое'
+                      category: op.category || 'Р”СЂСѓРіРѕРµ'
                     });
                     setOperations(prev => [...prev, { ...newOp, id: newOp.id, amount: (newOp && newOp.type === 'expense') ? -Math.abs(Number(newOp.amount)) : Math.abs(Number(newOp.amount)) }]);
                   } catch (error) {
-                    console.error('Ошибка при добавлении операции:', error);
-                    alert('Ошибка при добавлении операции.');
+                    console.error('РћС€РёР±РєР° РїСЂРё РґРѕР±Р°РІР»РµРЅРёРё РѕРїРµСЂР°С†РёРё:', error);
+                    alert('РћС€РёР±РєР° РїСЂРё РґРѕР±Р°РІР»РµРЅРёРё РѕРїРµСЂР°С†РёРё.');
                   }
                 }}
               onUpdateFinanceCategory={updateFinanceCategory}
@@ -790,7 +1265,7 @@ function App() {
             />
           )}
 
-          {/* --- Проекты --- */}
+          {/* --- РџСЂРѕРµРєС‚С‹ --- */}
           {selectedCategory === 'projects' && (
             <ProjectsSection
               projects={projects}
@@ -805,8 +1280,8 @@ function App() {
             />
           )}
 
-          {/* --- Если выбраны задачи --- */}
-          {selectedNoteCategory === null && selectedCategory !== 'productivity' && selectedCategory !== 'finances' && selectedCategory !== 'projects' && (
+          {/* --- Р•СЃР»Рё РІС‹Р±СЂР°РЅС‹ Р·Р°РґР°С‡Рё --- */}
+          {selectedNoteCategory === null && selectedCategory !== 'home' && selectedCategory !== 'productivity' && selectedCategory !== 'finances' && selectedCategory !== 'projects' && (
             <>
               <TaskForm
                 newTask={newTask}
@@ -840,7 +1315,7 @@ function App() {
                 setIsFormVisible={setIsFormVisible}
               />
               <div style={{ display: 'flex', gap: '20px', marginTop: '20px', flexWrap: 'wrap' }} className="calendar-histogram-row">
-                <div className="calendar-container" style={{ flex: 1 }}>
+                <div className="calendar-container" style={{ flex: 1, marginTop: '4px' }}>
                   <Calendar
                     value={calendarDate}
                     onChange={handleCalendarDateChange}
@@ -861,7 +1336,7 @@ function App() {
                     }}
                   />
                 </div>
-                <div className="histogram-container" style={{ flex: 1 }}>
+                <div className="histogram-container" style={{ flex: 1, marginTop: '4px' }}>
                   <h4 style={{ margin: '0', color: '#5a2c63', fontSize: '16px', fontWeight: '600', textAlign: 'center' }}>Расписание на день</h4>
                   <TaskHistogram
                     tasks={
@@ -993,4 +1468,8 @@ function App() {
 }
 
 export default App;
+
+
+
+
 

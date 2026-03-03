@@ -220,7 +220,6 @@ const ProjectDetails = ({ project, onBack, onUpdate, financeCategories, categori
     };
 
     const handleDeleteFinance = async (id) => {
-      if (!window.confirm('Вы уверены, что хотите удалить эту операцию?')) return;
       try {
         await deleteFinanceOperation(id);
         setProjectDetails(prev => ({ ...prev, finances: prev.finances.filter(f => f.id !== id) }));
@@ -259,9 +258,6 @@ const ProjectDetails = ({ project, onBack, onUpdate, financeCategories, categori
   };
 
   const handleDeleteTaskFromProject = async (taskId) => {
-    if (!window.confirm('Вы уверены, что хотите удалить эту задачу?')) {
-      return;
-    }
     try {
       await deleteTask(taskId);
       setProjectDetails(prev => ({
@@ -301,9 +297,6 @@ const ProjectDetails = ({ project, onBack, onUpdate, financeCategories, categori
   };
 
   const handleDeleteNoteFromProject = async (noteId) => {
-    if (!window.confirm('Вы уверены, что хотите удалить эту заметку?')) {
-      return;
-    }
     try {
       await deleteNote(noteId);
       setProjectDetails(prev => ({
@@ -729,6 +722,7 @@ const ProjectDetails = ({ project, onBack, onUpdate, financeCategories, categori
         formatCurrency={formatCurrency}
         handleDeleteFinance={handleDeleteFinance}
       />
+
     </div>
   );
 };

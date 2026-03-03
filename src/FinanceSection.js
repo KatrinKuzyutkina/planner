@@ -105,7 +105,7 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
   const renderProjectLink = (op) => {
     if (op && op.projectId && op.projectName) {
       return (
-        <div className="op-project-link" style={{fontSize: '12px', color: '#0b66c3', cursor: 'pointer', marginTop: 2}} onClick={(e) => {
+        <div className="op-project-link" style={{fontSize: '12px', color: '#5a2c63', fontWeight: '700', cursor: 'pointer', marginTop: 2}} onClick={(e) => {
             e.stopPropagation();
             onNavigateToProject && onNavigateToProject(op.projectId);
         }}>
@@ -483,7 +483,7 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
               <h3>Детали операции</h3>
           {detailOp && detailOp.projectName && (
             <div style={{marginBottom: '8px'}}>
-              Проект: <span style={{color:'#0b66c3', cursor:'pointer', textDecoration:'underline'}} onClick={(e)=>{ e.stopPropagation(); onNavigateToProject && onNavigateToProject(detailOp.projectId); }}>{detailOp.projectName}</span>
+              Проект: <span style={{color:'#5a2c63', fontWeight:'700', cursor:'pointer', textDecoration:'underline'}} onClick={(e)=>{ e.stopPropagation(); onNavigateToProject && onNavigateToProject(detailOp.projectId); }}>{detailOp.projectName}</span>
             </div>
           )}
             </div>
@@ -556,7 +556,7 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
               })()}</div>
             </div>
             <div className="all-ops-table">
-              <div style={{display:'grid', gridTemplateColumns:'1fr 1.2fr 2fr 1fr', gap:16, paddingBottom:12, borderBottom:'1px solid #e6d6ea', fontWeight:700, color:'#7f59a8', fontSize:13}}>
+              <div style={{display:'grid', gridTemplateColumns:'1fr 1.2fr 2fr 1fr', gap:16, paddingBottom:12, borderBottom:'1px solid #dfcceb', fontWeight:700, color:'#7f59a8', fontSize:13}}>
                 <div>Дата</div>
                 <div>Категория</div>
                 <div>Комментарий</div>
@@ -569,7 +569,7 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
                     filtered = filtered.filter(op => (op.category || 'Другое') === allOpsCatFilter);
                   }
                   return filtered.map(op => (
-                    <div key={op.id} style={{display:'grid', gridTemplateColumns:'1fr 1.2fr 2fr 1fr', gap:16, padding:12, borderBottom:'1px solid #f2eef8', alignItems:'center', cursor:'pointer'}} onClick={() => { openOpDetail(op); setShowAllOpsModal(false); }}>
+                    <div key={op.id} style={{display:'grid', gridTemplateColumns:'1fr 1.2fr 2fr 1fr', gap:16, padding:12, borderBottom:'1px solid #ebe1f4', alignItems:'center', cursor:'pointer'}} onClick={() => { openOpDetail(op); setShowAllOpsModal(false); }}>
                       <div style={{fontSize:13, color:'#6b5878'}}>{formatDisplayDate(op.date)}</div>
                       <div style={{fontSize:13, display:'flex', flexDirection:'column', gap:2}}>
                         <span style={{color: Number(op.amount) > 0 ? '#1b8a3a' : '#8f5494', fontSize:12, fontWeight:700}}>{op.category || 'Другое'}</span>

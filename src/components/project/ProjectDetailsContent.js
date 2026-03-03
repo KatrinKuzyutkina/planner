@@ -430,6 +430,24 @@ const ProjectDetailsContent = ({
                                 type="checkbox" 
                                 checked={!!task.completed}
                                 onChange={() => handleToggleTaskCompletion(task.id, task.completed)}
+                                style={{
+                                  width: '18px',
+                                  height: '18px',
+                                  borderRadius: '4px',
+                                  border: '1px solid #cbb5d9',
+                                  backgroundColor: task.completed ? '#e6d6ea' : '#efe7f5',
+                                  cursor: 'pointer',
+                                  appearance: 'none',
+                                  WebkitAppearance: 'none',
+                                  display: 'inline-block',
+                                  position: 'relative',
+                                  backgroundImage: task.completed
+                                    ? `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23956fb3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M3.2 8.3l3 3.1 6.6-6.8'/%3E%3C/svg%3E")`
+                                    : 'none',
+                                  backgroundRepeat: 'no-repeat',
+                                  backgroundPosition: 'center',
+                                  backgroundSize: '12px 12px'
+                                }}
                               />
                               <span onClick={() => { setEditingTaskId(task.id); setEditTaskData(task); }} style={{ cursor: 'pointer', flex: 1 }}>{task.title}</span>
                             </label>
