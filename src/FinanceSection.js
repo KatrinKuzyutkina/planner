@@ -2,6 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { SketchPicker } from 'react-color';
 import FinanceDateRangePicker from './FinanceDateRangePicker';
 import CustomSelect from './CustomSelect';
+import FinanceDashboardView from './components/finance/FinanceDashboardView';
+import FinanceOperationsPage from './components/finance/FinanceOperationsPage';
+import FinanceDetailsModal from './components/finance/FinanceDetailsModal';
 import './style/Finance.css';
 import { getSettings, updateSettings } from './api';
 
@@ -344,262 +347,39 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
       </div>
 
       {!showOperationsPage && (
-        <>
-      <div className="finance-cards">
-        <div className="finance-card">
-          <div className="card-title">Баланс</div>
-          <div className="card-value">{(() => {
-            const filtered = getFilteredOperations();
-            const income = filtered.reduce((s, o) => s + (Number(o.amount) > 0 ? Number(o.amount) : 0), 0);
-            const expenses = filtered.reduce((s, o) => s + (Number(o.amount) < 0 ? -Number(o.amount) : 0), 0);
-            const balance = income - expenses;
-            return balance !== 0 ? `${balance.toLocaleString('ru-RU')} ₽` : 'Нет данных';
-          })()}</div>
-          <div className="card-sub">за выбранный период</div>
-        </div>
-        <div className="finance-card">
-          <div className="card-title">Доходы</div>
-          <div className="card-value" style={{ cursor: 'pointer' }} onClick={() => { setDetailsModalType('income'); setShowDetailsModal(true); }}>{(() => {
-            const filtered = getFilteredOperations();
-            const income = filtered.reduce((s, o) => s + (o.amount > 0 ? o.amount : 0), 0);
-            return income !== 0 ? `${income.toLocaleString('ru-RU')} ₽` : 'Нет данных';
-          })()}</div>
-          <div className="card-sub">за выбранный период</div>
-        </div>
-        <div className="finance-card">
-          <div className="card-title">Расходы</div>
-          <div className="card-value" style={{ cursor: 'pointer' }} onClick={() => { setDetailsModalType('expense'); setShowDetailsModal(true); }}>{(() => {
-            const filtered = getFilteredOperations();
-            const expenses = filtered.reduce((s, o) => s + (o.amount < 0 ? -o.amount : 0), 0);
-            return expenses !== 0 ? `${expenses.toLocaleString('ru-RU')} ₽` : 'Нет данных';
-          })()}</div>
-          <div className="card-sub">за выбранный период</div>
-        </div>
-      </div>
-
-      <div className="finance-body">
-          <div className="finance-left">
-            <div className="categories-header">
-              <h4>Расходы по категориям</h4>
-              <button className="categories-btn" onClick={() => { setModalCatType('expense'); setShowCategoriesModal(true); }}>Категории</button>
-            </div>
-          <div className="donut-wrapper">
-            {(() => {
-              const filtered = getFilteredOperations();
-              const categoryTotals = {};
-              const expenses = filtered.reduce((s, o) => s + (Number(o.amount) < 0 ? -Number(o.amount) : 0), 0);
-              filtered.forEach(o => {
-                if (Number(o.amount) < 0) {
-                  const key = o.category || 'Другое';
-                  categoryTotals[key] = (categoryTotals[key] || 0) + Math.abs(Number(o.amount));
-                }
-              });
-              const items = Object.keys(categoryTotals).map(key => ({ name: key, value: categoryTotals[key], color: (cats.find(c=>c.name===key)||{}).color || '#d9c7f2' }));
-              // order by provided finance categories, then rest
-              const ordered = cats.map(c => items.find(i => i.name === c.name)).filter(Boolean).concat(items.filter(i=>!cats.find(c=>c.name===i.name)));
-              if (expenses === 0) {
-                return (
-                  <svg viewBox="0 0 42 42" className="donut" width="120" height="120">
-                    <circle className="donut-ring" cx="21" cy="21" r="15.9155" fill="transparent" stroke="#f2f0f7" strokeWidth="6"></circle>
-                  </svg>
-                );
-              }
-              let offset = 25;
-              return (
-                <svg viewBox="0 0 42 42" className="donut" width="120" height="120">
-                  <circle className="donut-ring" cx="21" cy="21" r="15.9155" fill="transparent" stroke="#f2f0f7" strokeWidth="6"></circle>
-                  {ordered.map((it, idx) => {
-                    const percent = Math.max(0.5, Math.round((it.value / expenses) * 100));
-                    const dash = `${percent} ${100 - percent}`;
-                    const dashOffset = offset;
-                    offset -= percent;
-                    return (
-                      <circle key={idx} cx="21" cy="21" r="15.9155" fill="transparent" stroke={it.color} strokeWidth="6" strokeDasharray={dash} strokeDashoffset={dashOffset} />
-                    );
-                  })}
-                </svg>
-              );
-            })()}
-          </div>
-          <div className="donut-legend">
-            {(() => {
-              const filtered = getFilteredOperations();
-              const categoryTotals = {};
-              const expenses = filtered.reduce((s, o) => s + (o.amount < 0 ? -o.amount : 0), 0);
-              filtered.forEach(o => {
-                if (o.amount < 0) {
-                  const key = o.category || 'Другое';
-                  categoryTotals[key] = (categoryTotals[key] || 0) + (-o.amount);
-                }
-              });
-              if (Object.keys(categoryTotals).length === 0) {
-                // don't show categories with zero operations — show simple empty state
-                return (
-                  <div style={{padding:12, color:'#6b5878'}}><em>Нет данных по категориям расходов</em></div>
-                );
-              }
-              // list totals
-              return Object.keys(categoryTotals).map((k, i) => (
-                <div key={i} className="legend-item"><span className="dot" style={{background:(cats.find(c=>c.name===k)||{}).color || '#d9c7f2'}}></span> {k} <strong>{categoryTotals[k].toLocaleString('ru-RU')} ₽</strong></div>
-              ));
-            })()}
-          </div>
-        </div>
-
-          <div className="finance-right">
-          <div className="recent-ops">
-            <div style={{display:'flex', justifyContent:'space-between', alignItems:'center'}}>
-              <h3>Последние операции</h3>
-            </div>
-            <div className="ops-list">
-              {(() => {
-                const recent = getFilteredOperations().slice().sort((a,b) => {
-                  const da = new Date(a.date);
-                  const db = new Date(b.date);
-                  const diff = db - da;
-                  if (diff !== 0) return diff;
-                  // fallback: newer id first if available
-                  return (b.id || 0) - (a.id || 0);
-                }).slice(0,4);
-                return recent.map(op => (
-                  <div key={op.id} className="op-row" onClick={() => openOpDetail(op)}>
-                    <div className="op-left">
-                      <div className="op-cat" style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
-                        <span className="op-date">{formatDisplayDate(op.date)}</span>
-                        <span>{op.category || 'Другое'}</span>
-                        {op.comment ? <span style={{ color: '#6b5878' }}>{renderComment(op.comment)}</span> : null}
-                      </div>
-                      {renderProjectLink(op)}
-                    </div>
-                    <div className={`op-amount ${Number(op.amount) > 0 ? 'pos' : 'neg'}`}> 
-                      {Number(op.amount) > 0 ? `+${Number(op.amount).toLocaleString('ru-RU')} ₽` : `-${Math.abs(Number(op.amount)).toLocaleString('ru-RU')} ₽`}
-                    </div>
-                  </div>
-                ));
-              })()}
-            </div>
-          </div>
-
-          <button className="add-operation" onClick={openAddOp}>+ Добавить операцию</button>
-        </div>
-        </div>
-
-        <div style={{background:'#fff', borderRadius:'12px', padding:'18px', marginTop:'24px', boxShadow:'0 10px 30px rgba(20,10,30,0.05)'}}>
-          <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'12px'}}>
-            <h4 style={{margin:0, color:'#3b2b46', fontSize:'16px', fontWeight:'700'}}>Бюджет на месяц</h4>
-            <button onClick={() => setShowBudgetModal(true)} style={{background:'transparent', border:'none', color:'#8b7aa3', cursor:'pointer', fontSize:'14px', fontWeight:'600'}}>Изменить бюджет</button>
-          </div>
-          {(() => {
-            const [budgetYear, budgetMonthNum] = budgetMonth.split('-');
-            const filtered = operations.filter(o => {
-              if (!o.date) return false;
-              const opDate = new Date(o.date);
-              const opYear = opDate.getFullYear().toString();
-              const opMonth = String(opDate.getMonth() + 1).padStart(2, '0');
-              return opYear === budgetYear && opMonth === budgetMonthNum;
-            });
-            const expenses = filtered.reduce((s, o) => s + (Number(o.amount) < 0 ? -Number(o.amount) : 0), 0);
-            const monthlyBudget = Number(budgetAmount) || 40000;
-            const percentage = Math.round((expenses / monthlyBudget) * 100);
-            return (
-              <>
-                <div style={{background:'#f2eef8', borderRadius:'8px', height:'12px', marginBottom:'12px', overflow:'hidden'}}>
-                  <div style={{background:'#d9c7f2', height:'100%', width:`${Math.min(percentage, 100)}%`, borderRadius:'8px'}}></div>
-                </div>
-                <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', color:'#6b5878', fontSize:'13px'}}>
-                  <div>Потрачено {expenses.toLocaleString('ru-RU')} ₽ из {monthlyBudget.toLocaleString('ru-RU')} ₽</div>
-                  <div style={{color:'#8b7aa3', fontWeight:'700'}}>{percentage}%</div>
-                </div>
-              </>
-            );
-          })()}
-        </div>
-        </>) }
-
-      {showOperationsPage && (
-        <div className="operations-page" style={{paddingLeft:0, paddingRight:24, paddingTop:0, paddingBottom:24}}>
-          <div style={{marginBottom:16}}>
-          </div>
-          <div style={{display:'flex', gap:12, marginBottom:16, alignItems:'center'}}>
-            {/* Category Type Filter - Buttons */}
-            <div style={{display:'flex', gap:8}}>
-              <button 
-                className={`op-type compact ${allOpsCatTypeFilter === 'all' ? 'active' : ''}`}
-                onClick={() => { setAllOpsCatTypeFilter('all'); setAllOpsCatFilter('all'); }}
-              >
-                Все операции
-              </button>
-              <button 
-                className={`op-type compact ${allOpsCatTypeFilter === 'income' ? 'active' : ''}`}
-                onClick={() => { setAllOpsCatTypeFilter('income'); setAllOpsCatFilter('all'); }}
-              >
-                Доходы
-              </button>
-              <button 
-                className={`op-type compact ${allOpsCatTypeFilter === 'expense' ? 'active' : ''}`}
-                onClick={() => { setAllOpsCatTypeFilter('expense'); setAllOpsCatFilter('all'); }}
-              >
-                Расходы
-              </button>
-            </div>
-            {/* Category Select */}
-            <CustomSelect
-              value={allOpsCatFilter}
-              onChange={(value) => setAllOpsCatFilter(value)}
-              placeholder={`Все ${allOpsCatTypeFilter === 'all' ? 'категории' : allOpsCatTypeFilter === 'income' ? 'доходы' : 'расходы'}`}
-              options={[
-                { value: 'all', label: `Все ${allOpsCatTypeFilter === 'all' ? 'категории' : allOpsCatTypeFilter === 'income' ? 'доходы' : 'расходы'}` },
-                ...cats
-                  .filter(c => allOpsCatTypeFilter === 'all' || c.type === allOpsCatTypeFilter)
-                  .map((c, i) => ({ value: c.name, label: c.name, type: c.type }))
-              ]}
-            />
-            <div style={{flex:1}} />
-          </div>
-          <div className="all-ops-table">
-            <div style={{display:'grid', gridTemplateColumns:'1fr 1.2fr 2fr 1fr', gap:16, paddingBottom:16, borderBottom:'1px solid #e6d6ea', fontWeight:700, color:'#7f59a8', fontSize:15}}>
-              <div style={{marginLeft:12}}>Дата</div>
-              <div>Категория</div>
-              <div>Комментарий</div>
-              <div style={{textAlign:'right'}}>Сумма</div>
-            </div>
-            <div style={{maxHeight:'60vh', overflowY:'auto'}}>
-              {(() => {
-                let filtered = getFilteredOperations();
-                
-                // Filter by category type (income/expense)
-                if (allOpsCatTypeFilter === 'income') {
-                  filtered = filtered.filter(op => Number(op.amount) > 0);
-                } else if (allOpsCatTypeFilter === 'expense') {
-                  filtered = filtered.filter(op => Number(op.amount) < 0);
-                }
-                
-                // Filter by specific category
-                if (allOpsCatFilter !== 'all') {
-                  filtered = filtered.filter(op => (op.category || 'Другое') === allOpsCatFilter);
-                }
-                
-                // sort by date desc
-                filtered = filtered.slice().sort((a,b)=>{ const da=new Date(a.date); const db=new Date(b.date); const diff = db-da; if(diff!==0) return diff; return (b.id||0)-(a.id||0); });
-                return filtered.length > 0 ? filtered.map(op => (
-                  <div key={op.id} style={{display:'grid', gridTemplateColumns:'1fr 1.2fr 2fr 1fr', gap:16, padding:16, borderBottom:'1px solid #f2eef8', alignItems:'center', cursor:'pointer'}} onClick={() => { openOpDetail(op); }}>
-                    <div style={{fontSize:15, color:'#6b5878'}}>{formatDisplayDate(op.date)}</div>
-                    <div style={{fontSize:15, display:'flex', flexDirection:'column', gap:4}}>
-                      <span style={{color: Number(op.amount) > 0 ? '#1b8a3a' : '#8f5494', fontSize:13, fontWeight:700}}>{op.category || 'Другое'}</span>
-                      {renderProjectLink(op)}
-                    </div>
-                    <div style={{fontSize:15, color:'#6b5878'}}>{renderComment(op.comment)}</div>
-                    <div style={{fontSize:15, fontWeight:700, textAlign:'right', color: Number(op.amount) > 0 ? '#1b8a3a' : '#8f5494'}}>{Number(op.amount) > 0 ? `+${Number(op.amount).toLocaleString('ru-RU')} ₽` : `-${Math.abs(Number(op.amount)).toLocaleString('ru-RU')} ₽`}</div>
-                  </div>
-                )) : (
-                  <div style={{padding:24, textAlign:'center', color:'#8b7aa3', fontSize:13}}>Нет операций</div>
-                );
-              })()}
-            </div>
-          </div>
-        </div>
+        <FinanceDashboardView
+          getFilteredOperations={getFilteredOperations}
+          setDetailsModalType={setDetailsModalType}
+          setShowDetailsModal={setShowDetailsModal}
+          setModalCatType={setModalCatType}
+          setShowCategoriesModal={setShowCategoriesModal}
+          cats={cats}
+          formatDisplayDate={formatDisplayDate}
+          renderComment={renderComment}
+          renderProjectLink={renderProjectLink}
+          openOpDetail={openOpDetail}
+          openAddOp={openAddOp}
+          operations={operations}
+          budgetMonth={budgetMonth}
+          budgetAmount={budgetAmount}
+          setShowBudgetModal={setShowBudgetModal}
+        />
       )}
 
+      {showOperationsPage && (
+        <FinanceOperationsPage
+          allOpsCatTypeFilter={allOpsCatTypeFilter}
+          setAllOpsCatTypeFilter={setAllOpsCatTypeFilter}
+          setAllOpsCatFilter={setAllOpsCatFilter}
+          allOpsCatFilter={allOpsCatFilter}
+          cats={cats}
+          getFilteredOperations={getFilteredOperations}
+          openOpDetail={openOpDetail}
+          formatDisplayDate={formatDisplayDate}
+          renderProjectLink={renderProjectLink}
+          renderComment={renderComment}
+        />
+      )}
         {showCategoryModal && (
           <div className="modal-overlay" onClick={handleCancelCategory}>
             <div className="modal" onClick={(e) => e.stopPropagation()}>
@@ -848,188 +628,14 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
         </div>
       )}
 
-      {/* Details Modal - Доходы/Расходы по категориям */}
-      {showDetailsModal && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.35)', zIndex: 4000, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <div style={{
-            backgroundColor: '#fdfdfe',
-            border: '1px solid #d6d8db',
-            borderRadius: '12px',
-            boxShadow: '0 10px 40px rgba(0, 0, 0, 0.12)',
-            padding: '20px',
-            maxWidth: '600px',
-            width: '90%',
-            maxHeight: '80vh',
-            overflowY: 'auto'
-          }}>
-            <h2 style={{ margin: '0 0 20px 0', color: detailsModalType === 'income' ? '#28a745' : '#dc3545' }}>
-              {detailsModalType === 'income' ? '📈 Доходы' : '📉 Расходы'}
-            </h2>
+      <FinanceDetailsModal
+        isOpen={showDetailsModal}
+        detailsModalType={detailsModalType}
+        onClose={() => setShowDetailsModal(false)}
+        getFilteredOperations={getFilteredOperations}
+        renderComment={renderComment}
+      />
 
-            {(() => {
-              const filtered = getFilteredOperations();
-              const ops = filtered.filter(o => detailsModalType === 'income' ? o.amount > 0 : o.amount < 0);
-              
-              // Группируем по категориям
-              const byCategory = {};
-              ops.forEach(op => {
-                const cat = op.category || 'Другое';
-                if (!byCategory[cat]) byCategory[cat] = { sum: 0, ops: [] };
-                byCategory[cat].sum += Math.abs(op.amount);
-                byCategory[cat].ops.push(op);
-              });
-
-              const totalSum = Object.values(byCategory).reduce((s, v) => s + v.sum, 0);
-
-              // Разделяем на "От задач" и "Прочие"
-              const taskOps = ops.filter(o => o.taskTitle); // Операции от задач имеют taskTitle
-              const otherOps = ops.filter(o => !o.taskTitle);
-              const taskSum = taskOps.reduce((s, o) => s + Math.abs(o.amount), 0);
-              const otherSum = totalSum - taskSum;
-
-              return (
-                <div>
-                  <div style={{ marginBottom: '20px' }}>
-                    <h3 style={{ margin: '0 0 10px 0', color: '#495057' }}>
-                      Всего {detailsModalType === 'income' ? 'доходов' : 'расходов'}
-                    </h3>
-                    <div style={{
-                      fontSize: '24px',
-                      fontWeight: 'bold',
-                      color: detailsModalType === 'income' ? '#28a745' : '#dc3545'
-                    }}>
-                      {totalSum.toLocaleString('ru-RU')} ₽
-                    </div>
-                  </div>
-
-                  <div style={{ borderTop: '1px solid #dee2e6', paddingTop: '15px', marginBottom: '15px' }}>
-                    <h4 style={{ margin: '0 0 10px 0', color: '#495057', fontSize: '14px' }}>
-                      {detailsModalType === 'income' ? '✓ От задач' : '📋 От задач'}
-                    </h4>
-                    <div style={{
-                      backgroundColor: '#f8f9fa',
-                      padding: '12px',
-                      borderRadius: '6px',
-                      marginBottom: '10px'
-                    }}>
-                      {taskOps.length > 0 ? (
-                        <>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
-                            <span>Количество операций: {taskOps.length}</span>
-                            <span style={{ fontWeight: 'bold', color: detailsModalType === 'income' ? '#28a745' : '#dc3545' }}>
-                              {taskSum.toLocaleString('ru-RU')} ₽
-                            </span>
-                          </div>
-                          {taskOps.map((op, idx) => (
-                            <div key={idx} style={{ fontSize: '13px', color: '#666', borderTop: idx > 0 ? '1px solid #e9ecef' : 'none', paddingTop: idx > 0 ? '8px' : '0' }}>
-                              <div>{op.taskTitle || op.category || 'Другое'}</div>
-                              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                                <span>{new Date(op.date).toLocaleDateString('ru-RU')}</span>
-                                <span style={{ color: detailsModalType === 'income' ? '#28a745' : '#dc3545' }}>
-                                  {Math.abs(op.amount).toLocaleString('ru-RU')} ₽
-                                </span>
-                              </div>
-                            </div>
-                          ))}
-                        </>
-                      ) : (
-                        <div style={{ color: '#999', fontStyle: 'italic' }}>Нет операций от задач</div>
-                      )}
-                    </div>
-                  </div>
-
-                  <div style={{ borderTop: '1px solid #dee2e6', paddingTop: '15px', marginBottom: '15px' }}>
-                    <h4 style={{ margin: '0 0 10px 0', color: '#495057', fontSize: '14px' }}>
-                      Прочие {detailsModalType === 'income' ? 'доходы' : 'расходы'}
-                    </h4>
-                    <div style={{
-                      backgroundColor: '#f8f9fa',
-                      padding: '12px',
-                      borderRadius: '6px'
-                    }}>
-                      {otherOps.length > 0 ? (
-                        <>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
-                            <span>Количество операций: {otherOps.length}</span>
-                            <span style={{ fontWeight: 'bold', color: detailsModalType === 'income' ? '#28a745' : '#dc3545' }}>
-                              {otherSum.toLocaleString('ru-RU')} ₽
-                            </span>
-                          </div>
-                          {otherOps.map((op, idx) => (
-                            <div key={idx} style={{ fontSize: '13px', color: '#666', borderTop: idx > 0 ? '1px solid #e9ecef' : 'none', paddingTop: idx > 0 ? '8px' : '0' }}>
-                              <div><strong>{op.category || 'Другое'}</strong></div>
-                              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                                <span>{new Date(op.date).toLocaleDateString('ru-RU')}</span>
-                                <span style={{ color: detailsModalType === 'income' ? '#28a745' : '#dc3545' }}>
-                                  {Math.abs(op.amount).toLocaleString('ru-RU')} ₽
-                                </span>
-                              </div>
-                              {op.comment && <div style={{ fontSize: '12px', color: '#999', marginTop: '4px' }}>{renderComment(op.comment)}</div>}
-                            </div>
-                          ))}
-                        </>
-                      ) : (
-                        <div style={{ color: '#999', fontStyle: 'italic' }}>Нет прочих операций</div>
-                      )}
-                    </div>
-                  </div>
-
-                  <div style={{ borderTop: '1px solid #dee2e6', paddingTop: '15px' }}>
-                    <h4 style={{ margin: '0 0 10px 0', color: '#495057', fontSize: '14px' }}>
-                      По категориям
-                    </h4>
-                    {Object.entries(byCategory).length > 0 ? (
-                      Object.entries(byCategory).map(([cat, data], idx) => (
-                        <div key={idx} style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          padding: '10px',
-                          backgroundColor: idx % 2 === 0 ? '#f8f9fa' : '#fff',
-                          borderRadius: '4px',
-                          marginBottom: '8px'
-                        }}>
-                          <div>
-                            <div style={{ fontWeight: '500', color: '#212529' }}>{cat}</div>
-                            <div style={{ fontSize: '12px', color: '#666' }}>Операций: {data.ops.length}</div>
-                          </div>
-                          <div style={{
-                            fontWeight: 'bold',
-                            color: detailsModalType === 'income' ? '#28a745' : '#dc3545',
-                            textAlign: 'right'
-                          }}>
-                            {data.sum.toLocaleString('ru-RU')} ₽
-                          </div>
-                        </div>
-                      ))
-                    ) : (
-                      <div style={{ color: '#999', fontStyle: 'italic' }}>Нет данных</div>
-                    )}
-                  </div>
-                </div>
-              );
-            })()}
-
-            <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '20px', borderTop: '1px solid #dee2e6', paddingTop: '15px' }}>
-              <button
-                onClick={() => setShowDetailsModal(false)}
-                style={{
-                  padding: '8px 16px',
-                  backgroundColor: '#fff',
-                  border: '1px solid #d1b8d9',
-                  borderRadius: '6px',
-                  cursor: 'pointer',
-                  color: '#5a2c63',
-                  fontWeight: '500'
-                }}
-              >
-                Закрыть
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Finance Date Range Picker Modal */}
       <FinanceDateRangePicker
         isOpen={showDateRangePicker}
         onClose={() => setShowDateRangePicker(false)}
