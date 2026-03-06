@@ -89,7 +89,6 @@ const FinanceDateRangePicker = ({ isOpen, onClose, onApply, currentStartDate, cu
         </div>
 
         <div className="date-range-body">
-          {/* Quick select buttons */}
           <div className="quick-select-section">
             <h4>Быстрый выбор</h4>
             <div className="quick-buttons">
@@ -126,7 +125,6 @@ const FinanceDateRangePicker = ({ isOpen, onClose, onApply, currentStartDate, cu
           </div>
         </div>
 
-        {/* Custom date range */}
           <div className="custom-range-section">
             <h4>Произвольный период</h4>
             <div className="date-inputs">
@@ -157,7 +155,6 @@ const FinanceDateRangePicker = ({ isOpen, onClose, onApply, currentStartDate, cu
             </div>
           </div>
 
-          {/* Preview */}
           <div className="date-preview">
             <div className="preview-item">
               <span>Выбранный период:</span>

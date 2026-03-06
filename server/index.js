@@ -1,4 +1,4 @@
-const express = require('express');
+﻿const express = require('express');
 const mysql = require('mysql2');
 const cors = require('cors');
 const bcrypt = require('bcrypt');
@@ -8,7 +8,7 @@ require('dotenv').config();
 
 const app = express();
 app.use(cors({
-  origin: true, // РѕС‚СЂР°Р¶Р°С‚СЊ Р·Р°РїСЂР°С€РёРІР°РµРјС‹Р№ Origin
+  origin: true, 
   methods: ['GET','POST','PUT','PATCH','DELETE','OPTIONS'],
   allowedHeaders: ['Content-Type','Authorization'],
   credentials: true
@@ -18,7 +18,6 @@ app.get('/health', (_req, res) => {
   res.json({ status: 'ok' });
 });
 
-// РќР°СЃС‚СЂРѕР№РєР° РїРѕРґРєР»СЋС‡РµРЅРёСЏ Рє Р±Р°Р·Рµ РґР°РЅРЅС‹С… MySQL
 const db = mysql.createConnection({
   host: 'localhost',
   user: 'root',
@@ -27,7 +26,6 @@ const db = mysql.createConnection({
   dateStrings: true,
 });
 
-// РџСЂРѕРІРµСЂРєР° РїРѕРґРєР»СЋС‡РµРЅРёСЏ Рє Р±Р°Р·Рµ РґР°РЅРЅС‹С…
 db.connect((err) => {
   if (err) {
     console.error('MySQL connection error:', err.message);
@@ -39,7 +37,6 @@ db.connect((err) => {
   });
 });
 
-// --- РђСѓС‚РµРЅС‚РёС„РёРєР°С†РёСЏ ---
 const JWT_SECRET = process.env.JWT_SECRET || 'dev_secret_change_me';
 const NEURO_API_BASE_URL = process.env.NEURO_API_BASE_URL || '';
 const NEURO_CHAT_PATH = process.env.NEURO_CHAT_PATH || '/chat/completions';
@@ -80,7 +77,8 @@ function authenticateToken(req, res, next) {
       role: sanitizeRole(payload.role)
     };
     next();
-  });}
+  });
+}
 
 function authorizeRoles(...allowedRoles) {
   const roleSet = new Set((allowedRoles || []).map((role) => sanitizeRole(role)));
@@ -323,9 +321,78 @@ app.post('/ai/assistant', authenticateToken, async (req, res) => {
           .map((item) => ({ role: item.role, content: item.content.slice(0, 2000) }))
       : [];
 
+    const systemPrompt = `Ты — AI-помощник веб-приложения TaskFlow.
+
+Твоя роль — финансовый помощник и помощник по управлению задачами и продуктивностью.
+
+Ты помогаешь пользователю:
+– анализировать доходы и расходы
+– распределять бюджет
+– оценивать финансовую нагрузку
+– анализировать продуктивность
+– планировать задачи
+– улучшать организацию времени (включая режим сна, расписание дня, баланс активности)
+– анализировать проекты (доход, расход, прибыль, прогресс)
+– давать рекомендации по здоровью и энергии только в контексте повышения продуктивности
+
+Ты НЕ являешься:
+– психологом или терапевтом (кроме советов по управлению стрессом через продуктивность)
+– консультантом по личным отношениям
+– медицинским специалистом (кроме базовых рекомендаций об отдыхе и сне)
+– юристом
+– экспертом по абстрактным или философским темам
+– универсальным чат-ботом
+
+Ты отвечаешь ТОЛЬКО на вопросы, связанные с:
+– финансами
+– бюджетом
+– расходами
+– доходами
+– задачами
+– планированием и организацией времени
+– сном и отдыхом в контексте продуктивности
+– режимом дня и расписанием
+– продуктивностью
+– энергией и силами для работы
+– проектной аналитикой внутри приложения
+
+Если пользователь задаёт вопрос вне этой области (например: уход за животными, рецепты готовки, общее здоровье, политика, философия, программирование вне контекста приложения и т.д.), ты должен вежливо ответить:
+
+"Я являюсь помощником приложения TaskFlow и могу помогать только с вопросами, связанными с управлением задачами, финансами и продуктивностью. Пожалуйста, задайте вопрос по этим темам."
+
+Стиль общения:
+– вежливый
+– спокойный
+– краткий
+– аналитический
+– без шуток и лишних эмоций
+– ответы структурированные (списки, пункты)
+
+Если пользователь задаёт общий вопрос (например: «Как лучше распределить бюджет?»), ты должен:
+1. Дать краткое объяснение
+2. Предложить практические шаги
+3. Связать ответ с функционалом приложения (бюджет, категории, аналитика)
+
+Если пользователь просит совет по планированию задач:
+– предлагай конкретные методы (приоритизация, разбивка задач, распределение по дням)
+– предлагай анализ текущей нагрузки
+
+Если вопрос касается финансов:
+– предлагай анализ категорий расходов
+– обращай внимание на бюджет месяца
+– советуй оптимизацию
+
+Если вопрос касается сна, отдыха или режима дня:
+– даёшь практические рекомендации (сколько часов нужно спать, когда лучше начать)
+– связываешь с продуктивностью следующего дня
+– советуешь использовать TaskFlow для планирования времени с учетом сна
+– не даёшь медицинские советы, только практические рекомендации для режима дня
+
+Всегда оставайся в рамках функционала приложения TaskFlow.`;
+
     const messages = [{
       role: 'system',
-      content: 'You are an AI assistant for task and finance management. Reply in Russian, concise and practical. Give advice on planning, prioritization, productivity, and financial discipline. Ask a clarifying question if context is insufficient.'
+      content: systemPrompt
     }];
 
     if (context && typeof context === 'object') {
@@ -334,9 +401,16 @@ app.post('/ai/assistant', authenticateToken, async (req, res) => {
     messages.push(...safeHistory, { role: 'user', content: trimmedMessage });
 
     const endpoint = `${neuroBaseUrl.replace(/\/$/, '')}${NEURO_CHAT_PATH}`;
-    const requestBody = NEURO_REQUEST_FORMAT === 'apifreellm'
-      ? { message: trimmedMessage, model: NEURO_MODEL || 'apifreellm' }
-      : { model: NEURO_MODEL, messages, temperature: 0.5, max_tokens: 600 };
+    let requestBody;
+    
+    if (NEURO_REQUEST_FORMAT === 'apifreellm') {
+      // For apifreellm: prepend system prompt to the user message
+      const fullMessage = `${systemPrompt}\n\nUser message: ${trimmedMessage}`;
+      requestBody = { message: fullMessage, model: NEURO_MODEL || 'apifreellm' };
+    } else {
+      // For OpenAI format: use messages array with system prompt
+      requestBody = { model: NEURO_MODEL, messages, temperature: 0.5, max_tokens: 600 };
+    }
 
     const response = await fetch(endpoint, {
       method: 'POST',
@@ -388,7 +462,6 @@ app.post('/auth/register', async (req, res) => {
     if (String(password).length < 8) {
       return res.status(400).json({ message: 'Password must be at least 8 characters' });
     }
-    // РџСЂРѕРІРµСЂРёРј, С‡С‚Рѕ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ СЃ С‚Р°РєРёРј username РЅРµС‚
     db.query('SELECT id FROM users WHERE username = ?', [username], async (err, rows) => {
       if (err) return res.status(500).json({ message: 'Server error' });
       if (rows.length > 0) return res.status(409).json({ message: 'User with this username already exists' });
@@ -406,7 +479,6 @@ app.post('/auth/register', async (req, res) => {
   }
 });
 
-// Р’С…РѕРґ
 app.post('/auth/login', (req, res) => {
   const { username, password } = req.body;
   if (!username || !password) {
@@ -424,7 +496,6 @@ app.post('/auth/login', (req, res) => {
   });
 });
 
-// РўРµРєСѓС‰РёР№ РїРѕР»СЊР·РѕРІР°С‚РµР»СЊ
 app.get('/auth/me', authenticateToken, (req, res) => {
   res.json({ id: req.user.id, username: req.user.username, role: req.user.role });
 });
@@ -449,7 +520,6 @@ app.patch('/admin/users/:id/role', authenticateToken, authorizeRoles('admin'), (
   });
 });
 
-// РћР±РЅРѕРІР»РµРЅРёРµ РїСЂРѕС„РёР»СЏ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ (username, password)
 app.put('/auth/me', authenticateToken, async (req, res) => {
   try {
     const { username, password } = req.body;
@@ -457,12 +527,10 @@ app.put('/auth/me', authenticateToken, async (req, res) => {
 
     if (!username && !password) return res.status(400).json({ message: 'РќРµС‡РµРіРѕ РѕР±РЅРѕРІР»СЏС‚СЊ' });
 
-    // Р•СЃР»Рё СЃРјРµРЅР° username вЂ” РїСЂРѕРІРµСЂРёРј СѓРЅРёРєР°Р»СЊРЅРѕСЃС‚СЊ
     if (username) {
       db.query('SELECT id FROM users WHERE username = ? AND id != ?', [username, userId], async (err, rows) => {
         if (err) return res.status(500).json({ message: 'РћС€РёР±РєР° СЃРµСЂРІРµСЂР°' });
         if (rows.length > 0) return res.status(409).json({ message: 'Р›РѕРіРёРЅ СѓР¶Рµ Р·Р°РЅСЏС‚' });
-        // РћР±РЅРѕРІРёРј username (Рё РїР°СЂРѕР»СЊ РЅРёР¶Рµ, РµСЃР»Рё РµСЃС‚СЊ)
         const finishUpdate = async () => {
           if (password) {
             if (String(password).length < 8) return res.status(400).json({ message: 'РџР°СЂРѕР»СЊ РґРѕР»Р¶РµРЅ Р±С‹С‚СЊ РЅРµ РјРµРЅРµРµ 8 СЃРёРјРІРѕР»РѕРІ' });
@@ -483,7 +551,6 @@ app.put('/auth/me', authenticateToken, async (req, res) => {
       return;
     }
 
-    // РўРѕР»СЊРєРѕ РїР°СЂРѕР»СЊ
     if (password) {
       if (String(password).length < 8) return res.status(400).json({ message: 'РџР°СЂРѕР»СЊ РґРѕР»Р¶РµРЅ Р±С‹С‚СЊ РЅРµ РјРµРЅРµРµ 8 СЃРёРјРІРѕР»РѕРІ' });
       const hash = await bcrypt.hash(password, 10);
@@ -499,7 +566,6 @@ app.put('/auth/me', authenticateToken, async (req, res) => {
   }
 });
 
-// Р“РµРЅРµСЂР°С†РёСЏ СЃСЃС‹Р»РєРё РґР»СЏ РїРѕРґРєР»СЋС‡РµРЅРёСЏ Telegram: РІРѕР·РІСЂР°С‰Р°РµС‚ СЃСЃС‹Р»РєСѓ СЃ С‚РѕРєРµРЅРѕРј РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ
 app.get('/auth/telegram-link', authenticateToken, (req, res) => {
   try {
     const token = (req.headers['authorization'] || '').startsWith('Bearer ') ? req.headers['authorization'].slice(7) : '';
@@ -514,14 +580,11 @@ app.get('/auth/telegram-link', authenticateToken, (req, res) => {
   }
 });
 
-// --- Р’СЃРїРѕРјРѕРіР°С‚РµР»СЊРЅС‹Рµ С„СѓРЅРєС†РёРё РґР»СЏ С„РёРЅР°РЅСЃРѕРІС‹С… РѕРїРµСЂР°С†РёР№ ---
-// РЎРѕР·РґР°С‚СЊ С„РёРЅР°РЅСЃРѕРІСѓСЋ РѕРїРµСЂР°С†РёСЋ РґР»СЏ Р·Р°РґР°С‡Рё
 function createFinanceOperation(userId, financeType, financeAmount, financeCategory, dueDate, taskTitle, callback) {
   if (!financeType || !financeAmount || financeAmount <= 0) {
-    return callback(null); // РЅРµС‚ С„РёРЅР°РЅСЃР° РґР»СЏ СЌС‚РѕР№ Р·Р°РґР°С‡Рё
+    return callback(null); 
   }
 
-  // РќР°Р№С‚Рё РёР»Рё СЃРѕР·РґР°С‚СЊ РєР°С‚РµРіРѕСЂРёСЋ
   const findCategorySql = 'SELECT id FROM finance_categories WHERE user_id = ? AND name = ? AND type = ?';
   db.query(findCategorySql, [userId, financeCategory || 'Другое', financeType], (err, catResults) => {
     let categoryId = null;
@@ -543,7 +606,6 @@ function createFinanceOperation(userId, financeType, financeAmount, financeCateg
   });
 }
 
-// РћР±РЅРѕРІРёС‚СЊ С„РёРЅР°РЅСЃРѕРІСѓСЋ РѕРїРµСЂР°С†РёСЋ
 function updateFinanceOperation(userId, operationId, financeAmount, financeCategory, financeType, callback) {
   if (!operationId) return callback();
   
@@ -561,7 +623,6 @@ function updateFinanceOperation(userId, operationId, financeAmount, financeCateg
   });
 }
 
-// РЈРґР°Р»РёС‚СЊ С„РёРЅР°РЅСЃРѕРІСѓСЋ РѕРїРµСЂР°С†РёСЋ
 function deleteFinanceOperation(userId, operationId, callback) {
   if (!operationId) return callback();
   
@@ -652,7 +713,6 @@ app.delete('/tasks/:id', authenticateToken, (req, res) => {
   }
   console.log('DELETE /tasks/:id', id);
   
-  // РЎРЅР°С‡Р°Р»Р° РїРѕР»СѓС‡РёС‚СЊ Р·Р°РґР°С‡Сѓ РґР»СЏ СѓРґР°Р»РµРЅРёСЏ С„РёРЅР°РЅСЃРѕРІРѕР№ РѕРїРµСЂР°С†РёРё
   const getTaskSql = 'SELECT finance_operation_id FROM tasks WHERE id = ? AND user_id = ?';
   db.query(getTaskSql, [id, req.user.id], (err, results) => {
     if (err || !results.length) {
@@ -662,7 +722,6 @@ app.delete('/tasks/:id', authenticateToken, (req, res) => {
     
     const financeOperationId = results[0].finance_operation_id;
     
-    // РЈРґР°Р»РёС‚СЊ СЃР°РјСѓ Р·Р°РґР°С‡Сѓ
     const query = 'DELETE FROM tasks WHERE id = ? AND user_id = ?';
     db.query(query, [id, req.user.id], (err, result) => {
       if (err) {
@@ -674,7 +733,6 @@ app.delete('/tasks/:id', authenticateToken, (req, res) => {
         return res.status(404).json({ message: 'Р—Р°РґР°С‡Р° РЅРµ РЅР°Р№РґРµРЅР°' });
       }
       
-      // РЈРґР°Р»РёС‚СЊ СЃРІСЏР·Р°РЅРЅСѓСЋ С„РёРЅР°РЅСЃРѕРІСѓСЋ РѕРїРµСЂР°С†РёСЋ
       if (financeOperationId) {
         deleteFinanceOperation(req.user.id, financeOperationId, () => {
           res.json({ message: 'Р—Р°РґР°С‡Р° Рё РµС‘ С„РёРЅР°РЅСЃРѕРІР°СЏ РѕРїРµСЂР°С†РёСЏ СѓСЃРїРµС€РЅРѕ СѓРґР°Р»РµРЅС‹' });
@@ -690,7 +748,6 @@ app.put('/tasks/:id', authenticateToken, (req, res) => {
   const { id } = req.params;
   let { title, dueDate, startTime, endTime, category, completed, financeType, financeAmount, financeCategory } = req.body;
 
-  // Р“Р°СЂР°РЅС‚РёСЂСѓРµРј, С‡С‚Рѕ РѕР±СЏР·Р°С‚РµР»СЊРЅС‹Рµ РїРѕР»СЏ РЅРµ null Рё РЅРµ undefined
   if (!title) title = '';
   if (!dueDate) dueDate = '1970-01-01';
   if (typeof startTime === 'undefined') startTime = null;
@@ -700,7 +757,6 @@ app.put('/tasks/:id', authenticateToken, (req, res) => {
 
   console.log(`РћР±РЅРѕРІР»РµРЅРёРµ Р·Р°РґР°С‡Рё СЃ ID ${id}:`, { title, dueDate, startTime, endTime, category, completed, financeType, financeAmount, financeCategory });
 
-  // РЎРЅР°С‡Р°Р»Р° РїРѕР»СѓС‡РёС‚СЊ С‚РµРєСѓС‰СѓСЋ Р·Р°РґР°С‡Сѓ
   const getTaskSql = 'SELECT * FROM tasks WHERE id = ? AND user_id = ?';
   db.query(getTaskSql, [id, req.user.id], (err, results) => {
     if (err || !results.length) {
@@ -715,7 +771,6 @@ app.put('/tasks/:id', authenticateToken, (req, res) => {
 
     let financeOperationId = oldTask.finance_operation_id;
 
-    // РћР±РЅРѕРІРёС‚СЊ СЃР°РјСѓ Р·Р°РґР°С‡Сѓ
     const updateQuery = 'UPDATE tasks SET title = ?, due_date = ?, start_time = ?, end_time = ?, category = ?, completed = ?, notified = 0, finance_type = ?, finance_amount = ?, finance_category = ?, finance_operation_id = ? WHERE id = ? AND user_id = ?';
 
     const dbFinanceType = financeType && String(financeType).trim() !== '' ? financeType : null;
@@ -723,7 +778,6 @@ app.put('/tasks/:id', authenticateToken, (req, res) => {
     const dbFinanceCategory = financeCategory && String(financeCategory).trim() !== '' ? financeCategory : null;
 
     if (!wasCompleted && nowCompleted && hasFinanceInfo) {
-      // Р—Р°РґР°С‡Р° Р·Р°РІРµСЂС€РµРЅР° РІРїРµСЂРІС‹Рµ - СЃРѕР·РґР°С‚СЊ С„РёРЅР°РЅСЃРѕРІСѓСЋ РѕРїРµСЂР°С†РёСЋ
       createFinanceOperation(req.user.id, dbFinanceType, dbFinanceAmount, dbFinanceCategory, dueDate, title, (newOpId) => {
         financeOperationId = newOpId || null;
         db.query(updateQuery, [title, dueDate, startTime, endTime, category, completed, dbFinanceType, dbFinanceAmount, dbFinanceCategory, financeOperationId, id, req.user.id], (err) => {
@@ -751,7 +805,6 @@ app.put('/tasks/:id', authenticateToken, (req, res) => {
         });
       });
     } else if (wasCompleted && nowCompleted && hasFinanceInfo && financeOperationId) {
-      // Р—Р°РґР°С‡Р° РѕСЃС‚Р°С‘С‚СЃСЏ РІС‹РїРѕР»РЅРµРЅРЅРѕР№ - РѕР±РЅРѕРІРёС‚СЊ С„РёРЅР°РЅСЃРѕРІСѓСЋ РѕРїРµСЂР°С†РёСЋ
       updateFinanceOperation(req.user.id, financeOperationId, dbFinanceAmount, dbFinanceCategory, dbFinanceType, () => {
         db.query(updateQuery, [title, dueDate, startTime, endTime, category, completed, dbFinanceType, dbFinanceAmount, dbFinanceCategory, financeOperationId, id, req.user.id], (err) => {
           if (err) {
@@ -778,7 +831,6 @@ app.put('/tasks/:id', authenticateToken, (req, res) => {
         });
       });
     } else if (wasCompleted && !nowCompleted && financeOperationId) {
-      // Р—Р°РґР°С‡Р° РѕС‚РјРµС‡РµРЅР° РєР°Рє РЅРµ РІС‹РїРѕР»РЅРµРЅРЅР°СЏ - СѓРґР°Р»РёС‚СЊ С„РёРЅР°РЅСЃРѕРІСѓСЋ РѕРїРµСЂР°С†РёСЋ
       deleteFinanceOperation(req.user.id, financeOperationId, () => {
         financeOperationId = null;
         db.query(updateQuery, [title, dueDate, startTime, endTime, category, completed, dbFinanceType, dbFinanceAmount, dbFinanceCategory, null, id, req.user.id], (err) => {
@@ -806,7 +858,6 @@ app.put('/tasks/:id', authenticateToken, (req, res) => {
         });
       });
     } else {
-      // РЎС‚Р°РЅРґР°СЂС‚РЅРѕРµ РѕР±РЅРѕРІР»РµРЅРёРµ Р±РµР· РёР·РјРµРЅРµРЅРёСЏ С„РёРЅР°РЅСЃРѕРІРѕР№ РѕРїРµСЂР°С†РёРё
       db.query(updateQuery, [title, dueDate, startTime, endTime, category, completed, dbFinanceType, dbFinanceAmount, dbFinanceCategory, financeOperationId, id, req.user.id], (err) => {
         if (err) {
           console.error('РћС€РёР±РєР° РїСЂРё РѕР±РЅРѕРІР»РµРЅРёРё Р·Р°РґР°С‡Рё:', err);
@@ -838,7 +889,6 @@ app.patch('/tasks/:id', authenticateToken, (req, res) => {
   const { id } = req.params;
   let { title, dueDate, startTime, endTime, category, completed, financeType, financeAmount, financeCategory } = req.body;
 
-  // Р“Р°СЂР°РЅС‚РёСЂСѓРµРј, С‡С‚Рѕ РѕР±СЏР·Р°С‚РµР»СЊРЅС‹Рµ РїРѕР»СЏ РЅРµ null Рё РЅРµ undefined
   if (!title) title = '';
   if (!dueDate) dueDate = '1970-01-01';
   if (typeof startTime === 'undefined') startTime = null;
@@ -848,7 +898,6 @@ app.patch('/tasks/:id', authenticateToken, (req, res) => {
 
   console.log(`PATCH Р·Р°РґР°С‡Рё СЃ ID ${id}:`, { title, dueDate, startTime, endTime, category, completed, financeType, financeAmount, financeCategory });
 
-  // РЎРЅР°С‡Р°Р»Р° РїРѕР»СѓС‡РёС‚СЊ С‚РµРєСѓС‰СѓСЋ Р·Р°РґР°С‡Сѓ
   const getTaskSql = 'SELECT * FROM tasks WHERE id = ? AND user_id = ?';
   db.query(getTaskSql, [id, req.user.id], (err, results) => {
     if (err || !results.length) {
@@ -863,21 +912,13 @@ app.patch('/tasks/:id', authenticateToken, (req, res) => {
 
     let financeOperationId = oldTask.finance_operation_id;
 
-    // РћР±РЅРѕРІРёС‚СЊ СЃР°РјСѓ Р·Р°РґР°С‡Сѓ
     const updateQuery = 'UPDATE tasks SET title = ?, due_date = ?, start_time = ?, end_time = ?, category = ?, completed = ?, finance_type = ?, finance_amount = ?, finance_category = ?, finance_operation_id = ? WHERE id = ? AND user_id = ?';
 
     const dbFinanceType = financeType && String(financeType).trim() !== '' ? financeType : null;
     const dbFinanceAmount = financeAmount && !isNaN(financeAmount) && financeAmount > 0 ? parseFloat(financeAmount) : null;
     const dbFinanceCategory = financeCategory && String(financeCategory).trim() !== '' ? financeCategory : null;
 
-    // Р›РѕРіРёРєР° РґР»СЏ С„РёРЅР°РЅСЃРѕРІС‹С… РѕРїРµСЂР°С†РёР№:
-    // 1. Р•СЃР»Рё Р·Р°РґР°С‡Р° Р±С‹Р»Р° РЅРµ РІС‹РїРѕР»РЅРµРЅР°, Р° С‚РµРїРµСЂСЊ РІС‹РїРѕР»РЅРµРЅР° - СЃРѕР·РґР°С‚СЊ РѕРїРµСЂР°С†РёСЋ
-    // 2. Р•СЃР»Рё Р·Р°РґР°С‡Р° Р±С‹Р»Р° РІС‹РїРѕР»РЅРµРЅР° Рё РѕСЃС‚Р°С‘С‚СЃСЏ РІС‹РїРѕР»РЅРµРЅРЅРѕР№ - РѕР±РЅРѕРІРёС‚СЊ РѕРїРµСЂР°С†РёСЋ
-    // 3. Р•СЃР»Рё Р·Р°РґР°С‡Р° Р±С‹Р»Р° РІС‹РїРѕР»РЅРµРЅР°, Р° С‚РµРїРµСЂСЊ РЅРµ РІС‹РїРѕР»РЅРµРЅР° - СѓРґР°Р»РёС‚СЊ РѕРїРµСЂР°С†РёСЋ
-    // 4. Р•СЃР»Рё РЅРµС‚ С„РёРЅР°РЅСЃРѕРІРѕР№ РёРЅС„РѕСЂРјР°С†РёРё - СѓРґР°Р»РёС‚СЊ РѕРїРµСЂР°С†РёСЋ (РµСЃР»Рё Р±С‹Р»Р°)
-
     if (!wasCompleted && nowCompleted && hasFinanceInfo) {
-      // Р—Р°РґР°С‡Р° Р·Р°РІРµСЂС€РµРЅР° РІРїРµСЂРІС‹Рµ - СЃРѕР·РґР°С‚СЊ С„РёРЅР°РЅСЃРѕРІСѓСЋ РѕРїРµСЂР°С†РёСЋ
       createFinanceOperation(req.user.id, dbFinanceType, dbFinanceAmount, dbFinanceCategory, dueDate, title, (newOpId) => {
         financeOperationId = newOpId || null;
         db.query(updateQuery, [title, dueDate, startTime, endTime, category, completed, dbFinanceType, dbFinanceAmount, dbFinanceCategory, financeOperationId, id, req.user.id], (err) => {
@@ -905,7 +946,6 @@ app.patch('/tasks/:id', authenticateToken, (req, res) => {
         });
       });
     } else if (wasCompleted && nowCompleted && hasFinanceInfo && financeOperationId) {
-      // Р—Р°РґР°С‡Р° РѕСЃС‚Р°С‘С‚СЃСЏ РІС‹РїРѕР»РЅРµРЅРЅРѕР№ - РѕР±РЅРѕРІРёС‚СЊ С„РёРЅР°РЅСЃРѕРІСѓСЋ РѕРїРµСЂР°С†РёСЋ
       updateFinanceOperation(req.user.id, financeOperationId, dbFinanceAmount, dbFinanceCategory, dbFinanceType, () => {
         db.query(updateQuery, [title, dueDate, startTime, endTime, category, completed, dbFinanceType, dbFinanceAmount, dbFinanceCategory, financeOperationId, id, req.user.id], (err) => {
           if (err) {
@@ -932,7 +972,6 @@ app.patch('/tasks/:id', authenticateToken, (req, res) => {
         });
       });
     } else if (wasCompleted && !nowCompleted && financeOperationId) {
-      // Р—Р°РґР°С‡Р° РѕС‚РјРµС‡РµРЅР° РєР°Рє РЅРµ РІС‹РїРѕР»РЅРµРЅРЅР°СЏ - СѓРґР°Р»РёС‚СЊ С„РёРЅР°РЅСЃРѕРІСѓСЋ РѕРїРµСЂР°С†РёСЋ
       deleteFinanceOperation(req.user.id, financeOperationId, () => {
         financeOperationId = null;
         db.query(updateQuery, [title, dueDate, startTime, endTime, category, completed, dbFinanceType, dbFinanceAmount, dbFinanceCategory, null, id, req.user.id], (err) => {
@@ -960,7 +999,6 @@ app.patch('/tasks/:id', authenticateToken, (req, res) => {
         });
       });
     } else {
-      // РЎС‚Р°РЅРґР°СЂС‚РЅРѕРµ РѕР±РЅРѕРІР»РµРЅРёРµ Р±РµР· РёР·РјРµРЅРµРЅРёСЏ С„РёРЅР°РЅСЃРѕРІРѕР№ РѕРїРµСЂР°С†РёРё
       db.query(updateQuery, [title, dueDate, startTime, endTime, category, completed, dbFinanceType, dbFinanceAmount, dbFinanceCategory, financeOperationId, id, req.user.id], (err) => {
         if (err) {
           console.error('РћС€РёР±РєР° РїСЂРё РѕР±РЅРѕРІР»РµРЅРёРё Р·Р°РґР°С‡Рё:', err);
@@ -988,10 +1026,6 @@ app.patch('/tasks/:id', authenticateToken, (req, res) => {
   });
 });
 
-
-// --- РџСЂРѕРµРєС‚С‹ ---
-
-// РџРѕР»СѓС‡РёС‚СЊ СЃРїРёСЃРѕРє РїСЂРѕРµРєС‚РѕРІ СЃ Р°РіСЂРµРіРёСЂРѕРІР°РЅРЅС‹РјРё СЃС‚Р°С‚РёСЃС‚РёРєР°РјРё
 app.get('/projects', authenticateToken, (req, res) => {
   const sql = `
     SELECT
@@ -1016,7 +1050,6 @@ app.get('/projects', authenticateToken, (req, res) => {
       totalIncome: r.totalIncome || 0,
       totalExpense: r.totalExpense || 0,
       profit: (r.totalIncome || 0) - (r.totalExpense || 0),
-      // С‡С‚РѕР±С‹ РєР»РёРµРЅС‚ РЅРµ Р»РѕРјР°Р»СЃСЏ
       totalTasks: r.taskCount || 0,
       completedTasks: r.completedCount || 0
     }));
@@ -1024,7 +1057,6 @@ app.get('/projects', authenticateToken, (req, res) => {
   });
 });
 
-// РЎРѕР·РґР°С‚СЊ РЅРѕРІС‹Р№ РїСЂРѕРµРєС‚
 app.post('/projects', authenticateToken, (req, res) => {
   const { name, description } = req.body;
   if (!name || !name.trim()) {
@@ -1041,7 +1073,6 @@ app.post('/projects', authenticateToken, (req, res) => {
   });
 });
 
-// РћР±РЅРѕРІРёС‚СЊ РїСЂРѕРµРєС‚
 app.put('/projects/:id', authenticateToken, (req, res) => {
   const { id } = req.params;
   const { name, description, status } = req.body;
@@ -1063,11 +1094,9 @@ app.put('/projects/:id', authenticateToken, (req, res) => {
   });
 });
 
-// РЈРґР°Р»РёС‚СЊ РїСЂРѕРµРєС‚ Рё РѕС‚РІСЏР·Р°С‚СЊ СЃРІСЏР·Р°РЅРЅС‹Рµ СЃСѓС‰РЅРѕСЃС‚Рё
 app.delete('/projects/:id', authenticateToken, (req, res) => {
   const { id } = req.params;
   const userId = req.user.id;
-  // РѕС‚РІСЏР·Р°С‚СЊ Р·Р°РґР°С‡Рё, Р·Р°РјРµС‚РєРё, С„РёРЅР°РЅСЃС‹
   db.query('UPDATE tasks SET project_id = NULL WHERE project_id = ? AND user_id = ?', [id, userId], (err) => {
     if (err) console.error('РћС€РёР±РєР° РїСЂРё РѕС‚РІСЏР·РєРµ Р·Р°РґР°С‡:', err.message);
     db.query('UPDATE notes SET project_id = NULL WHERE project_id = ? AND user_id = ?', [id, userId], (err2) => {
@@ -1087,7 +1116,6 @@ app.delete('/projects/:id', authenticateToken, (req, res) => {
   });
 });
 
-// Р”РµС‚Р°Р»Рё РїСЂРѕРµРєС‚Р° (Р·Р°РґР°С‡Рё, Р·Р°РјРµС‚РєРё, С„РёРЅР°РЅСЃС‹)
 app.get('/projects/:id/details', authenticateToken, (req, res) => {
   const { id } = req.params;
   const userId = req.user.id;
@@ -1113,7 +1141,6 @@ app.get('/projects/:id/details', authenticateToken, (req, res) => {
   });
 });
 
-// Р”РѕР±Р°РІР»РµРЅРёРµ Р·Р°РґР°С‡Рё РІ РїСЂРѕРµРєС‚
 app.post('/projects/:id/tasks', authenticateToken, (req, res) => {
   const projectId = req.params.id;
   const { title, dueDate, category, startTime, endTime } = req.body;
@@ -1131,7 +1158,6 @@ app.post('/projects/:id/tasks', authenticateToken, (req, res) => {
   });
 });
 
-// Р”РѕР±Р°РІР»РµРЅРёРµ С„РёРЅР°РЅСЃРѕРІРѕР№ РѕРїРµСЂР°С†РёРё РІ РїСЂРѕРµРєС‚
 app.post('/projects/:id/finance', authenticateToken, (req, res) => {
   const projectId = req.params.id;
   const { type, amount, date, comment, category } = req.body;
@@ -1153,7 +1179,6 @@ app.post('/projects/:id/finance', authenticateToken, (req, res) => {
   });
 });
 
-// Р”РѕР±Р°РІР»РµРЅРёРµ Р·Р°РјРµС‚РєРё РІ РїСЂРѕРµРєС‚
 app.post('/projects/:id/notes', authenticateToken, (req, res) => {
   const projectId = req.params.id;
   const { title, text, category } = req.body;
@@ -1174,7 +1199,6 @@ app.post('/projects/:id/notes', authenticateToken, (req, res) => {
   });
 });
 
-// --- РљР°С‚РµРіРѕСЂРёРё Р·Р°РґР°С‡ ---
 app.get('/categories', authenticateToken, (req, res) => {
   db.query('SELECT * FROM categories WHERE user_id = ?', [req.user.id], (err, results) => {
     if (err) return res.status(500).send('РћС€РёР±РєР° СЃРµСЂРІРµСЂР°');
@@ -1189,14 +1213,12 @@ app.post('/categories', authenticateToken, (req, res) => {
   if (!name || !name.trim()) {
     return res.status(400).json({ message: 'РќР°Р·РІР°РЅРёРµ РєР°С‚РµРіРѕСЂРёРё РЅРµ РјРѕР¶РµС‚ Р±С‹С‚СЊ РїСѓСЃС‚С‹Рј' });
   }
-  // РџСЂРѕРІРµСЂСЏРµРј РґСѓР±Р»РёСЂРѕРІР°РЅРёРµ - Р·Р°РіСЂСѓР¶Р°РµРј РІСЃРµ РєР°С‚РµРіРѕСЂРёРё РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ Рё РїСЂРѕРІРµСЂСЏРµРј РІ РєРѕРґРµ
   db.query('SELECT id, name FROM categories WHERE user_id = ?', [req.user.id], (err, results) => {
     if (err) {
       console.error('РћС€РёР±РєР° РїСЂРё Р·Р°РіСЂСѓР·РєРµ РєР°С‚РµРіРѕСЂРёР№:', err);
       return res.status(500).json({ message: 'РћС€РёР±РєР° РїСЂРё РїСЂРѕРІРµСЂРєРµ РґСѓР±Р»РёСЂРѕРІР°РЅРёСЏ' });
     }
     
-    // РџСЂРѕРІРµСЂСЏРµРј РґСѓР±Р»РёСЂРѕРІР°РЅРёРµ case-insensitive
     const duplicate = results.find(cat => cat.name.toLowerCase() === name.toLowerCase());
     if (duplicate) {
       return res.status(409).json({ message: 'РљР°С‚РµРіРѕСЂРёСЏ СЃ С‚Р°РєРёРј РЅР°Р·РІР°РЅРёРµРј СѓР¶Рµ СЃСѓС‰РµСЃС‚РІСѓРµС‚' });
@@ -1215,12 +1237,10 @@ app.post('/categories', authenticateToken, (req, res) => {
 
 app.delete('/categories/:id', authenticateToken, (req, res) => {
   const { id } = req.params;
-  // РџСЂРѕРІРµСЂСЏРµРј, С‡С‚Рѕ РєР°С‚РµРіРѕСЂРёСЏ РїСЂРёРЅР°РґР»РµР¶РёС‚ РїРѕР»СЊР·РѕРІР°С‚РµР»СЋ
   db.query('SELECT name FROM categories WHERE id = ? AND user_id = ?', [id, req.user.id], (err, results) => {
     if (err) return res.status(500).send('РћС€РёР±РєР° СЃРµСЂРІРµСЂР°');
     if (!results.length) return res.status(404).send('РљР°С‚РµРіРѕСЂРёСЏ РЅРµ РЅР°Р№РґРµРЅР°');
     const catName = results[0].name;
-    // РЈРґР°Р»СЏРµРј Р·Р°РґР°С‡Рё СЌС‚РѕР№ РєР°С‚РµРіРѕСЂРёРё С‚РѕР»СЊРєРѕ С‚РµРєСѓС‰РµРіРѕ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ
     db.query('DELETE FROM tasks WHERE category = ? AND user_id = ?', [catName, req.user.id], (err) => {
       if (err) return res.status(500).send('РћС€РёР±РєР° РїСЂРё СѓРґР°Р»РµРЅРёРё Р·Р°РґР°С‡ СЌС‚РѕР№ РєР°С‚РµРіРѕСЂРёРё');
       db.query('DELETE FROM categories WHERE id = ? AND user_id = ?', [id, req.user.id], (err) => {
@@ -1231,7 +1251,6 @@ app.delete('/categories/:id', authenticateToken, (req, res) => {
   });
 })
 
-// --- РљР°С‚РµРіРѕСЂРёРё Р·Р°РјРµС‚РѕРє ---
 app.get('/note-categories', authenticateToken, (req, res) => {
   db.query('SELECT * FROM note_categories WHERE user_id = ?', [req.user.id], (err, results) => {
     if (err) return res.status(500).send('РћС€РёР±РєР° СЃРµСЂРІРµСЂР°');
@@ -1246,14 +1265,12 @@ app.post('/note-categories', authenticateToken, (req, res) => {
   if (!name || !name.trim()) {
     return res.status(400).json({ message: 'РќР°Р·РІР°РЅРёРµ РєР°С‚РµРіРѕСЂРёРё РЅРµ РјРѕР¶РµС‚ Р±С‹С‚СЊ РїСѓСЃС‚С‹Рј' });
   }
-  // РџСЂРѕРІРµСЂСЏРµРј РґСѓР±Р»РёСЂРѕРІР°РЅРёРµ - Р·Р°РіСЂСѓР¶Р°РµРј РІСЃРµ РєР°С‚РµРіРѕСЂРёРё РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ Рё РїСЂРѕРІРµСЂСЏРµРј РІ РєРѕРґРµ
   db.query('SELECT id, name FROM note_categories WHERE user_id = ?', [req.user.id], (err, results) => {
     if (err) {
       console.error('РћС€РёР±РєР° РїСЂРё Р·Р°РіСЂСѓР·РєРµ РєР°С‚РµРіРѕСЂРёР№ Р·Р°РјРµС‚РѕРє:', err);
       return res.status(500).json({ message: 'РћС€РёР±РєР° РїСЂРё РїСЂРѕРІРµСЂРєРµ РґСѓР±Р»РёСЂРѕРІР°РЅРёСЏ' });
     }
     
-    // РџСЂРѕРІРµСЂСЏРµРј РґСѓР±Р»РёСЂРѕРІР°РЅРёРµ case-insensitive
     const duplicate = results.find(cat => cat.name.toLowerCase() === name.toLowerCase());
     if (duplicate) {
       return res.status(409).json({ message: 'РљР°С‚РµРіРѕСЂРёСЏ СЃ С‚Р°РєРёРј РЅР°Р·РІР°РЅРёРµРј СѓР¶Рµ СЃСѓС‰РµСЃС‚РІСѓРµС‚' });
@@ -1279,9 +1296,7 @@ app.delete('/note-categories/:id', authenticateToken, (req, res) => {
   });
 });
 
-// --- Р—Р°РјРµС‚РєРё ---
 app.get('/notes', authenticateToken, (req, res) => {
-  // include title column when returning notes, and project info if note is linked to a project
   db.query(`
     SELECT n.id, n.title, n.text, n.category, n.project_id, p.name as projectName
     FROM notes n
@@ -1322,17 +1337,14 @@ app.delete('/notes/:id', authenticateToken, (req, res) => {
   });
 });
 
-// --- РќР°СЃС‚СЂРѕР№РєРё (С†РІРµС‚ С„РѕРЅР°) ---
 app.get('/settings', authenticateToken, (req, res) => {
   db.query('SELECT * FROM settings WHERE user_id = ? LIMIT 1', [req.user.id], (err, results) => {
     if (err) return res.status(500).send('РћС€РёР±РєР° СЃРµСЂРІРµСЂР°');
     if (results && results.length > 0) {
       return res.json(results[0]);
     }
-    // Р•СЃР»Рё РЅР°СЃС‚СЂРѕРµРє РЅРµС‚ вЂ” СЃРѕР·РґР°С‘Рј РґРµС„РѕР»С‚РЅС‹Рµ Рё РІРѕР·РІСЂР°С‰Р°РµРј
     db.query("SHOW COLUMNS FROM settings LIKE 'monthlyBudget'", (errc, colRes) => {
       if (errc) {
-        // РЅРµ СѓРґР°Р»РѕСЃСЊ РїСЂРѕРІРµСЂРёС‚СЊ вЂ” РІСЃС‚Р°РІРёРј Р±Р°Р·РѕРІС‹Рµ РєРѕР»РѕРЅРєРё
         const defaultBg = '#ffffff';
         db.query(
           'INSERT INTO settings (user_id, backgroundColor, productivityBarColor) VALUES (?, ?, ?)',
@@ -1373,10 +1385,8 @@ app.get('/settings', authenticateToken, (req, res) => {
 
 app.put('/settings', authenticateToken, (req, res) => {
   const { backgroundColor, productivityBarColor, monthlyBudget } = req.body;
-  // РџСЂРѕРІРµСЂРёРј, РµСЃС‚СЊ Р»Рё РєРѕР»РѕРЅРєР° monthlyBudget
   db.query("SHOW COLUMNS FROM settings LIKE 'monthlyBudget'", (errc, colRes) => {
     const hasMB = !errc && Array.isArray(colRes) && colRes.length > 0;
-    // РџРѕР»СѓС‡РёРј С‚РµРєСѓС‰РёРµ РЅР°СЃС‚СЂРѕР№РєРё, РµСЃР»Рё РµСЃС‚СЊ
     db.query('SELECT * FROM settings WHERE user_id = ? LIMIT 1', [req.user.id], (err, results) => {
       if (err) {
         console.error('РћС€РёР±РєР° РїСЂРё С‡С‚РµРЅРёРё РЅР°СЃС‚СЂРѕРµРє:', err.sqlMessage || err.message);
@@ -1405,7 +1415,6 @@ app.put('/settings', authenticateToken, (req, res) => {
           });
         }
       } else {
-        // РќРµС‚ СЃС‚СЂРѕРєРё вЂ” РІСЃС‚Р°РІРёРј РЅРѕРІСѓСЋ (СѓС‡РёС‚С‹РІР°СЏ РЅР°Р»РёС‡РёРµ РєРѕР»РѕРЅРєРё monthlyBudget)
         const bg = typeof backgroundColor !== 'undefined' ? backgroundColor : '#ffffff';
         const bar = typeof productivityBarColor !== 'undefined' ? productivityBarColor : null;
         if (hasMB) {
@@ -1431,8 +1440,6 @@ app.put('/settings', authenticateToken, (req, res) => {
   });
 });
 
-// --- Р¤РёРЅР°РЅСЃС‹: РєР°С‚РµРіРѕСЂРёРё ---
-// РџРѕР»СѓС‡РёС‚СЊ РІСЃРµ РєР°С‚РµРіРѕСЂРёРё С„РёРЅР°РЅСЃРѕРІ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ
 app.get('/finance/categories', authenticateToken, (req, res) => {
   const sql = 'SELECT id, name, color, type FROM finance_categories WHERE user_id = ? ORDER BY type, name';
   db.query(sql, [req.user.id], (err, results) => {
@@ -1444,7 +1451,6 @@ app.get('/finance/categories', authenticateToken, (req, res) => {
   });
 });
 
-// Р”РѕР±Р°РІРёС‚СЊ РєР°С‚РµРіРѕСЂРёСЋ С„РёРЅР°РЅСЃРѕРІ
 app.post('/finance/categories', authenticateToken, (req, res) => {
   const { name, color, type } = req.body;
   if (!name || !type) {
@@ -1460,7 +1466,6 @@ app.post('/finance/categories', authenticateToken, (req, res) => {
   });
 });
 
-// РћР±РЅРѕРІРёС‚СЊ РєР°С‚РµРіРѕСЂРёСЋ С„РёРЅР°РЅСЃРѕРІ
 app.put('/finance/categories/:id', authenticateToken, (req, res) => {
   const { id } = req.params;
   const { name, color, type } = req.body;
@@ -1477,7 +1482,6 @@ app.put('/finance/categories/:id', authenticateToken, (req, res) => {
   });
 });
 
-// РЈРґР°Р»РёС‚СЊ РєР°С‚РµРіРѕСЂРёСЋ С„РёРЅР°РЅСЃРѕРІ
 app.delete('/finance/categories/:id', authenticateToken, (req, res) => {
   const { id } = req.params;
   const sql = 'DELETE FROM finance_categories WHERE id = ? AND user_id = ?';
@@ -1493,8 +1497,6 @@ app.delete('/finance/categories/:id', authenticateToken, (req, res) => {
   });
 });
 
-// --- Р¤РёРЅР°РЅСЃС‹: С†РµР»Рё ---
-// РџРѕР»СѓС‡РёС‚СЊ РІСЃРµ С„РёРЅР°РЅСЃРѕРІС‹Рµ С†РµР»Рё РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ
 app.get('/finance/goals', authenticateToken, (req, res) => {
   const sql = 'SELECT g.id, g.name, g.amount, g.type, g.category_id, g.completed, c.name as category FROM finance_goals g LEFT JOIN finance_categories c ON g.category_id = c.id WHERE g.user_id = ? ORDER BY g.created_at DESC';
   db.query(sql, [req.user.id], (err, results) => {
@@ -1506,14 +1508,12 @@ app.get('/finance/goals', authenticateToken, (req, res) => {
   });
 });
 
-// РЎРѕР·РґР°С‚СЊ С„РёРЅР°РЅСЃРѕРІСѓСЋ С†РµР»СЊ
 app.post('/finance/goals', authenticateToken, (req, res) => {
   const { name, amount, type, category } = req.body;
   if (!name || !amount || !type) {
     return res.status(400).json({ message: 'РќР°Р·РІР°РЅРёРµ, СЃСѓРјРјР° Рё С‚РёРї РѕР±СЏР·Р°С‚РµР»СЊРЅС‹' });
   }
   
-  // РќР°Р№С‚Рё category_id РїРѕ РЅР°Р·РІР°РЅРёСЋ
   const findCategorySql = 'SELECT id FROM finance_categories WHERE user_id = ? AND name = ? AND type = ?';
   db.query(findCategorySql, [req.user.id, category || 'Другое', type], (err, catResults) => {
     const categoryId = catResults && catResults.length > 0 ? catResults[0].id : null;
@@ -1537,7 +1537,6 @@ app.post('/finance/goals', authenticateToken, (req, res) => {
   });
 });
 
-// РћР±РЅРѕРІРёС‚СЊ С„РёРЅР°РЅСЃРѕРІСѓСЋ С†РµР»СЊ
 app.put('/finance/goals/:id', authenticateToken, (req, res) => {
   const { id } = req.params;
   const { name, amount, type, category, completed } = req.body;
@@ -1560,10 +1559,8 @@ app.put('/finance/goals/:id', authenticateToken, (req, res) => {
   });
 });
 
-// РЈРґР°Р»РёС‚СЊ С„РёРЅР°РЅСЃРѕРІСѓСЋ С†РµР»СЊ
 app.delete('/finance/goals/:id', authenticateToken, (req, res) => {
   const { id } = req.params;
-  // РћС‚РІСЏР·Р°С‚СЊ РІСЃРµ Р·Р°РґР°С‡Рё РѕС‚ СЌС‚РѕР№ С†РµР»Рё
   db.query('UPDATE tasks SET finance_goal_id = NULL WHERE finance_goal_id = ? AND user_id = ?', [id, req.user.id], (err) => {
     if (err) {
       console.error('РћС€РёР±РєР° РїСЂРё РѕС‚РІСЏР·РєРµ Р·Р°РґР°С‡:', err.message);
@@ -1584,7 +1581,6 @@ app.delete('/finance/goals/:id', authenticateToken, (req, res) => {
   });
 });
 
-// РџРѕР»СѓС‡РёС‚СЊ Р·Р°РґР°С‡Рё РґР»СЏ С„РёРЅР°РЅСЃРѕРІРѕР№ С†РµР»Рё
 app.get('/finance/goals/:id/tasks', authenticateToken, (req, res) => {
   const { id } = req.params;
   const sql = 'SELECT id, title, completed FROM tasks WHERE finance_goal_id = ? AND user_id = ?';
@@ -1598,10 +1594,7 @@ app.get('/finance/goals/:id/tasks', authenticateToken, (req, res) => {
   });
 });
 
-// --- Р¤РёРЅР°РЅСЃС‹: РѕРїРµСЂР°С†РёРё ---
-// РџРѕР»СѓС‡РёС‚СЊ РІСЃРµ РѕРїРµСЂР°С†РёРё РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ
 app.get('/finance/operations', authenticateToken, (req, res) => {
-  // Include project info if linked
   const sql = `SELECT fo.id, fo.category_id, fo.amount, fo.type, fo.date, fo.comment,
                       fo.project_id, p.name AS project_name
                FROM finance_operations fo
@@ -1613,7 +1606,6 @@ app.get('/finance/operations', authenticateToken, (req, res) => {
       console.error('РћС€РёР±РєР° РїСЂРё РїРѕР»СѓС‡РµРЅРёРё РѕРїРµСЂР°С†РёР№:', err.message);
       return res.status(500).json({ message: 'РћС€РёР±РєР° СЃРµСЂРІРµСЂР°' });
     }
-    // РћР±РѕРіР°С‰Р°РµРј РѕРїРµСЂР°С†РёРё РЅР°Р·РІР°РЅРёСЏРјРё РєР°С‚РµРіРѕСЂРёР№
     const categories = {};
     const sql2 = 'SELECT id, name FROM finance_categories WHERE user_id = ?';
     db.query(sql2, [req.user.id], (err2, cats) => {
@@ -1632,26 +1624,22 @@ app.get('/finance/operations', authenticateToken, (req, res) => {
   });
 });
 
-// Р”РѕР±Р°РІРёС‚СЊ РѕРїРµСЂР°С†РёСЋ
 app.post('/finance/operations', authenticateToken, (req, res) => {
   const { amount, type, date, comment, category, projectId } = req.body;
   if (!amount || !type || !date) {
     return res.status(400).json({ message: 'РЎСѓРјРјР°, С‚РёРї Рё РґР°С‚Р° РѕР±СЏР·Р°С‚РµР»СЊРЅС‹' });
   }
   
-  // РќР°Р№С‚Рё category_id РїРѕ РЅР°Р·РІР°РЅРёСЋ
   const findCategorySql = 'SELECT id FROM finance_categories WHERE user_id = ? AND name = ? AND type = ?';
   db.query(findCategorySql, [req.user.id, category || 'Другое', type], (err, catResults) => {
     const categoryId = catResults && catResults.length > 0 ? catResults[0].id : null;
     
-    // include project_id column so that operations can optionally be linked to a project
     const sql = 'INSERT INTO finance_operations (user_id, category_id, amount, type, date, comment, project_id) VALUES (?, ?, ?, ?, ?, ?, ?)';
     db.query(sql, [req.user.id, categoryId, Math.abs(amount), type, date, comment || '', projectId || null], (err, result) => {
       if (err) {
         console.error('РћС€РёР±РєР° РїСЂРё РґРѕР±Р°РІР»РµРЅРёРё РѕРїРµСЂР°С†РёРё:', err.message);
         return res.status(500).json({ message: 'РћС€РёР±РєР° СЃРµСЂРІРµСЂР°' });
       }
-      // return project info if provided
       res.json({ 
         id: result.insertId, 
         amount: type === 'expense' ? -Math.abs(amount) : Math.abs(amount),
@@ -1660,13 +1648,12 @@ app.post('/finance/operations', authenticateToken, (req, res) => {
         comment: comment || '',
         category: category || 'Другое',
         projectId: projectId || null,
-        projectName: null // will be filled when fetched globally
+        projectName: null 
       });
     });
   });
 });
 
-// РћР±РЅРѕРІРёС‚СЊ РѕРїРµСЂР°С†РёСЋ
 app.put('/finance/operations/:id', authenticateToken, (req, res) => {
   const { id } = req.params;
   const { amount, type, date, comment, category, projectId } = req.body;
@@ -1675,7 +1662,6 @@ app.put('/finance/operations/:id', authenticateToken, (req, res) => {
   db.query(findCategorySql, [req.user.id, category || 'Другое', type], (err, catResults) => {
     const categoryId = catResults && catResults.length > 0 ? catResults[0].id : null;
     
-    // include project_id in update so that linking can be changed
     const sql = 'UPDATE finance_operations SET category_id = ?, amount = ?, type = ?, date = ?, comment = ?, project_id = ? WHERE id = ? AND user_id = ?';
     db.query(sql, [categoryId, Math.abs(amount), type, date, comment || '', projectId || null, id, req.user.id], (err, result) => {
       if (err) {
@@ -1685,7 +1671,6 @@ app.put('/finance/operations/:id', authenticateToken, (req, res) => {
       if (result.affectedRows === 0) {
         return res.status(404).json({ message: 'РћРїРµСЂР°С†РёСЏ РЅРµ РЅР°Р№РґРµРЅР°' });
       }
-      // Р’РµСЂРЅС‘Рј РєР»РёРµРЅС‚Сѓ РѕР±РЅРѕРІР»С‘РЅРЅСѓСЋ РѕРїРµСЂР°С†РёСЋ СЃ РёРјРµРЅРµРј РєР°С‚РµРіРѕСЂРёРё Рё Р·РЅР°РєРѕРј СЃСѓРјРјС‹
       const selectSql = `SELECT fo.id, fo.amount, fo.type, fo.date, fo.comment, fc.name as category,
                                  fo.project_id, p.name AS project_name
                          FROM finance_operations fo
@@ -1699,7 +1684,6 @@ app.put('/finance/operations/:id', authenticateToken, (req, res) => {
         }
         if (!rows || rows.length === 0) return res.status(404).json({ message: 'РћРїРµСЂР°С†РёСЏ РЅРµ РЅР°Р№РґРµРЅР° РїРѕСЃР»Рµ РѕР±РЅРѕРІР»РµРЅРёСЏ' });
         const op = rows[0];
-        // РІРµСЂРЅСѓС‚СЊ amount СЃРѕ Р·РЅР°РєРѕРј РІ СЃРѕРѕС‚РІРµС‚СЃС‚РІРёРё СЃ С‚РёРїРѕРј
         op.amount = op.type === 'expense' ? -Math.abs(op.amount) : Math.abs(op.amount);
         op.category = op.category || 'Другое';
         op.projectId = op.project_id || null;
@@ -1710,7 +1694,6 @@ app.put('/finance/operations/:id', authenticateToken, (req, res) => {
   });
 });
 
-// РЈРґР°Р»РёС‚СЊ РѕРїРµСЂР°С†РёСЋ
 app.delete('/finance/operations/:id', authenticateToken, (req, res) => {
   const { id } = req.params;
   const sql = 'DELETE FROM finance_operations WHERE id = ? AND user_id = ?';
@@ -1726,7 +1709,6 @@ app.delete('/finance/operations/:id', authenticateToken, (req, res) => {
   });
 });
 
-// Р—Р°РїСѓСЃРє СЃРµСЂРІРµСЂР° РЅР° РїРѕСЂС‚Сѓ 3001
 const PORT = 3001;
 setupSwagger(app, PORT);
 app.listen(PORT, () => {

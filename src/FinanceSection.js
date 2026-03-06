@@ -11,7 +11,6 @@ import { getSettings, updateSettings } from './api';
 const sampleOperations = [];
 
 const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOperation, categories = [], financeCategories, onAddFinanceCategory, onUpdateFinanceCategory, onDeleteFinanceCategory, onUpdateOperation, onDeleteOperation, tasks = [], onNavigateToTask, onNavigateToProject }) => {
-  // Date range filter for Finance section (independent from Task calendar)
   const [showDateRangePicker, setShowDateRangePicker] = useState(false);
   const [dateRangeStart, setDateRangeStart] = useState(() => {
     const today = new Date();
@@ -22,10 +21,8 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
     return new Date().toISOString().split('T')[0];
   });
 
-  // Old states (kept for backward compatibility with any existing code)
-  const [timePeriod, setTimePeriod] = useState('month'); // 'month', 'week', 'day'
+  const [timePeriod, setTimePeriod] = useState('month'); 
   const [selectedPeriodValue, setSelectedPeriodValue] = useState(() => {
-    // Инициализируем текущим месяцем/неделей/днём
     const now = new Date();
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   });
@@ -38,7 +35,7 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
   const [modalCatType, setModalCatType] = useState('expense');
 
   const [showOpModal, setShowOpModal] = useState(false);
-  const [opType, setOpType] = useState('expense'); // 'income' or 'expense'
+  const [opType, setOpType] = useState('expense'); 
   const [opAmount, setOpAmount] = useState('');
   const [opCategory, setOpCategory] = useState('');
   const [opDate, setOpDate] = useState(() => new Date().toISOString().split('T')[0]);
@@ -55,7 +52,7 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
   const [showAllOpsModal, setShowAllOpsModal] = useState(false);
   const [allOpsTimeFilter, setAllOpsTimeFilter] = useState('all');
   const [allOpsCatFilter, setAllOpsCatFilter] = useState('all');
-  const [allOpsCatTypeFilter, setAllOpsCatTypeFilter] = useState('all'); // 'all', 'income', 'expense'
+  const [allOpsCatTypeFilter, setAllOpsCatTypeFilter] = useState('all'); 
   const [showOperationsPage, setShowOperationsPage] = useState(false);
   const [showBudgetModal, setShowBudgetModal] = useState(false);
   const [budgetAmount, setBudgetAmount] = useState('40000');
@@ -65,7 +62,7 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
   });
   
   const [showDetailsModal, setShowDetailsModal] = useState(false);
-  const [detailsModalType, setDetailsModalType] = useState('income'); // 'income' или 'expense'
+  const [detailsModalType, setDetailsModalType] = useState('income'); 
 
   const formatDisplayDate = (d) => {
     try {
@@ -96,7 +93,6 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
     return () => { mounted = false; };
   }, []);
 
-  // finance categories: prefer financeCategories prop, fall back to categories for compatibility
   const cats = financeCategories && financeCategories.length ? financeCategories : categories;
   const addFinance = onAddFinanceCategory || onAddCategory;
   const updateFinance = onUpdateFinanceCategory;
@@ -117,7 +113,6 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
   }
   const renderComment = (comment) => {
     if (!comment) return '—';
-    // Try to detect an ID like #123 or task:123 or задача:123
     const idMatch = String(comment).match(/(?:#|(?:task[:\s]*))(\d+)/i) || String(comment).match(/задача[:\s#]*(\d+)/i);
     if (idMatch) {
       const id = Number(idMatch[1]);
@@ -128,11 +123,9 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
       );
     }
 
-    // Try to detect a title reference like "Задача: <title>" or "Task: <title>"
     const titleMatch = String(comment).match(/(?:Задача|Task)[:\-\s]+(.+)/i);
     if (titleMatch && titleMatch[1] && tasks && tasks.length) {
       const title = titleMatch[1].trim();
-      // try to find task by exact or partial match
       let found = tasks.find(t => t.title && (t.title === title || t.title.includes(title) || title.includes(t.title)));
       if (found) {
         return (
@@ -143,7 +136,6 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
       }
     }
 
-    // fallback: plain text
     return comment;
   };
 
@@ -316,13 +308,11 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
   };
 
   const getFilteredOperations = () => {
-    // Filter operations by the new date range
     return operations.filter(op => {
       const opDate = new Date(op.date);
       const startDate = new Date(dateRangeStart);
       const endDate = new Date(dateRangeEnd);
       
-      // Set time to midnight for proper comparison
       startDate.setHours(0, 0, 0, 0);
       endDate.setHours(23, 59, 59, 999);
       
@@ -586,7 +576,6 @@ const FinanceSection = ({ operations = sampleOperations, onAddCategory, onAddOpe
         </div>
       )}
 
-      {/* Finance Date Range Picker Modal */}
       {showBudgetModal && (
         <div className="modal-overlay" onClick={() => setShowBudgetModal(false)}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>
