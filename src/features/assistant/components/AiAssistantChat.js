@@ -1,5 +1,6 @@
 ﻿import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { askAssistant, createAssistantSession, getAssistantHistory, getAssistantSessions } from '../../../shared/api/client';
+import historyForApi from '../historyForApi';
 
 const baseStyles = {
   panel: {
@@ -59,14 +60,7 @@ export default function AiAssistantChat({ isOpen, onClose, context, projectId })
   const [activeSessionId, setActiveSessionId] = useState(null);
   const [messages, setMessages] = useState([]);
 
-  const historyForApi = useMemo(
-    () =>
-      messages
-        .filter((m) => m.role === 'user' || m.role === 'assistant')
-        .slice(-10)
-        .map((m) => ({ role: m.role, content: m.content })),
-    [messages]
-  );
+  const historyPayload = useMemo(() => historyForApi(messages), [messages]);
 
   useEffect(() => {
     const textarea = textareaRef.current;
@@ -184,7 +178,7 @@ export default function AiAssistantChat({ isOpen, onClose, context, projectId })
     try {
       const data = await askAssistant({
         message: text,
-        history: historyForApi,
+        history: historyPayload,
         context,
         projectId,
         sessionId

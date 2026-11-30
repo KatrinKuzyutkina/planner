@@ -27,6 +27,7 @@
     "start": "react-scripts start",
     "build": "react-scripts build",
     "test": "react-scripts test",
+    "test:coverage": "react-scripts test --watchAll=false --coverage --testPathIgnorePatterns=App.test.js --collectCoverageFrom=src/auth/registration-password.js --collectCoverageFrom=src/features/tasks/filterTasks.js --collectCoverageFrom=src/features/notes/mapVisibleNotes.js --collectCoverageFrom=src/features/projects/projectCardSelection.js --collectCoverageFrom=src/features/assistant/historyForApi.js --collectCoverageFrom=src/features/home/hooks/useHomeDashboardMetrics.js",
     "eject": "react-scripts eject"
   },
   "eslintConfig": {

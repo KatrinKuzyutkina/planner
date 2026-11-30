@@ -1,4 +1,4 @@
-const { db } = require('../db/connection');
+const { db } = require('../database/mysql-connection');
 
 function createFinanceOperation(userId, financeType, financeAmount, financeCategory, dueDate, taskTitle, callback) {
   if (!financeType || !financeAmount || financeAmount <= 0) {

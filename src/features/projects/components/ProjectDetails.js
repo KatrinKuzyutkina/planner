@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { getProjectDetails as apiGetProjectDetails, addTaskToProject, addFinanceToProject, addNoteToProject, updateTask, deleteTask, updateNote, deleteNote, updateFinanceOperation, deleteFinanceOperation } from '../../../shared/api/client';
 import ProjectDetailsContent from './ProjectDetailsContent';
+import selectProjectCardRecords from '../projectCardSelection';
 
 const ProjectDetails = ({ project, onBack, onUpdate, financeCategories, categories, noteCategories, onNoteAddedToProject }) => {
   const [activeTab, setActiveTab] = useState('tasks');
@@ -51,7 +52,12 @@ const ProjectDetails = ({ project, onBack, onUpdate, financeCategories, categori
     try {
       setIsLoading(true);
       const details = await apiGetProjectDetails(project.id);
-      setProjectDetails(details);
+      setProjectDetails({
+        ...details,
+        tasks: selectProjectCardRecords(details.tasks, project.id),
+        notes: selectProjectCardRecords(details.notes, project.id),
+        finances: selectProjectCardRecords(details.finances, project.id),
+      });
     } catch (error) {
       console.error('Ошибка при загрузке деталей проекта:', error);
     } finally {

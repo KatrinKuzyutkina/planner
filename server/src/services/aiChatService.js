@@ -1,4 +1,4 @@
-const { dbQuery } = require('../db/connection');
+const { dbQuery } = require('../database/mysql-connection');
 
 let aiStorageReady = false;
 let aiStoragePromise = null;

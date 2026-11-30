@@ -3,15 +3,17 @@ import '../style/App.css';
 import '../style/calendar-overrides.css';
 import '../style/Notes.css';
 import '../style/Finance.css';
-import Sidebar from './components/Sidebar';
+import Sidebar from '../navigation/Sidebar';
 import AiAssistantChat from '../features/assistant/components/AiAssistantChat';
 import AppHeader from './components/AppHeader';
-import AuthScreen from '../features/account/components/AuthScreen';
-import SettingsModal from '../features/account/components/SettingsModal';
-import TelegramLinkModal from '../features/account/components/TelegramLinkModal';
-import AppContent from './components/AppContent';
-import useAdminFeatures from './hooks/useAdminFeatures';
+import AuthScreen from '../auth/components/AuthScreen';
+import SettingsModal from '../auth/components/SettingsModal';
+import TelegramLinkModal from '../auth/components/TelegramLinkModal';
+import AppContent from '../navigation/AppContent';
+import useAdminFeatures from '../auth/hooks/useAdminFeatures';
 import useHomeDashboardMetrics from '../features/home/hooks/useHomeDashboardMetrics';
+import registrationPasswordError from '../auth/registration-password';
+import { filterTasksByCategory, filterTasksByStatus } from '../features/tasks/filterTasks';
 
 import {
   getTasks, addTask as apiAddTask, updateTask as apiUpdateTask, deleteTask as apiDeleteTask,
@@ -33,7 +35,7 @@ import {
   deleteFinanceOperation as apiDeleteFinanceOperation,
   // projects
   getProjects, addProject as apiAddProject, deleteProject as apiDeleteProject
-} from '../shared/api/client';
+} from '../api/index';
 
 function App() {
   const [isFormVisible, setIsFormVisible] = useState(false);
@@ -182,8 +184,9 @@ function App() {
     if (e) e.preventDefault();
     setAuthError('');
     try {
-      if (authMode === 'register' && (!authPassword || authPassword.length < 8)) {
-        setAuthError('Пароль должен быть не менее 8 символов');
+      const passwordError = registrationPasswordError(authMode, authPassword);
+      if (passwordError) {
+        setAuthError(passwordError);
         return;
       }
       if (authMode === 'login') {
@@ -517,16 +520,7 @@ function App() {
     }
   };
 
-  const filteredTasks =
-    selectedCategory === 'all'
-      ? tasks
-      : selectedCategory === 'no-category'
-      ? tasks.filter((task) => !task.category)
-      : selectedCategory === 'today'
-      ? tasks.filter((task) => task.dueDate === todayFormatted)
-      : selectedCategory === 'tomorrow'
-      ? tasks.filter((task) => task.dueDate === tomorrowFormatted)
-      : tasks.filter((task) => task.category === selectedCategory && task.category);
+  const filteredTasks = filterTasksByCategory(tasks, selectedCategory, todayFormatted, tomorrowFormatted);
 
   useEffect(() => {
     const handleClickOutsideFilter = (e) => {
@@ -544,11 +538,7 @@ function App() {
     setNewDueDate(formattedDate);
   };
 
-  const getFilteredTasks = () => {
-    if (filterStatus === 'completed') return tasks.filter(t => t.completed);
-    if (filterStatus === 'incomplete') return tasks.filter(t => !t.completed);
-    return tasks;
-  };
+  const getFilteredTasks = () => filterTasksByStatus(tasks, filterStatus);
 
   const navigateToTask = (identifier) => {
     if (!identifier) return;

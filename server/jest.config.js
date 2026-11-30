@@ -1,0 +1,21 @@
+module.exports = {
+  testEnvironment: 'node',
+  testMatch: ['<rootDir>/tests/**/*.test.js'],
+  clearMocks: true,
+  testTimeout: 20000,
+  collectCoverageFrom: [
+    'src/auth/**/*.js',
+    'src/database/mappers/task-row-mapper.js',
+    'src/services/subscriptionService.js',
+    'src/services/financeService.js',
+    'src/routing/register-all-routes.js',
+    'src/routing/routers/auth.router.js',
+    'src/routing/routers/task.router.js',
+    'src/routing/routers/note.router.js',
+    'src/routing/routers/project.router.js',
+    'src/routing/routers/category.router.js',
+    'src/routing/routers/finance.router.js',
+    'src/routing/routers/ai.router.js',
+  ],
+  coveragePathIgnorePatterns: ['/node_modules/'],
+};
