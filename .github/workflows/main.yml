@@ -14,11 +14,14 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 20
+          package-manager-cache: false
 
+      # server/node_modules закоммичен с Windows и ломает npm на Linux (код 127).
       - name: Server tests
         working-directory: server
         run: |
-          npm install
+          rm -rf node_modules
+          npm ci
           npm test
 
       # Jest запускается из server/, поэтому в lcov пути вида src/...
@@ -28,7 +31,7 @@ jobs:
 
       - name: Client coverage
         run: |
-          npm install
+          npm ci
           npm run test:coverage
 
       - name: Upload coverage reports
