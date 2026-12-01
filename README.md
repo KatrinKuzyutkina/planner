@@ -1,70 +1,85 @@
-# Getting Started with Create React App
+# Планировщик задач
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+![coverage](https://img.shields.io/badge/coverage-88.6%25-brightgreen)
+![React](https://img.shields.io/badge/React-18.2-149eca)
+![Express](https://img.shields.io/badge/Express-5-000000)
+![MySQL](https://img.shields.io/badge/MySQL-8-4479A1)
 
-## Available Scripts
+Веб-приложение для личного планирования: задачи, заметки, проекты, финансы и сводка за выбранный период. Клиент — React, сервер — Express, данные хранятся в MySQL. Вход по JWT, запросы ходят с заголовком `Authorization: Bearer`.
 
-In the project directory, you can run:
+Кузюткина Екатерина Сергеевна, группа 22407.
 
-### `npm start`
+## Что умеет приложение
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+- Регистрация и вход. Пароль при регистрации не короче 8 символов. Роль пользователя берётся из базы, а не из подписи токена.
+- Свои задачи: создание, изменение, удаление и отбор по категории и статусу.
+- Заметки и проекты. В карточке проекта видны связанные задачи, заметки и финансовые операции.
+- Финансы. Выполнение задачи с типом, суммой больше нуля и категорией создаёт одну финансовую операцию. Повторное сохранение обновляет её, снятие выполнения или удаление задачи убирает операцию.
+- Сводка на главной за выбранный период.
+- Роли `user` и `admin`, подписки `pro` и `team`.
+- Помощник: сообщение уходит на внешний API, история диалога сохраняется.
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+## Стек
 
-### `npm test`
+| Часть | Технологии |
+| --- | --- |
+| Клиент | React 18, Material UI |
+| Сервер | Node.js, Express 5, JWT, bcrypt |
+| База | MySQL |
+| Тесты | Jest, Supertest, Istanbul |
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+## Запуск
 
-### `npm run build`
+Нужны Node.js 18 или новее и MySQL. В корне репозитория и в каталоге `server` отдельно устанавливаются зависимости.
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+```bash
+npm install
+cd server
+npm install
+```
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+Параметры сервера читаются из `server/.env`. Пароль базы и секрет JWT задаются только там и в репозиторий не кладутся.
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+```env
+PORT=3001
+DB_HOST=localhost
+DB_USER=root
+DB_PASSWORD=
+DB_NAME=task_planner
+JWT_SECRET=
+NEURO_API_KEY=
+NEURO_API_BASE_URL=
+```
 
-### `npm run eject`
+Два процесса:
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+```bash
+cd server
+npm start
+```
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+```bash
+npm start
+```
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+Клиент открывается на `http://localhost:3000` и ходит на API `http://localhost:3001`. Адрес API можно переопределить переменной `REACT_APP_API_URL`.
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+## Тесты
 
-## Learn More
+Автоматические тесты не подключаются к MySQL: маршруты поднимаются на памяти. Приёмочные сценарии выполняются вручную в браузере и в покрытие Istanbul не входят.
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+Сервер, из каталога `server`:
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+```bash
+npm test
+```
 
-### Code Splitting
+Клиент, из корня репозитория:
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+```bash
+npm run test:coverage
+```
 
-### Analyzing the Bundle Size
+Последний замер покрытия строк измеряемых модулей: **88,6%** (766 из 865). Сервер — 87,3% строк, клиент — 97,2%.
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+На GitHub тот же прогон запускает workflow `Run Unit Tests` при push и pull request в `main`. Пока workflow ни разу не выполнялся, первый бейдж показывает `no status`. После успешного прогона он становится зелёным.
