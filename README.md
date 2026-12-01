@@ -2,12 +2,9 @@
 
 [![Coverage Status](https://coveralls.io/repos/KatrinKuzyutkina/planner/badge.svg?branch=main)](https://coveralls.io/github/KatrinKuzyutkina/planner?branch=main)
 [![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=KatrinKuzyutkina_planner&metric=alert_status)](https://sonarcloud.io/dashboard?id=KatrinKuzyutkina_planner)
-[![Bugs](https://sonarcloud.io/api/project_badges/measure?project=KatrinKuzyutkina_planner&metric=bugs)](https://sonarcloud.io/summary/new_code?id=KatrinKuzyutkina_planner)
 [![Code smells](https://sonarcloud.io/api/project_badges/measure?project=KatrinKuzyutkina_planner&metric=code_smells)](https://sonarcloud.io/dashboard?id=KatrinKuzyutkina_planner)
 
-Веб-приложение для личного планирования: задачи, заметки, проекты, финансы и сводка за выбранный период. Клиент — React, сервер — Express, данные хранятся в MySQL. Вход по JWT, запросы ходят с заголовком `Authorization: Bearer`.
-
-Кузюткина Екатерина Сергеевна, группа 22407.
+Веб-приложение для личного планирования: задачи, заметки, проекты, финансы и сводка за выбранный период. Клиент — React, сервер — Express, данные хранятся в MySQL. 
 
 ## Что умеет приложение
 
